@@ -1,0 +1,67 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Analytics</h1>
+      <p>Outpatient flow and emergency intake at {{ hs.hospital(hospitalId())?.name }}.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn btn-quiet" (click)="exportCsv()"><i class="bi bi-download" aria-hidden="true"></i> Export CSV</button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="seg" role="group" aria-label="Date range">
+      <button type="button" [attr.aria-pressed]="range() === 7" (click)="range.set(7)">Last 7 days</button>
+      <button type="button" [attr.aria-pressed]="range() === 14" (click)="range.set(14)">Last 14 days</button>
+    </div>
+    <label class="visually-hidden" for="dept">Department</label>
+    <select id="dept" class="form-select dept" (change)="dept.set($any($event.target).value || null)">
+      <option value="">All departments</option>
+      @for (d of departments(); track d.id) { <option [value]="d.id" [selected]="dept() === d.id">{{ d.name }}</option> }
+    </select>
+  </div>
+
+  <div class="panel metric-grid mb-4">
+    <div class="metric"><p class="metric-label">Outpatient visits</p><p class="metric-value">{{ s().visits }}</p><p class="metric-note">{{ s().noShows }} no-shows</p></div>
+    <div class="metric"><p class="metric-label">Average wait</p><p class="metric-value">{{ s().avgWait }} min</p><p class="metric-note">Check-in to call</p></div>
+    <div class="metric"><p class="metric-label">Average consultation</p><p class="metric-value">{{ s().avgConsult }} min</p><p class="metric-note">Start to finish</p></div>
+    <div class="metric"><p class="metric-label">Emergencies accepted</p><p class="metric-value">{{ acceptRate() }}%</p><p class="metric-note">{{ s().accepted }} of {{ s().accepted + s().declined }} decided</p></div>
+  </div>
+
+  <div class="charts">
+    <section class="panel panel-pad wide" aria-labelledby="c1">
+      <h2 id="c1" class="c-h">Outpatient visits per day</h2>
+      <p class="c-sub">Checked-in patients, all doctors.</p>
+      <app-bar-chart [data]="daily()" label="Outpatient visits per day" [height]="220" />
+    </section>
+
+    <section class="panel panel-pad" aria-labelledby="c2">
+      <h2 id="c2" class="c-h">Average wait by check-in hour</h2>
+      <p class="c-sub">Longest waits for people arriving around {{ busiest() }}.</p>
+      <app-bar-chart [data]="hourly()" unit="min" label="Average wait in minutes by check-in hour" />
+    </section>
+
+    <section class="panel panel-pad" aria-labelledby="c3">
+      <h2 id="c3" class="c-h">Visits by department</h2>
+      <p class="c-sub">Where outpatient demand goes.</p>
+      <app-bar-chart [data]="departmentsChart()" [horizontal]="true" label="Visits by department" />
+    </section>
+
+    <section class="panel panel-pad wide" aria-labelledby="c4">
+      <h2 id="c4" class="c-h">Emergency decisions</h2>
+      <p class="c-sub">{{ s().emergencies }} requests received in this period.</p>
+      @if (s().accepted + s().declined > 0) {
+        <div class="split-bar" role="img" [attr.aria-label]="s().accepted + ' accepted, ' + s().declined + ' declined'">
+          <span class="acc" [style.flex-grow]="s().accepted"></span>
+          <span class="dec" [style.flex-grow]="s().declined"></span>
+        </div>
+        <ul class="split-legend">
+          <li><span class="sw acc" aria-hidden="true"></span> Accepted <strong class="tabular">{{ s().accepted }}</strong></li>
+          <li><span class="sw dec" aria-hidden="true"></span> Declined and referred <strong class="tabular">{{ s().declined }}</strong></li>
+        </ul>
+      } @else {
+        <p class="text-secondary-ink mb-0">No emergency decisions in this period.</p>
+      }
+    </section>
+  </div>
+</div>

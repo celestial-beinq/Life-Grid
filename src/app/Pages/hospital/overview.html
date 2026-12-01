@@ -1,0 +1,78 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ hospital()?.name }}</h1>
+      <p>Live status for {{ now() | date: 'EEEE d MMMM, h:mm a' }}</p>
+    </div>
+    <div class="page-actions">
+      <a routerLink="/hospital/queue" class="btn btn-quiet">Open live queue</a>
+      <a routerLink="/hospital/triage" class="btn" [class.btn-emergency]="pending().length" [class.btn-quiet]="!pending().length">
+        <i class="bi bi-heart-pulse" aria-hidden="true"></i>
+        {{ pending().length ? pending().length + ' emergency waiting' : 'Triage desk' }}
+      </a>
+    </div>
+  </div>
+
+  <div class="panel metric-grid mb-4">
+    <div class="metric">
+      <p class="metric-label">Waiting now</p>
+      <p class="metric-value">{{ waiting().length }}</p>
+      <p class="metric-note">Longest {{ longestWait() }} min</p>
+    </div>
+    <div class="metric">
+      <p class="metric-label">With a doctor</p>
+      <p class="metric-value">{{ inRoom().length }}</p>
+      <p class="metric-note">Called or in consultation</p>
+    </div>
+    <div class="metric">
+      <p class="metric-label">Seen today</p>
+      <p class="metric-value">{{ seen().length }}</p>
+      <p class="metric-note">Completed consultations</p>
+    </div>
+    @if (hospital(); as h) {
+      <div class="metric">
+        <p class="metric-label">Beds in use</p>
+        <p class="metric-value">{{ bedsPct() }}%</p>
+        <p class="metric-note">{{ h.beds_available }} free, {{ h.icu_available }} ICU</p>
+      </div>
+    }
+  </div>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="load-h">
+      <div class="panel-head"><h2 id="load-h">Department load today</h2><span class="text-meta">Seen / checked in</span></div>
+      <ul class="load">
+        @for (row of load(); track row.dept.id) {
+          <li>
+            <span class="load-name">{{ row.dept.name }}</span>
+            <span class="load-track" aria-hidden="true">
+              <span class="load-bar" [style.width.%]="row.pct"><span class="load-done" [style.width.%]="row.donePct"></span></span>
+            </span>
+            <span class="load-num tabular">{{ row.total - row.waiting }} / {{ row.total }}</span>
+          </li>
+        }
+      </ul>
+      <div class="panel-foot text-meta d-flex gap-3">
+        <span><span class="sw sw-done" aria-hidden="true"></span> Seen</span>
+        <span><span class="sw sw-wait" aria-hidden="true"></span> Still waiting</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="em-h">
+      <div class="panel-head"><h2 id="em-h">Recent emergencies</h2><a routerLink="/hospital/triage" class="text-small">Triage desk</a></div>
+      <ul class="ems">
+        @for (e of recentEmergencies(); track e.id) {
+          <li>
+            <span class="ems-main">
+              <span class="ems-top"><span class="code">{{ e.reference }}</span> {{ categoryLabel(e.triage_category) }}</span>
+              <span class="text-meta">{{ age(e.created_at) < 120 ? age(e.created_at) + ' min ago' : (e.created_at | date: 'd MMM, h:mm a') }}</span>
+            </span>
+            <span class="ems-side"><app-severity [value]="e.severity" /><app-status [value]="e.status" /></span>
+          </li>
+        } @empty {
+          <li class="text-secondary-ink">No emergency requests yet.</li>
+        }
+      </ul>
+    </section>
+  </div>
+</div>
