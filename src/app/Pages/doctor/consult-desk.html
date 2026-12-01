@@ -1,0 +1,156 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Consult desk</h1>
+      <p>{{ hs.department(me().department_id)?.name }}, {{ hs.hospital(hospitalId())?.name }}</p>
+    </div>
+    <dl class="stats">
+      <div><dt>Waiting</dt><dd class="tabular">{{ line().length }}</dd></div>
+      <div><dt>Seen today</dt><dd class="tabular">{{ done().length }}</dd></div>
+      <div><dt>Avg consult</dt><dd class="tabular">{{ avg() }} min</dd></div>
+    </dl>
+  </div>
+
+  <div class="split">
+    <!-- Line -->
+    <section class="panel line" aria-labelledby="line-h">
+      <div class="panel-head">
+        <h2 id="line-h">Your line</h2>
+        @if (emergenciesWaiting()) {
+          <span class="emg-count"><i class="bi bi-heart-pulse" aria-hidden="true"></i> {{ emergenciesWaiting() }} emergency first</span>
+        }
+      </div>
+      <ol class="line-list">
+        @for (q of line(); track q.id; let i = $index) {
+          <li [class.emg]="q.queue_type === 'emergency'" [class.next]="i === 0">
+            <span class="code tok">{{ q.token_code }}</span>
+            <span class="who">
+              <span class="who-name">{{ fullName(patient(q)) }}</span>
+              <span class="who-sub">
+                @if (q.queue_type === 'emergency') {
+                  {{ categoryLabel(emergency(q)?.triage_category ?? '') }}
+                } @else {
+                  {{ appointment(q)?.reason }}
+                }
+              </span>
+            </span>
+            <span class="wait tabular" [class.long]="waited(q) > 60">{{ waited(q) }} min</span>
+          </li>
+        } @empty {
+          <li class="line-empty">
+            <i class="bi bi-cup-hot" aria-hidden="true"></i>
+            <span>No one is waiting. New check-ins appear here automatically.</span>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <!-- Room -->
+    <section class="room" aria-labelledby="room-h" aria-live="polite">
+      <h2 id="room-h" class="visually-hidden">Consulting room</h2>
+      @if (active(); as q) {
+        @let p = patient(q);
+        <div class="panel room-card" [class.is-called]="q.status === 'called'" [class.is-emg]="q.queue_type === 'emergency'">
+          <div class="room-top">
+            <span class="code room-tok">{{ q.token_code }}</span>
+            <span class="room-state">
+              @if (q.status === 'called') {
+                Called {{ elapsed(q) }} min ago
+                @if (q.call_count > 1) { (call {{ q.call_count }}) }
+              } @else {
+                In consultation, {{ elapsed(q) }} min
+              }
+            </span>
+          </div>
+
+          <div class="room-patient">
+            <span class="avatar avatar-lg">{{ initials(p) }}</span>
+            <div>
+              <p class="room-name">{{ fullName(p) }}</p>
+              <p class="room-sub">{{ p?.phone_number }}</p>
+            </div>
+          </div>
+
+          @if (q.queue_type === 'emergency') {
+            @let e = emergency(q);
+            <div class="callout callout-danger mb-3">
+              <i class="bi bi-heart-pulse" aria-hidden="true"></i>
+              <span>
+                <strong>Emergency {{ e?.reference }}</strong>: {{ categoryLabel(e?.triage_category ?? '') }}.
+                @if (e) { <app-severity [value]="e.severity" /> }
+                <span class="d-block mt-1">{{ e?.symptoms }}</span>
+              </span>
+            </div>
+          } @else {
+            @let a = appointment(q);
+            <dl class="facts mb-3">
+              <dt>Reason</dt><dd>{{ a?.reason }}</dd>
+              <dt>Booking</dt><dd class="code">{{ a?.booking_reference }}</dd>
+              <dt>Checked in</dt><dd>{{ q.checked_in_at | date: 'h:mm a' }}</dd>
+            </dl>
+          }
+
+          @if (q.status === 'called') {
+            <div class="room-actions">
+              <button type="button" class="btn btn-primary btn-lg" (click)="start(q)">
+                <i class="bi bi-door-open" aria-hidden="true"></i> Start consultation
+              </button>
+              <button type="button" class="btn btn-quiet" (click)="recall(q)">Call again</button>
+              <button type="button" class="btn btn-ghost" (click)="flag(q)">
+                {{ q.call_count >= 2 ? 'Mark no-show' : 'Flag absent' }}
+              </button>
+            </div>
+            <p class="text-meta mt-2 mb-0">
+              {{ q.call_count >= 2 ? 'Called twice. Marking absent records a no-show.' : 'Flag absent moves them to the back of the line.' }}
+            </p>
+          } @else {
+            <label class="form-label" for="notes">Consultation notes</label>
+            <textarea id="notes" class="form-control" rows="5" [ngModel]="notes()" (ngModelChange)="notes.set($event)"
+                      aria-describedby="notes-help"></textarea>
+            <div class="form-text" id="notes-help">Saved to the visit record. The patient sees these notes.</div>
+            <div class="room-actions mt-3">
+              <button type="button" class="btn btn-primary btn-lg" (click)="finish(q)">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i> Finish consultation
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="panel room-idle">
+          @if (line()[0]; as next) {
+            <p class="idle-label">Next in line</p>
+            <p class="code idle-tok" [class.emg-text]="next.queue_type === 'emergency'">{{ next.token_code }}</p>
+            <p class="idle-name">{{ fullName(patient(next)) }}</p>
+            <button type="button" class="btn btn-primary btn-lg call-btn" (click)="callNext()">
+              <i class="bi bi-megaphone" aria-hidden="true"></i> Call next patient
+            </button>
+            <p class="text-meta mt-3 mb-0">Their phone and the waiting room screen will show the call.</p>
+          } @else {
+            <i class="bi bi-check2-all idle-ico" aria-hidden="true"></i>
+            <p class="idle-name">Your line is clear</p>
+            <p class="text-secondary-ink text-small mb-0">Patients appear here when they check in.</p>
+          }
+        </div>
+      }
+
+      @if (done().length) {
+        <section class="panel mt-3" aria-labelledby="done-h">
+          <div class="panel-head"><h3 id="done-h">Seen today</h3></div>
+          <ul class="done-list">
+            @for (q of done(); track q.id) {
+              <li>
+                <span class="code">{{ q.token_code }}</span>
+                <span class="flex-grow-1">{{ fullName(patient(q)) }}</span>
+                @if (q.status === 'no_show') {
+                  <span class="status status-no_show">No-show</span>
+                } @else {
+                  <span class="text-meta">{{ q.completed_at | date: 'h:mm a' }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </section>
+  </div>
+</div>

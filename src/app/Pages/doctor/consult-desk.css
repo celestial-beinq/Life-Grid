@@ -1,0 +1,56 @@
+.stats { display: flex; gap: 2rem; margin: 0; }
+.stats div { display: flex; flex-direction: column; }
+.stats dt { font-size: var(--text-meta); color: var(--ink-3); font-weight: 400; }
+.stats dd { margin: 0; font-size: var(--text-h4); font-weight: 600; }
+
+.split { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.line { position: sticky; top: 72px; max-height: calc(100dvh - 96px); display: flex; flex-direction: column; }
+.emg-count { font-size: var(--text-secondary); color: var(--emergency); font-weight: 500; }
+.line-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.line-list li { display: grid; grid-template-columns: 4.75rem 1fr auto; gap: .75rem; align-items: center; padding: .75rem 1.25rem; border-bottom: 1px solid var(--border); }
+.line-list li:last-child { border-bottom: 0; }
+.line-list li.next { background: var(--pine-tint); }
+.line-list li.emg { box-shadow: inset 3px 0 0 var(--emergency); }
+.line-list li.emg.next { background: var(--emergency-tint); }
+.tok { font-size: .9375rem; }
+.emg .tok { color: var(--emergency); }
+.who { display: flex; flex-direction: column; min-width: 0; }
+.who-name { font-weight: 500; font-size: .9375rem; }
+.who-sub { font-size: var(--text-secondary); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wait { font-size: var(--text-secondary); color: var(--ink-3); }
+.wait.long { color: var(--amber); font-weight: 500; }
+.line-empty { display: flex !important; gap: .75rem; color: var(--ink-2); font-size: var(--text-secondary); }
+
+.room-card { padding: 1.5rem; border-top: 4px solid var(--pine); }
+.room-card.is-called { border-top-color: var(--amber); }
+.room-card.is-emg { border-top-color: var(--emergency); }
+.room-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.room-tok { font-size: 2.5rem; line-height: 1; }
+.room-state { font-size: var(--text-secondary); color: var(--ink-2); }
+.is-called .room-state { color: var(--amber); font-weight: 500; }
+.room-patient { display: flex; gap: .875rem; align-items: center; margin-bottom: 1.25rem; }
+.room-name { font-size: var(--text-h4); font-weight: 600; margin: 0; }
+.room-sub { margin: 0; color: var(--ink-2); font-size: var(--text-secondary); }
+.room-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+.room-idle { padding: 3rem 1.5rem; text-align: center; }
+.idle-label { color: var(--ink-2); margin: 0 auto .25rem; }
+.idle-tok { font-size: 3.5rem; line-height: 1.05; margin: 0 auto; }
+.emg-text { color: var(--emergency); }
+.idle-name { font-size: var(--text-h4); font-weight: 500; margin: .25rem auto 1.5rem; }
+.idle-ico { font-size: 2rem; color: var(--pine); }
+.call-btn { min-width: 240px; }
+
+.done-list { list-style: none; margin: 0; padding: 0; }
+.done-list li { display: flex; gap: 1rem; align-items: center; padding: .625rem 1.25rem; font-size: var(--text-secondary); border-bottom: 1px solid var(--border); }
+.done-list li:last-child { border-bottom: 0; }
+
+@media (max-width: 991.98px) {
+  .split { grid-template-columns: 1fr; }
+  .line { position: static; max-height: none; order: 2; }
+}
+@media (max-width: 575.98px) {
+  .stats { gap: 1.25rem; }
+  .room-actions .btn { flex: 1 1 100%; }
+  .call-btn { min-width: 0; width: 100%; }
+}

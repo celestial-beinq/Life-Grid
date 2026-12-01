@@ -1,0 +1,73 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>My schedule</h1>
+      <p>Set the days and hours patients can book you. Existing bookings are kept.</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="hours-h">
+      <div class="panel-head">
+        <h2 id="hours-h">Clinic hours</h2>
+        <span class="text-meta tabular">{{ weekly() }} bookable slots a week</span>
+      </div>
+      <div class="table-frame">
+        <table class="table table-lg hours">
+          <thead>
+            <tr><th scope="col">Day</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Slot length</th><th scope="col" class="text-end">Slots</th></tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.day) {
+              <tr [class.off]="!r.on" [class.bad]="invalid(r)">
+                <td>
+                  <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" role="switch" [id]="'d' + r.day" [checked]="r.on"
+                           (change)="patch(r.day, { on: $any($event.target).checked })" />
+                    <label class="form-check-label" [for]="'d' + r.day">{{ r.name }}</label>
+                  </div>
+                </td>
+                <td>
+                  <label class="visually-hidden" [for]="'s' + r.day">{{ r.name }} start</label>
+                  <input type="time" class="form-control form-control-sm" [id]="'s' + r.day" [disabled]="!r.on" [value]="r.start"
+                         (change)="patch(r.day, { start: $any($event.target).value })" />
+                </td>
+                <td>
+                  <label class="visually-hidden" [for]="'e' + r.day">{{ r.name }} end</label>
+                  <input type="time" class="form-control form-control-sm" [id]="'e' + r.day" [disabled]="!r.on" [value]="r.end"
+                         [class.is-invalid]="invalid(r)" (change)="patch(r.day, { end: $any($event.target).value })" />
+                </td>
+                <td>
+                  <label class="visually-hidden" [for]="'l' + r.day">{{ r.name }} slot length</label>
+                  <select class="form-select form-select-sm" [id]="'l' + r.day" [disabled]="!r.on"
+                          (change)="patch(r.day, { slot: +$any($event.target).value })">
+                    @for (o of slotOptions; track o) { <option [value]="o" [selected]="o === r.slot">{{ o }} min</option> }
+                  </select>
+                </td>
+                <td class="text-end tabular">{{ r.on ? slotsIn(r) : 'Off' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-foot d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-quiet" [disabled]="!dirty()" (click)="reset()">Discard changes</button>
+        <button type="button" class="btn btn-primary" [disabled]="!dirty()" (click)="save()">Save clinic hours</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="next-h">
+      <div class="panel-head"><h2 id="next-h">Upcoming bookings</h2></div>
+      <ul class="bk">
+        @for (a of upcoming(); track a.id) {
+          <li>
+            <span class="bk-when tabular">{{ a.appointment_date | date: 'EEE d MMM' }}<span class="text-meta">{{ prettyTime(a.appointment_time) }}</span></span>
+            <span class="bk-who">{{ patientName(a.patient_id) }}<span class="text-meta">{{ a.reason }}</span></span>
+          </li>
+        } @empty {
+          <li class="text-secondary-ink">No upcoming bookings.</li>
+        }
+      </ul>
+    </section>
+  </div>
+</div>

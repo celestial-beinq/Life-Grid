@@ -1,0 +1,13 @@
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; align-items: start; }
+.hours .form-control-sm, .hours .form-select-sm { min-height: 36px; min-width: 110px; font-size: var(--text-secondary); }
+.hours tr.off td:not(:first-child) { opacity: .5; }
+.hours tr.bad { background: var(--emergency-tint); }
+.hours .form-check-label { font-weight: 500; }
+
+.bk { list-style: none; margin: 0; padding: 0; }
+.bk li { display: grid; grid-template-columns: 6.5rem 1fr; gap: .75rem; padding: .75rem 1.25rem; border-bottom: 1px solid var(--border); font-size: var(--text-secondary); }
+.bk li:last-child { border-bottom: 0; }
+.bk-when, .bk-who { display: flex; flex-direction: column; min-width: 0; }
+.bk-who .text-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 1199.98px) { .grid { grid-template-columns: 1fr; } }
