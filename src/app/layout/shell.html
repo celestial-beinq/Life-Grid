@@ -1,0 +1,117 @@
+<a class="visually-hidden-focusable" href="#main">Skip to content</a>
+
+<div class="shell" [class.nav-open]="navOpen()">
+  <aside class="side" aria-label="Main navigation">
+    <div class="side-top">
+      <a routerLink="/" class="side-brand" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
+      <button type="button" class="btn btn-icon btn-ghost side-close d-lg-none" aria-label="Close menu" (click)="navOpen.set(false)">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    @if (facility(); as f) {
+      <div class="side-facility">
+        <span class="text-meta">Facility</span>
+        <span class="side-facility-name">{{ f.name }}</span>
+        <span class="side-intake" [class.off]="!f.is_intake_active">
+          {{ f.is_intake_active ? 'Taking emergencies' : 'Emergency intake paused' }}
+        </span>
+      </div>
+    }
+
+    <nav class="side-nav">
+      @for (item of nav(); track item.label) {
+        @if (item.external) {
+          <a class="side-link" [href]="item.link" target="_blank" rel="noopener">
+            <i [class]="'bi ' + item.icon" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+            <i class="bi bi-box-arrow-up-right side-ext" aria-hidden="true"></i>
+            <span class="visually-hidden">(opens in a new tab)</span>
+          </a>
+        } @else {
+          <a class="side-link" [class.side-link-emg]="item.tone === 'emergency'" [routerLink]="item.link"
+             routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }" ariaCurrentWhenActive="page">
+            <i [class]="'bi ' + item.icon" aria-hidden="true"></i>
+            <span>{{ item.label }}</span>
+            @if (item.badge && item.badge() > 0) {
+              <span class="side-badge" [attr.aria-label]="item.badge() + ' waiting'">{{ item.badge() }}</span>
+            }
+          </a>
+        }
+      }
+    </nav>
+
+    @if (user(); as u) {
+      <div class="side-user">
+        <span class="avatar">{{ initials(u) }}</span>
+        <span class="side-user-text">
+          <span class="side-user-name">{{ fullName(u) }}</span>
+          <span class="text-meta side-user-role">{{ roleLabel() }}</span>
+        </span>
+        <button type="button" class="btn btn-icon btn-ghost" aria-label="Sign out" title="Sign out" (click)="auth.signOut()">
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    }
+  </aside>
+
+  <div class="side-scrim d-lg-none" (click)="navOpen.set(false)"></div>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button type="button" class="btn btn-icon btn-ghost d-lg-none" aria-label="Open menu" (click)="navOpen.set(true)">
+        <i class="bi bi-list" aria-hidden="true"></i>
+      </button>
+      <a routerLink="/" class="d-lg-none topbar-brand" aria-label="Life-Grid home"><app-logo /></a>
+
+      <div class="topbar-end">
+        <div class="inbox">
+          <button type="button" class="btn btn-icon btn-ghost inbox-btn" [attr.aria-expanded]="inboxOpen()"
+                  aria-haspopup="true" [attr.aria-label]="'Notifications, ' + unread() + ' unread'" title="Notifications"
+                  (click)="toggleInbox()">
+            <i class="bi bi-bell" aria-hidden="true"></i>
+            @if (unread() > 0) { <span class="inbox-dot" aria-hidden="true"></span> }
+          </button>
+          @if (inboxOpen()) {
+            <div class="inbox-panel" role="dialog" aria-label="Notifications" (keydown.escape)="toggleInbox()">
+              <div class="inbox-head">
+                <h2>Notifications</h2>
+                <button type="button" class="btn btn-sm btn-ghost" (click)="markAllRead()" [disabled]="!unread()">Mark all read</button>
+              </div>
+              <ul class="inbox-list">
+                @for (n of notifications(); track n.id) {
+                  <li [class.unread]="!n.read">
+                    <span class="inbox-title">{{ n.title }}</span>
+                    <span class="inbox-body">{{ n.body }}</span>
+                    <span class="text-meta">
+                      {{ relativeTime(n.created_at, now()) }}
+                      @if (n.channels.includes('sms')) { <span class="ms-2"><i class="bi bi-phone" aria-hidden="true"></i> SMS sent</span> }
+                      @if (n.channels.includes('email')) { <span class="ms-2"><i class="bi bi-envelope" aria-hidden="true"></i> Email sent</span> }
+                    </span>
+                  </li>
+                } @empty {
+                  <li class="inbox-empty">Nothing yet. Booking confirmations and queue calls will show up here.</li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    @if (alertRequest(); as a) {
+      <div class="alert-strip" role="alert">
+        <i class="bi bi-broadcast" aria-hidden="true"></i>
+        <span><strong>Incoming emergency {{ a.reference }}</strong>: {{ categoryLabel(a.triage_category) }}, {{ a.severity }}</span>
+        <button type="button" class="btn btn-sm btn-light ms-auto" (click)="openAlert()">Review now</button>
+        <button type="button" class="btn btn-sm btn-icon alert-x" aria-label="Dismiss alert" (click)="alertFor.set(null)">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+    }
+
+    <main id="main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

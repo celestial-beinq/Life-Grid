@@ -8,6 +8,7 @@ import { ROLE_LABEL, UserRole } from '../core/models';
 import { relativeTime } from '../core/utils';
 import { playAlarm } from './alarm';
 import { categoryLabel } from '../shared/labels';
+import { LogoComponent } from '../shared/logo';
 
 interface NavItem {
   label: string;
@@ -21,7 +22,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LogoComponent],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
 })
