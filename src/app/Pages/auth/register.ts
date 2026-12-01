@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LogoComponent } from '../../shared/logo';
+import { PhotoComponent } from '../home/photo';
 import { ToastService } from '../../core/services/toast.service';
 
 type Field = 'first_name' | 'last_name' | 'email' | 'phone_number' | 'password';
@@ -10,7 +11,7 @@ type Field = 'first_name' | 'last_name' | 'email' | 'phone_number' | 'password';
 /** Pattern 3 — Form (auth). Patients self-register; staff are created by admins. */
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, LogoComponent],
+  imports: [ReactiveFormsModule, RouterLink, LogoComponent, PhotoComponent],
   templateUrl: './register.html',
   styleUrl: './auth.css',
 })

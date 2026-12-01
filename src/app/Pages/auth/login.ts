@@ -3,11 +3,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LogoComponent } from '../../shared/logo';
+import { PhotoComponent } from '../home/photo';
 
 /** Pattern 3 — Form (auth): centred card, no app chrome. */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, LogoComponent],
+  imports: [ReactiveFormsModule, RouterLink, LogoComponent, PhotoComponent],
   templateUrl: './login.html',
   styleUrl: './auth.css',
 })

@@ -33,3 +33,6 @@
 @media (max-width: 991.98px) {
   .grid { grid-template-columns: 1fr; }
 }
+.help { overflow: hidden; }
+.help-ph { height: 140px; }
+.help-ph ::ng-deep img { object-position: 50% 45%; }

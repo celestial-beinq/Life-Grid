@@ -1,12 +1,11 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LogoComponent } from '../shared/logo';
 import { PHOTO_CREDITS } from './home/photo-credits';
 
 /** Attribution for the Creative Commons photos on the home page. */
 @Component({
   selector: 'app-credits',
-  imports: [RouterLink, LogoComponent],
+  imports: [RouterLink],
   template: `
     <div class="page page-narrow">
       <a routerLink="/" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Home</a>
