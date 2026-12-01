@@ -1,1 +1,24 @@
-<p>header works!</p>
+<header class="site-head">
+  <div class="site-inner">
+    <a routerLink="/" class="brand" aria-label="Life-Grid home"><app-logo /></a>
+
+    <nav class="site-nav" [class.open]="open()" aria-label="Site">
+      <a routerLink="/" fragment="how" (click)="open.set(false)">How a visit works</a>
+      <a routerLink="/" fragment="emergency" (click)="open.set(false)">Emergencies</a>
+      <a routerLink="/" fragment="hospitals" (click)="open.set(false)">For hospitals</a>
+      <span class="site-nav-actions">
+        @if (auth.user(); as u) {
+          <a class="btn btn-primary" [routerLink]="auth.homeFor(u)">Open my dashboard</a>
+        } @else {
+          <a class="btn btn-ghost" routerLink="/login">Sign in</a>
+          <a class="btn btn-primary" routerLink="/register">Create account</a>
+        }
+      </span>
+    </nav>
+
+    <button type="button" class="btn btn-icon btn-ghost d-md-none ms-auto" [attr.aria-expanded]="open()"
+            [attr.aria-label]="open() ? 'Close menu' : 'Open menu'" (click)="open.set(!open())">
+      <i class="bi" [class.bi-list]="!open()" [class.bi-x-lg]="open()" aria-hidden="true"></i>
+    </button>
+  </div>
+</header>

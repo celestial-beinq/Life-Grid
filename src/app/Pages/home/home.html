@@ -1,1 +1,149 @@
-<p>home works!</p>
+<app-header />
+
+<main id="main">
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <h1>Know your place in line before you leave home.</h1>
+        <p class="lede">
+          Book a clinic slot at a Port Harcourt hospital, check in from your phone, and watch your token move.
+          In an emergency, find a hospital that has a bed. If it can’t take you, we send you to one that can.
+        </p>
+        <div class="hero-actions">
+          <a routerLink="/register" class="btn btn-primary btn-lg">Book an appointment</a>
+          <a routerLink="/patient/emergency" class="btn btn-outline-emergency btn-lg">
+            <i class="bi bi-heart-pulse" aria-hidden="true"></i> Get emergency help
+          </a>
+        </div>
+        <p class="hero-note">
+          Life-Grid doesn’t replace an ambulance. If someone’s life is at risk, call <a href="tel:112">112</a> first.
+        </p>
+      </div>
+
+      <figure class="board" aria-label="Example waiting room board">
+        <div class="board-head">
+          <span>Rivers Crest Teaching Hospital</span>
+          <span>General Medicine</span>
+        </div>
+        <div class="board-now">
+          <span class="board-label">Now serving</span>
+          <span class="board-code" aria-live="off">{{ nowCode() }}</span>
+          <span class="board-room">Consulting room 3, Dr. Bakare</span>
+        </div>
+        <ol class="board-next" aria-label="Up next">
+          @for (code of upNext(); track code) {
+            <li [class.mine]="code === yours">
+              <span class="board-code-sm">{{ code }}</span>
+              @if (code === yours) { <span class="board-you">You</span> }
+            </li>
+          }
+        </ol>
+        <figcaption class="board-phone">
+          <i class="bi bi-phone" aria-hidden="true"></i>
+          @if (ahead() === 0) {
+            <span><strong>{{ yours }}</strong>: you’re being called. Go to room 3.</span>
+          } @else {
+            <span><strong>{{ yours }}</strong>: {{ ahead() }} ahead of you, about {{ ahead() * 14 }} min.</span>
+          }
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="evidence">
+    <div class="wrap">
+      <p class="evidence-quote">
+        Outpatients at a Port Harcourt teaching hospital spent an average of <strong>274 minutes</strong> on a single visit,
+        most of it waiting. The longer the wait, the less satisfied they were.
+      </p>
+      <p class="text-meta mb-0">Ogaji &amp; Mezie-Okoye (2017), study of 422 adults at a General Outpatient Clinic.</p>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <h2>How a clinic visit works</h2>
+      <p class="section-lede">No paper cards and no shouting names down the corridor. Four steps, all from your phone.</p>
+      <ol class="steps">
+        @for (s of steps; track s.title; let i = $index) {
+          <li>
+            <span class="step-n" aria-hidden="true">{{ i + 1 }}</span>
+            <h3>{{ s.title }}</h3>
+            <p>{{ s.body }}</p>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section-emg" id="emergency">
+    <div class="wrap emg-grid">
+      <div>
+        <h2>When it can’t wait</h2>
+        <p class="section-lede">
+          Tell the nearest hospital what’s happening before you set off. Your location is attached, and the triage team
+          sees your request with an alarm on their screen.
+        </p>
+        <ul class="emg-points">
+          <li><i class="bi bi-geo-alt" aria-hidden="true"></i> Your GPS location goes with the request, so you don’t have to explain where you are.</li>
+          <li><i class="bi bi-check2-circle" aria-hidden="true"></i> If they accept, you get a priority token and directions to the emergency entrance.</li>
+          <li><i class="bi bi-signpost-split" aria-hidden="true"></i> If they can’t take you, you see the reason and the nearest hospitals that have beds.</li>
+        </ul>
+        <a routerLink="/patient/emergency" class="btn btn-emergency btn-lg mt-2">
+          <i class="bi bi-heart-pulse" aria-hidden="true"></i> Send an emergency request
+        </a>
+      </div>
+
+      <ol class="chain" aria-label="Example referral">
+        <li class="chain-sent">
+          <span class="chain-time">10:02</span>
+          <div><strong>Request ER-20431 sent</strong><span>Breathing difficulty, critical. 2.9 km from you.</span></div>
+        </li>
+        <li class="chain-declined">
+          <span class="chain-time">10:04</span>
+          <div><strong>Rivers Crest declined</strong><span>Reason: No ICU beds available.</span></div>
+        </li>
+        <li class="chain-sent">
+          <span class="chain-time">10:04</span>
+          <div><strong>Re-routed to Rumuokoro General</strong><span>Nearest with space: 2 ICU beds, 9 min drive.</span></div>
+        </li>
+        <li class="chain-accepted">
+          <span class="chain-time">10:05</span>
+          <div><strong>Accepted, token EMG-003</strong><span>Show this at the emergency entrance.</span></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="hospitals">
+    <div class="wrap">
+      <h2>For hospital teams</h2>
+      <p class="section-lede">One live system for the triage desk, the consulting rooms and the people running the hospital.</p>
+      <div class="staff-grid">
+        <div>
+          <i class="bi bi-broadcast" aria-hidden="true"></i>
+          <h3>Triage desk</h3>
+          <p>Incoming requests sound an alarm. Accept with one click, or decline with a reason and the patient is referred on.</p>
+        </div>
+        <div>
+          <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+          <h3>Consult desk</h3>
+          <p>Call next, start and finish consultations. Emergency tokens go to the front of the line automatically.</p>
+        </div>
+        <div>
+          <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+          <h3>Analytics</h3>
+          <p>Waiting times, busiest hours, department load and how many emergencies you accept.</p>
+        </div>
+      </div>
+      <a routerLink="/login" class="btn btn-quiet mt-4">Staff sign in</a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-inner">
+    <span>© {{ year }} Life-Grid. Final-year project prototype, Port Harcourt.</span>
+    <span>Not a medical record system. In an emergency, call <a href="tel:112">112</a>.</span>
+  </div>
+</footer>
