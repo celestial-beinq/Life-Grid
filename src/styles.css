@@ -338,6 +338,13 @@ a { text-underline-offset: 3px; }
   .metric-grid > .metric:nth-child(n + 3) { border-top: 1px solid var(--border); }
 }
 
+/* ---------- Search field ---------- */
+.search { position: relative; flex: 1 1 220px; max-width: 320px; }
+.search > i { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
+.search .form-control { padding-left: 2.25rem; min-height: 40px; background-color: var(--canvas); }
+.search .form-control:focus { background-color: var(--surface); }
+@media (max-width: 575.98px) { .search { max-width: none; } }
+
 /* ---------- Segmented control ---------- */
 .seg { display: inline-flex; padding: 3px; background: var(--surface-sunk); border-radius: var(--radius); gap: 2px; flex-wrap: wrap; }
 .seg button {

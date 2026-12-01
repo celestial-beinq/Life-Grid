@@ -1,0 +1,69 @@
+<div class="page">
+  <a routerLink="/patient/appointments" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> My appointments</a>
+
+  @if (appt(); as a) {
+    <div class="page-head">
+      <div>
+        <h1><span class="code">{{ a.booking_reference }}</span></h1>
+        <p>{{ hs.department(a.department_id)?.name }} with {{ fullName(hs.profile(a.doctor_id)) }}</p>
+      </div>
+      <div class="page-actions">
+        @if (canCancel()) {
+          <button type="button" class="btn btn-quiet" (click)="confirming.set(true)">Cancel appointment</button>
+        }
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="d-flex flex-column gap-3">
+        <app-live-token [appointment]="a" />
+
+        <section class="panel">
+          <div class="panel-head"><h2>Reason for visit</h2></div>
+          <div class="panel-pad"><p class="reason">{{ a.reason || 'No reason given.' }}</p></div>
+        </section>
+      </div>
+
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-head"><h2>Details</h2><app-status [value]="a.status" /></div>
+          <dl class="facts panel-pad">
+            <dt>Date</dt><dd>{{ a.appointment_date | date: 'EEEE d MMMM y' }}</dd>
+            <dt>Time</dt><dd>{{ prettyTime(a.appointment_time) }}</dd>
+            <dt>Doctor</dt><dd>{{ fullName(hs.profile(a.doctor_id)) }}</dd>
+            <dt>Department</dt><dd>{{ hs.department(a.department_id)?.name }}</dd>
+            <dt>Booked</dt><dd>{{ a.created_at | date: 'd MMM y, h:mm a' }}</dd>
+          </dl>
+        </section>
+
+        @if (hospital(); as h) {
+          <section class="panel">
+            <div class="panel-head"><h2>Hospital</h2></div>
+            <div class="panel-pad">
+              <p class="mb-1 fw-medium">{{ h.name }}</p>
+              <p class="text-secondary-ink text-small mb-3">{{ h.address }}, {{ h.city }}</p>
+              <a class="btn btn-quiet btn-sm" [href]="mapsUrl()" target="_blank" rel="noopener">
+                <i class="bi bi-map" aria-hidden="true"></i> Open in Maps
+              </a>
+            </div>
+          </section>
+        }
+      </aside>
+    </div>
+
+    @if (confirming()) {
+      <app-confirm-dialog
+        [title]="'Cancel ' + a.booking_reference + '?'"
+        [body]="'Your ' + prettyTime(a.appointment_time) + ' slot on ' + (a.appointment_date | date: 'EEE d MMM') + ' will be released for someone else. You can book again any time.'"
+        confirmLabel="Cancel appointment" cancelLabel="Keep appointment" [danger]="true"
+        (confirm)="cancel()" (cancel)="confirming.set(false)" />
+    }
+  } @else {
+    <div class="panel empty">
+      <i class="bi bi-question-circle" aria-hidden="true"></i>
+      <h3>We couldn’t find that appointment</h3>
+      <p>It may have been removed, or it belongs to another account.</p>
+      <a routerLink="/patient/appointments" class="btn btn-primary">Back to my appointments</a>
+    </div>
+  }
+</div>
