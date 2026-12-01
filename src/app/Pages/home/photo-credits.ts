@@ -148,10 +148,10 @@ export const PHOTO_CREDITS: PhotoCredit[] = [
   },
   {
     slot: "cta",
-    title: "A beautiful sunset at the University of Port Harcourt Teaching Hospital.jpg",
-    author: "Protekh",
+    title: "Nurse on her way to begin her shift.jpg",
+    author: "Theindigochxld",
     license: "CC BY-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-    source: "https://commons.wikimedia.org/wiki/File:A_beautiful_sunset_at_the_University_of_Port_Harcourt_Teaching_Hospital.jpg"
+    source: "https://commons.wikimedia.org/wiki/File:Nurse_on_her_way_to_begin_her_shift.jpg"
   }
 ];

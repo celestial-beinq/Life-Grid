@@ -263,5 +263,5 @@
 .hero-bg ::ng-deep img { object-position: 60% 30%; }
 .doc:nth-child(3) .doc-ph ::ng-deep img { object-position: 35% 30%; }
 .doc-ph ::ng-deep img, .avatar-ph ::ng-deep img, .hero-card-ph ::ng-deep img { object-position: 50% 20%; }
-.cta-ph ::ng-deep img { object-position: 50% 70%; }
+.cta-ph ::ng-deep img { object-position: 50% 40%; }
 .foot-bar a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
