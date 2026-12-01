@@ -1,0 +1,156 @@
+import { Injectable, inject } from '@angular/core';
+import { DbService } from './db.service';
+import { DbState, QueueEntry } from '../models';
+import { minutesSince, todayISO } from '../utils';
+import { pushNotification } from './notify';
+
+const DEFAULT_CONSULT_MIN = 14;
+
+export function lineKey(q: QueueEntry): number {
+  return q.sort_key ?? q.token_number;
+}
+
+/**
+ * Multi-tier priority queue (Ch. 2.2.1, non-preemptive):
+ * emergency tokens waiting at the hospital go first, then the doctor's own
+ * regular tokens in check-in order. A consultation already in progress is
+ * never interrupted.
+ */
+@Injectable({ providedIn: 'root' })
+export class QueueService {
+  private readonly db = inject(DbService);
+
+  today(hospitalId: string): QueueEntry[] {
+    const t = todayISO();
+    return this.db.queues().filter((q) => q.hospital_id === hospitalId && q.queue_date === t);
+  }
+
+  entry(id: string | undefined): QueueEntry | undefined {
+    return this.db.queues().find((q) => q.id === id);
+  }
+
+  forAppointment(appointmentId: string): QueueEntry | undefined {
+    return this.db.queues().find((q) => q.appointment_id === appointmentId);
+  }
+
+  forEmergency(emergencyId: string): QueueEntry | undefined {
+    return this.db.queues().find((q) => q.emergency_id === emergencyId);
+  }
+
+  /** Waiting line for one doctor, in the order they will be called. */
+  lineFor(hospitalId: string, doctorId: string): QueueEntry[] {
+    const all = this.today(hospitalId).filter((q) => q.status === 'waiting');
+    const emergencies = all.filter((q) => q.queue_type === 'emergency' && (!q.doctor_id || q.doctor_id === doctorId));
+    const regular = all.filter((q) => q.queue_type === 'regular' && q.doctor_id === doctorId);
+    const byKey = (a: QueueEntry, b: QueueEntry) => lineKey(a) - lineKey(b);
+    return [...emergencies.sort(byKey), ...regular.sort(byKey)];
+  }
+
+  /** Whoever the doctor currently has called or in the room. */
+  activeFor(hospitalId: string, doctorId: string): QueueEntry | undefined {
+    return this.today(hospitalId).find((q) => q.doctor_id === doctorId && (q.status === 'called' || q.status === 'in_consultation'));
+  }
+
+  avgConsultMinutes(doctorId?: string): number {
+    const done = this.db
+      .queues()
+      .filter((q) => q.status === 'completed' && q.started_at && q.completed_at && (!doctorId || q.doctor_id === doctorId))
+      .slice(-40);
+    if (!done.length) return DEFAULT_CONSULT_MIN;
+    const total = done.reduce((s, q) => s + (new Date(q.completed_at!).getTime() - new Date(q.started_at!).getTime()) / 60000, 0);
+    return Math.max(5, Math.round(total / done.length));
+  }
+
+  /** Position (1 = next) and estimated wait for a waiting entry. */
+  standing(entry: QueueEntry): { ahead: number; position: number; waitMin: number } {
+    if (entry.status !== 'waiting' || (!entry.doctor_id && entry.queue_type === 'regular')) {
+      return { ahead: 0, position: 0, waitMin: 0 };
+    }
+    const doctorId = entry.doctor_id ?? '';
+    const line = entry.doctor_id
+      ? this.lineFor(entry.hospital_id, doctorId)
+      : this.today(entry.hospital_id).filter((q) => q.status === 'waiting' && q.queue_type === 'emergency').sort((a, b) => lineKey(a) - lineKey(b));
+    const ahead = Math.max(0, line.findIndex((q) => q.id === entry.id));
+    const avg = this.avgConsultMinutes(entry.doctor_id);
+    const active = entry.doctor_id ? this.activeFor(entry.hospital_id, entry.doctor_id) : undefined;
+    const remaining = active?.started_at ? Math.max(2, avg - minutesSince(active.started_at, this.db.now())) : active ? avg : 0;
+    return { ahead, position: ahead + 1, waitMin: Math.round(ahead * avg + remaining) };
+  }
+
+  callNext(hospitalId: string, doctorId: string): QueueEntry | undefined {
+    if (this.activeFor(hospitalId, doctorId)) {
+      throw new Error('Finish or flag the current patient before calling the next one.');
+    }
+    const next = this.lineFor(hospitalId, doctorId)[0];
+    if (!next) return undefined;
+    this.transition(next.id, doctorId, (q, d) => {
+      q.status = 'called';
+      q.doctor_id = doctorId;
+      q.call_count += 1;
+      q.called_at = new Date().toISOString();
+      const room = d.profiles.find((p) => p.id === doctorId);
+      pushNotification(d, q.patient_id, `${q.token_code}, it’s your turn`, `Please go to ${room?.title ?? ''} ${room?.last_name ?? 'the doctor'}’s consulting room now.`);
+      return 'Called';
+    });
+    return next;
+  }
+
+  recall(entryId: string, doctorId: string): void {
+    this.transition(entryId, doctorId, (q, d) => {
+      q.call_count += 1;
+      q.called_at = new Date().toISOString();
+      pushNotification(d, q.patient_id, `${q.token_code}, second call`, 'The doctor is waiting for you. Please come to the consulting room.');
+      return 'Called again';
+    });
+  }
+
+  start(entryId: string, doctorId: string): void {
+    this.transition(entryId, doctorId, (q) => {
+      q.status = 'in_consultation';
+      q.started_at = new Date().toISOString();
+      return 'Started consultation';
+    });
+  }
+
+  complete(entryId: string, doctorId: string, notes: string): void {
+    this.transition(entryId, doctorId, (q, d) => {
+      q.status = 'completed';
+      q.completed_at = new Date().toISOString();
+      q.notes = notes.trim() || undefined;
+      const apt = d.appointments.find((a) => a.id === q.appointment_id);
+      if (apt) apt.status = 'completed';
+      pushNotification(d, q.patient_id, 'Consultation complete', `Thanks for visiting. Your notes for ${q.token_code} are saved to your record.`, ['in_app', 'email']);
+      return 'Completed consultation';
+    });
+  }
+
+  /** 12a: after two calls, a no-show; otherwise move to the back of the line. */
+  flagAbsent(entryId: string, doctorId: string): 'requeued' | 'no_show' {
+    let outcome: 'requeued' | 'no_show' = 'requeued';
+    this.transition(entryId, doctorId, (q, d) => {
+      if (q.call_count >= 2) {
+        q.status = 'no_show';
+        outcome = 'no_show';
+        const apt = d.appointments.find((a) => a.id === q.appointment_id);
+        if (apt) apt.status = 'no_show';
+        pushNotification(d, q.patient_id, `${q.token_code} marked absent`, 'You missed two calls. Speak to the front desk to rejoin the queue.');
+        return 'Marked no-show';
+      }
+      const max = Math.max(...d.queues.filter((x) => x.hospital_id === q.hospital_id && x.queue_date === q.queue_date).map(lineKey));
+      q.status = 'waiting';
+      q.sort_key = max + 1;
+      pushNotification(d, q.patient_id, `${q.token_code} moved back`, 'You weren’t in the room when called, so you’ve been moved to the end of the line.');
+      return 'Moved to back of line';
+    });
+    return outcome;
+  }
+
+  private transition(entryId: string, actorId: string, fn: (q: QueueEntry, d: DbState) => string): void {
+    this.db.mutate((d) => {
+      const q = d.queues.find((x) => x.id === entryId);
+      if (!q) return;
+      const action = fn(q, d);
+      this.db.log(actorId, { action, entity: 'queue', entity_id: q.id, detail: q.token_code }, d);
+    });
+  }
+}
