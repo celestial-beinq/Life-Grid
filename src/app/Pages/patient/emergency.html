@@ -1,0 +1,142 @@
+<div class="emg-band">
+  <div class="emg-band-inner">
+    <div>
+      <h1>Emergency help</h1>
+      <p>Send your symptoms and location to a hospital. They’ll accept you or point you to one that can.</p>
+    </div>
+    <a href="tel:112" class="btn btn-light btn-lg call">
+      <i class="bi bi-telephone-fill" aria-hidden="true"></i> Call 112
+    </a>
+  </div>
+</div>
+
+<div class="page emg-page">
+  <form (ngSubmit)="send()" novalidate>
+    <!-- Location -->
+    <section class="block" aria-labelledby="loc-h">
+      <h2 id="loc-h">Your location</h2>
+      @switch (geo()) {
+        @case ('locating') {
+          <p class="loc loc-wait"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Finding your location…</p>
+        }
+        @case ('found') {
+          <p class="loc loc-ok">
+            <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+            Location found, accurate to about {{ accuracy() }} m. It will be sent with your request.
+          </p>
+        }
+        @case ('approx') {
+          <p class="loc loc-warn">
+            <i class="bi bi-geo" aria-hidden="true"></i>
+            Using central Port Harcourt. Mention your exact address in the description below.
+            <button type="button" class="btn btn-sm btn-quiet ms-2" (click)="locate()">Try GPS again</button>
+          </p>
+        }
+        @case ('failed') {
+          <div class="loc loc-warn">
+            <i class="bi bi-geo" aria-hidden="true"></i>
+            <span>We couldn’t get your location. Allow location access in your browser, or continue with an approximate one.</span>
+            <span class="d-flex gap-2 mt-2 flex-wrap">
+              <button type="button" class="btn btn-sm btn-quiet" (click)="locate()">Try again</button>
+              <button type="button" class="btn btn-sm btn-quiet" (click)="useApprox()">Use approximate location</button>
+            </span>
+          </div>
+        }
+      }
+    </section>
+
+    <!-- Category -->
+    <section class="block" aria-labelledby="cat-h">
+      <h2 id="cat-h">What’s happening?</h2>
+      <div class="cats" role="radiogroup" aria-labelledby="cat-h">
+        @for (c of categories; track c.id) {
+          <button type="button" role="radio" class="choice" [attr.aria-checked]="category() === c.id" (click)="category.set(c.id)">
+            <span><span class="choice-title">{{ c.label }}</span><span class="choice-sub">{{ c.hint }}</span></span>
+          </button>
+        }
+      </div>
+      @if (tried() && !category()) { <p class="err">Choose the closest match.</p> }
+    </section>
+
+    <!-- Severity -->
+    <section class="block" aria-labelledby="sev-h">
+      <h2 id="sev-h">How serious is it right now?</h2>
+      <div class="sevs" role="radiogroup" aria-labelledby="sev-h">
+        @for (s of severities; track s.id) {
+          <button type="button" role="radio" class="choice sev-choice" [class]="'choice sev-choice sev-' + s.id"
+                  [attr.aria-checked]="severity() === s.id" (click)="severity.set(s.id)">
+            <span><span class="choice-title">{{ s.label }}</span><span class="choice-sub">{{ s.hint }}</span></span>
+          </button>
+        }
+      </div>
+      @if (tried() && !severity()) { <p class="err">Choose how serious it is.</p> }
+    </section>
+
+    <!-- Symptoms -->
+    <section class="block" aria-labelledby="sym-h">
+      <h2 id="sym-h"><label for="symptoms">Describe the symptoms</label></h2>
+      <textarea id="symptoms" class="form-control" rows="3" maxlength="600" [ngModel]="symptoms()" name="symptoms"
+                (ngModelChange)="symptoms.set($event)" [class.is-invalid]="tried() && symptoms().trim().length < 10"
+                aria-describedby="sym-help"></textarea>
+      @if (tried() && symptoms().trim().length < 10) {
+        <p class="err" id="sym-help">Add a short description, at least 10 characters. Who is it, and what are you seeing?</p>
+      } @else {
+        <p class="form-text" id="sym-help">Who is it, their age, and what you can see. E.g. “Man, 60s, chest pain spreading to left arm.”</p>
+      }
+    </section>
+
+    <!-- Hospital -->
+    <section class="block" aria-labelledby="hosp-h">
+      <h2 id="hosp-h">Send to</h2>
+      <p class="block-sub">Nearest first. Hospitals not taking emergencies right now can’t be chosen.</p>
+      <div class="hosps" role="radiogroup" aria-labelledby="hosp-h">
+        @for (o of options(); track o.hospital.id) {
+          @let full = !o.hospital.is_intake_active || o.hospital.beds_available === 0;
+          <button type="button" role="radio" class="choice hosp" [attr.aria-checked]="selected() === o.hospital.id"
+                  [disabled]="full" (click)="hospitalId.set(o.hospital.id)">
+            <span class="hosp-main">
+              <span class="choice-title">{{ o.hospital.name }}</span>
+              <span class="choice-sub">
+                @if (!o.hospital.is_intake_active) { Not taking emergencies }
+                @else if (o.hospital.beds_available === 0) { No beds free }
+                @else { {{ o.hospital.beds_available }} beds free, {{ o.hospital.icu_available }} ICU }
+              </span>
+            </span>
+            <span class="hosp-dist tabular">
+              <span>{{ o.km.toFixed(1) }} km</span>
+              <span class="text-meta">~{{ o.minutes }} min drive</span>
+            </span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <div class="send">
+      @if (tried() && missing().length) {
+        <p class="err mb-2" role="alert">Still needed: {{ missing().join(', ') }}.</p>
+      }
+      <button type="submit" class="btn btn-emergency btn-lg w-100 send-btn" [disabled]="sending()">
+        <i class="bi bi-broadcast" aria-hidden="true"></i> Send emergency request
+      </button>
+      <p class="text-meta mt-2 mb-0 text-center">The hospital’s triage desk is alerted immediately. You’ll see their answer on the next screen.</p>
+    </div>
+  </form>
+
+  @if (recent().length) {
+    <section class="panel mt-5" aria-labelledby="recent-h">
+      <div class="panel-head"><h2 id="recent-h">Your recent requests</h2></div>
+      <ul class="recent">
+        @for (r of recent(); track r.id) {
+          <li>
+            <a [routerLink]="['/patient/emergency', r.id]">
+              <span class="code">{{ r.reference }}</span>
+              <span class="recent-cat">{{ categoryLabel(r.triage_category) }}</span>
+              <span class="text-meta">{{ r.created_at | date: 'd MMM, h:mm a' }}</span>
+              <app-status [value]="r.status" />
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>
