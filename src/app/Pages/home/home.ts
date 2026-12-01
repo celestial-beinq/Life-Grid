@@ -63,10 +63,11 @@ export class Home {
     { kind: 'text', text: 'The triage officer hears the alarm, reads the symptoms and accepts. The patient gets token EMG-003 and directions.', who: 'Triage officer', where: 'Triage desk' },
   ];
 
+  /** Real Commons photos, so captions describe the work, not invented names. */
   protected readonly doctors = [
-    { name: 'Dr. Tunde Bakare', role: 'General Medicine', img: 'doctor-1' },
-    { name: 'Dr. Chioma Nwachukwu', role: 'General Medicine', img: 'doctor-2' },
-    { name: 'Dr. Babajide Ogunleye', role: 'Paediatrics', img: 'doctor-3' },
+    { name: 'On call, day and night', role: 'Emergency and general medicine', img: 'doctor-1', alt: 'A Nigerian doctor on call holding a stethoscope' },
+    { name: 'Ward rounds', role: 'Paediatrics', img: 'doctor-2', alt: 'A Nigerian doctor examining a child on a children’s ward' },
+    { name: 'Clinic consultations', role: 'Outpatient care', img: 'doctor-3', alt: 'A doctor with a young girl receiving medical care' },
   ];
 
   protected readonly faqs = [

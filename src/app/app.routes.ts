@@ -6,6 +6,7 @@ export const routes: Routes = [
   { path: '', component: Home, title: 'Life-Grid: hospital appointments, live queues and emergency referrals' },
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./Pages/auth/login').then((m) => m.LoginPage), title: 'Sign in | Life-Grid' },
   { path: 'register', canActivate: [guestGuard], loadComponent: () => import('./Pages/auth/register').then((m) => m.RegisterPage), title: 'Create account | Life-Grid' },
+  { path: 'credits', loadComponent: () => import('./Pages/credits').then((m) => m.CreditsPage), title: 'Photo credits | Life-Grid' },
   { path: 'display/:hospitalId', loadComponent: () => import('./Pages/display/display').then((m) => m.DisplayPage), title: 'Waiting room | Life-Grid' },
 
   {

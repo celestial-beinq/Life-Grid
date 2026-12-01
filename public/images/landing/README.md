@@ -1,6 +1,7 @@
 # Landing page photos
 
-Drop JPGs here with these exact names. Any slot without a file shows a navy placeholder.
+Current photos are from Wikimedia Commons (credits: src/app/Pages/home/photo-credits.ts, shown at /credits).
+To swap one, replace the JPG with the same name and update its credit. Any slot without a file shows a navy placeholder.
 Use photos you have the right to use (e.g. Unsplash or Pexels licence, or your own).
 
 | File | Where it shows | Suggested subject | Shape |

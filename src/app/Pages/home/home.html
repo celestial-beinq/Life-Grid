@@ -29,7 +29,7 @@
         </a>
 
         <div class="hero-card">
-          <app-photo class="hero-card-ph" name="doctor-1" alt="Doctor" icon="bi-person" />
+          <app-photo class="hero-card-ph" name="doctor-1" alt="" icon="bi-person" />
           <div class="hero-card-body">
             <span class="hero-card-label">Your token</span>
             <span class="hero-card-code">REG-014</span>
@@ -234,12 +234,12 @@
     <div class="wrap">
       <div class="center-head">
         <span class="chip"><i class="bi bi-plus-square-fill" aria-hidden="true"></i> Our doctors</span>
-        <h2>Meet some of the doctors taking bookings</h2>
+        <h2>The people behind every visit</h2>
       </div>
       <div class="doc-grid">
         @for (d of doctors; track d.img) {
           <article class="doc">
-            <app-photo class="doc-ph" [name]="d.img" [alt]="'Portrait of ' + d.name" icon="bi-person" />
+            <app-photo class="doc-ph" [name]="d.img" [alt]="d.alt" icon="bi-person" />
             <div class="doc-shade" aria-hidden="true"></div>
             <div class="doc-text">
               <h3>{{ d.name }}</h3>
@@ -330,7 +330,7 @@
     <div class="foot-bar">
       <div class="wrap foot-bar-inner">
         <span>© {{ year }} Life-Grid. All rights reserved.</span>
-        <span>Final-year project prototype. Not a replacement for emergency services.</span>
+        <span>Final-year project prototype. Not a replacement for emergency services. <a routerLink="/credits">Photo credits</a></span>
       </div>
     </div>
   </footer>
