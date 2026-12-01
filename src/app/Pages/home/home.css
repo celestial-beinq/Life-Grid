@@ -25,6 +25,7 @@
 .chip i { font-size: .9rem; }
 .center-head { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 3.5rem; }
 .center-head h2 { max-width: 20ch; }
+.center-head .chip { align-self: center; }
 .split-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; margin-bottom: 3.5rem; flex-wrap: wrap; }
 .cite { font-size: .8125rem; color: var(--text); margin: 1.5rem 0 0; }
 
@@ -259,7 +260,8 @@
 }
 
 /* ---------- Photo framing (keeps faces in view when cropped) ---------- */
-.hero-bg ::ng-deep img { object-position: 70% 35%; }
+.hero-bg ::ng-deep img { object-position: 60% 30%; }
+.doc:nth-child(3) .doc-ph ::ng-deep img { object-position: 35% 30%; }
 .doc-ph ::ng-deep img, .avatar-ph ::ng-deep img, .hero-card-ph ::ng-deep img { object-position: 50% 20%; }
 .cta-ph ::ng-deep img { object-position: 50% 70%; }
 .foot-bar a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }

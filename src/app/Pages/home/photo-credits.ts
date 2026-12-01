@@ -4,11 +4,11 @@ export interface PhotoCredit { slot: string; title: string; author: string; lice
 export const PHOTO_CREDITS: PhotoCredit[] = [
   {
     slot: "hero",
-    title: "A Nigerian Nurse attending to a patient.jpg",
+    title: "WLA 2017 Photowalk in Ilorin - Sam and a Nurse at General Hospital Ilorin.jpg",
     author: "Jamie Tubers",
     license: "CC BY-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-    source: "https://commons.wikimedia.org/wiki/File:A_Nigerian_Nurse_attending_to_a_patient.jpg"
+    source: "https://commons.wikimedia.org/wiki/File:WLA_2017_Photowalk_in_Ilorin_-_Sam_and_a_Nurse_at_General_Hospital_Ilorin.jpg"
   },
   {
     slot: "doctor-1",
@@ -84,11 +84,11 @@ export const PHOTO_CREDITS: PhotoCredit[] = [
   },
   {
     slot: "why-wide",
-    title: "WLA 2017 Photowalk in Ilorin - Sam and a Nurse at General Hospital Ilorin.jpg",
+    title: "A Nigerian Nurse attending to a patient.jpg",
     author: "Jamie Tubers",
     license: "CC BY-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-    source: "https://commons.wikimedia.org/wiki/File:WLA_2017_Photowalk_in_Ilorin_-_Sam_and_a_Nurse_at_General_Hospital_Ilorin.jpg"
+    source: "https://commons.wikimedia.org/wiki/File:A_Nigerian_Nurse_attending_to_a_patient.jpg"
   },
   {
     slot: "dept-general",
@@ -116,11 +116,11 @@ export const PHOTO_CREDITS: PhotoCredit[] = [
   },
   {
     slot: "dept-cardiology",
-    title: "A Nigerian Nurse attending to a patient1.jpg",
+    title: "A Nigerian Nurse3.jpg",
     author: "Jamie Tubers",
     license: "CC BY-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
-    source: "https://commons.wikimedia.org/wiki/File:A_Nigerian_Nurse_attending_to_a_patient1.jpg"
+    source: "https://commons.wikimedia.org/wiki/File:A_Nigerian_Nurse3.jpg"
   },
   {
     slot: "wide-ward",
