@@ -4,7 +4,7 @@ import { Component, input } from '@angular/core';
 @Component({
   selector: 'app-logo',
   template: `
-    <span class="logo" [class.logo-dark]="onDark()">
+    <span class="logo" [class.logo-dark]="onDark()" [style.--logo-mark]="accent() || null">
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
         @for (c of cells; track $index) {
           <rect [attr.x]="c[0] + 0.5" [attr.y]="c[1] + 0.5" width="5.5" height="5.5" rx="1.5"
@@ -23,5 +23,7 @@ import { Component, input } from '@angular/core';
 })
 export class LogoComponent {
   readonly onDark = input(false);
+  /** Override the filled cell's colour (e.g. on the marketing site). */
+  readonly accent = input('');
   protected readonly cells = [0, 8, 16].flatMap((y) => [0, 8, 16].map((x) => [x, y]));
 }
