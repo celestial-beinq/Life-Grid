@@ -59,7 +59,7 @@ export class TriagePage {
   );
   protected readonly list = computed(() => (this.view() === 'pending' ? this.pending() : this.decided()));
 
-  protected readonly selected = computed(() => {
+  protected readonly selected = computed<EmergencyRequest | undefined>(() => {
     const id = this.selectedId();
     return this.list().find((e) => e.id === id) ?? this.list()[0];
   });

@@ -16,6 +16,7 @@
 .loc-ok { background: var(--pine-tint); color: #0d4c3c; }
 .loc-warn { background: var(--amber-tint); color: #6f430b; }
 div.loc { display: block; }
+div.loc > i { margin-right: .375rem; }
 
 .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; }
 .sevs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }

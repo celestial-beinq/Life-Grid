@@ -7,14 +7,13 @@ import { EmergencyService } from '../../core/services/emergency.service';
 import { HospitalService, fullName } from '../../core/services/hospital.service';
 import { DbService } from '../../core/services/db.service';
 import { LiveTokenComponent } from '../../shared/live-token';
-import { StatusComponent } from '../../shared/status';
 import { prettyTime, relativeTime, todayISO } from '../../core/utils';
 import { categoryLabel } from '../../shared/labels';
 
 /** Pattern 4 — Dashboard: today at a glance. */
 @Component({
   selector: 'app-patient-dashboard',
-  imports: [RouterLink, DatePipe, LiveTokenComponent, StatusComponent],
+  imports: [RouterLink, DatePipe, LiveTokenComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })

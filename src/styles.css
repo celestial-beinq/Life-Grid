@@ -290,6 +290,7 @@ a { text-underline-offset: 3px; }
 /* ---------- Ticket: the signature element ---------- */
 .ticket {
   --notch: 10px;
+  --stub-w: 12rem;
   --ticket-bg: var(--surface);
   --ticket-edge: var(--pine);
   position: relative;
@@ -299,14 +300,14 @@ a { text-underline-offset: 3px; }
   border-radius: var(--radius);
   border: 1px solid var(--border);
   border-left: 4px solid var(--ticket-edge);
-  -webkit-mask: radial-gradient(circle var(--notch) at calc(100% - 9.5rem) 0, transparent 98%, #000) top / 100% 51% no-repeat,
-    radial-gradient(circle var(--notch) at calc(100% - 9.5rem) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
-  mask: radial-gradient(circle var(--notch) at calc(100% - 9.5rem) 0, transparent 98%, #000) top / 100% 51% no-repeat,
-    radial-gradient(circle var(--notch) at calc(100% - 9.5rem) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  -webkit-mask: radial-gradient(circle var(--notch) at calc(100% - var(--stub-w)) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub-w)) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle var(--notch) at calc(100% - var(--stub-w)) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub-w)) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
 }
 .ticket-main { padding: 1.25rem 1.5rem; min-width: 0; }
 .ticket-stub {
-  width: 9.5rem;
+  width: var(--stub-w);
   padding: 1.25rem 1rem;
   border-left: 2px dashed var(--border-strong);
   display: flex;
@@ -314,7 +315,7 @@ a { text-underline-offset: 3px; }
   justify-content: center;
   text-align: center;
 }
-.ticket-code { font-family: var(--font-code); font-weight: 500; font-size: 2.25rem; line-height: 1.05; letter-spacing: 0.01em; color: var(--ink); }
+.ticket-code { white-space: nowrap; font-family: var(--font-code); font-weight: 500; font-size: 2rem; line-height: 1.05; letter-spacing: 0.01em; color: var(--ink); }
 .ticket-code-sm { font-size: 1.25rem; }
 .ticket-emg { --ticket-edge: var(--emergency); }
 .ticket-called { --ticket-edge: var(--amber); --ticket-bg: #fffaf2; }

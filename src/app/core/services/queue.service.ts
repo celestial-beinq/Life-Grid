@@ -37,10 +37,19 @@ export class QueueService {
     return this.db.queues().find((q) => q.emergency_id === emergencyId);
   }
 
+  /** Unassigned emergency tokens go to General Medicine doctors, whoever calls first. */
+  private takesEmergencies(doctorId: string): boolean {
+    const doc = this.db.profiles().find((p) => p.id === doctorId);
+    return this.db.departments().find((d) => d.id === doc?.department_id)?.code === 'GEN';
+  }
+
   /** Waiting line for one doctor, in the order they will be called. */
   lineFor(hospitalId: string, doctorId: string): QueueEntry[] {
     const all = this.today(hospitalId).filter((q) => q.status === 'waiting');
-    const emergencies = all.filter((q) => q.queue_type === 'emergency' && (!q.doctor_id || q.doctor_id === doctorId));
+    const takesEmg = this.takesEmergencies(doctorId);
+    const emergencies = all.filter(
+      (q) => q.queue_type === 'emergency' && (q.doctor_id === doctorId || (!q.doctor_id && takesEmg)),
+    );
     const regular = all.filter((q) => q.queue_type === 'regular' && q.doctor_id === doctorId);
     const byKey = (a: QueueEntry, b: QueueEntry) => lineKey(a) - lineKey(b);
     return [...emergencies.sort(byKey), ...regular.sort(byKey)];

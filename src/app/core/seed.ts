@@ -199,8 +199,8 @@ export function buildSeed(): DbState {
       id: `q-today-${i}`, hospital_id: H1, department_id: GEN, doctor_id: BAKARE, appointment_id: aptId,
       patient_id: row.p, token_code: `REG-${pad(n)}`, queue_type: 'regular', token_number: n, queue_date: today,
       status: row.status, call_count: row.status === 'waiting' ? 0 : 1, checked_in_at: iso(row.checkedMinsAgo),
-      called_at: row.status !== 'waiting' ? iso(row.checkedMinsAgo - 15) : undefined,
-      started_at: row.status !== 'waiting' ? iso(row.checkedMinsAgo - 17) : undefined,
+      called_at: row.status === 'in_consultation' ? iso(8) : row.status !== 'waiting' ? iso(row.checkedMinsAgo - 15) : undefined,
+      started_at: row.status === 'in_consultation' ? iso(6) : row.status !== 'waiting' ? iso(row.checkedMinsAgo - 17) : undefined,
       completed_at: row.status === 'completed' ? iso(row.checkedMinsAgo - 31) : undefined,
       notes: row.status === 'completed' ? 'Reviewed. Prescription issued; return in 2 weeks if no improvement.' : undefined,
     });

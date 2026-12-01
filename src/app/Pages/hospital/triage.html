@@ -79,7 +79,7 @@
             <dl class="facts">
               <dt>Patient</dt><dd>{{ fullName(patient(e)) }}, <a [href]="'tel:' + patient(e)?.phone_number">{{ patient(e)?.phone_number }}</a></dd>
               <dt>Sent</dt><dd>{{ e.created_at | date: 'h:mm a' }} ({{ age(e) }} min ago)</dd>
-              @if (d) { <dt>Distance</dt><dd class="tabular">{{ d.km.toFixed(1) }} km, about {{ d.minutes }} min by road</dd> }
+              @if (d) { <dt>Distance</dt><dd>{{ d.km.toFixed(1) }} km, about {{ d.minutes }} min by road</dd> }
               @if (e.status === 'accepted') { <dt>Token</dt><dd class="code">{{ e.token_code }}</dd> }
               @if (e.status === 'declined') { <dt>Declined</dt><dd>{{ e.refusal_reason }}</dd> }
             </dl>
