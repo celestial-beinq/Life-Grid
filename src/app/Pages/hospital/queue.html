@@ -1,0 +1,107 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Live queue</h1>
+      <p>Today’s tokens across all departments. {{ counts().waiting }} waiting, {{ counts().active }} active.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn btn-primary" (click)="checkInOpen.set(true)">
+        <i class="bi bi-person-check" aria-hidden="true"></i> Check in arrival
+      </button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head flex-wrap">
+      <div class="seg" role="group" aria-label="Status">
+        @for (f of filters; track f.id) {
+          <button type="button" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">{{ f.label }}</button>
+        }
+      </div>
+      <div class="d-flex gap-2 flex-wrap flex-grow-1 justify-content-end">
+        <label class="visually-hidden" for="qdept">Department</label>
+        <select id="qdept" class="form-select dept" (change)="dept.set($any($event.target).value)">
+          <option value="">All departments</option>
+          @for (d of departments(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+        </select>
+        <div class="search">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <label class="visually-hidden" for="qq">Search queue</label>
+          <input id="qq" type="search" class="form-control" placeholder="Token or patient name" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </div>
+      </div>
+    </div>
+
+    <div class="table-frame">
+      <table class="table table-lg">
+        <thead>
+          <tr>
+            <th scope="col">Token</th>
+            <th scope="col">Patient</th>
+            <th scope="col" class="d-none d-md-table-cell">Department and doctor</th>
+            <th scope="col">Checked in</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (q of rows(); track q.id) {
+            <tr [class.emg-row]="q.queue_type === 'emergency'">
+              <td><span class="code tok">{{ q.token_code }}</span></td>
+              <td>{{ fullName(hs.profile(q.patient_id)) }}</td>
+              <td class="d-none d-md-table-cell">
+                {{ q.queue_type === 'emergency' ? 'Emergency' : hs.department(q.department_id)?.name }}
+                <br /><span class="text-meta">{{ q.doctor_id ? fullName(hs.profile(q.doctor_id)) : 'Next available doctor' }}</span>
+              </td>
+              <td class="tabular">
+                {{ q.checked_in_at | date: 'h:mm a' }}
+                @if (q.status === 'waiting') { <br /><span class="text-meta" [class.long]="waited(q.checked_in_at) > 60">{{ waited(q.checked_in_at) }} min waiting</span> }
+              </td>
+              <td><app-status [value]="q.status" /></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5">
+              <div class="empty">
+                <i class="bi bi-people" aria-hidden="true"></i>
+                <h3>No tokens match</h3>
+                <p>Change the status filter or department, or check in an arriving patient.</p>
+                <button type="button" class="btn btn-quiet" (click)="filter.set('all'); query.set('')">Show all tokens</button>
+              </div>
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-foot text-meta">{{ rows().length }} shown. Updates live as doctors call patients.</div>
+  </div>
+</div>
+
+@if (checkInOpen()) {
+  <div class="sheet-scrim" (click)="checkInOpen.set(false)"></div>
+  <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="ci-h" (keydown.escape)="checkInOpen.set(false)">
+    <div class="sheet-head">
+      <h2 id="ci-h">Check in arrival</h2>
+      <button type="button" class="btn btn-icon btn-ghost" aria-label="Close" (click)="checkInOpen.set(false)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    <div class="sheet-body">
+      <p class="text-secondary-ink text-small">Patients booked for today who haven’t checked in on their phone yet.</p>
+      <div class="search mb-3">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <label class="visually-hidden" for="aq">Search arrivals</label>
+        <input id="aq" type="search" class="form-control" placeholder="Booking code or name" [ngModel]="arrivalQuery()" (ngModelChange)="arrivalQuery.set($event)" />
+      </div>
+      <ul class="arr">
+        @for (a of arrivals(); track a.id) {
+          <li>
+            <span class="arr-main">
+              <span class="arr-name">{{ fullName(hs.profile(a.patient_id)) }}</span>
+              <span class="text-meta"><span class="code">{{ a.booking_reference }}</span>, {{ prettyTime(a.appointment_time) }} with {{ fullName(hs.profile(a.doctor_id)) }}</span>
+            </span>
+            <button type="button" class="btn btn-sm btn-primary" (click)="checkIn(a.id)">Check in</button>
+          </li>
+        } @empty {
+          <li class="text-secondary-ink text-small">Everyone booked for today has checked in.</li>
+        }
+      </ul>
+    </div>
+  </aside>
+}

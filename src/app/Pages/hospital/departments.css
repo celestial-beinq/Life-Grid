@@ -1,0 +1,8 @@
+.add h2 { font-size: var(--text-body); margin-bottom: 1rem; }
+.add-actions { padding-top: 1.75rem; justify-content: flex-end; }
+.dcol { white-space: nowrap; vertical-align: top !important; }
+.dcode { display: inline-block; width: 3rem; color: var(--pine); }
+.doc { display: flex; align-items: center; gap: .625rem; }
+.doc + .doc { margin-top: .625rem; }
+.doc .avatar { width: 32px; height: 32px; font-size: var(--text-meta); }
+@media (max-width: 767.98px) { .add-actions { padding-top: 0; } .add-actions .btn { flex: 1; } }
