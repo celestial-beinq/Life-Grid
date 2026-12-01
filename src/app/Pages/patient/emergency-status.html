@@ -1,0 +1,161 @@
+<div class="page">
+  <a routerLink="/patient/emergency" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Emergency help</a>
+
+  @if (req(); as r) {
+    <div class="page-head">
+      <div>
+        <h1><span class="code">{{ r.reference }}</span></h1>
+        <p class="d-flex flex-wrap gap-3 align-items-center">
+          <span>{{ categoryLabel(r.triage_category) }}</span>
+          <app-severity [value]="r.severity" />
+          <span>Sent {{ r.created_at | date: 'h:mm a' }}</span>
+        </p>
+      </div>
+      <div class="page-actions">
+        @if (r.status === 'pending') {
+          <button type="button" class="btn btn-quiet" (click)="cancelling.set(true)">Cancel request</button>
+        }
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="main">
+        @switch (r.status) {
+          @case ('pending') {
+            <section class="state state-wait" aria-live="polite">
+              <span class="spinner-grow text-light" aria-hidden="true"></span>
+              <div>
+                <h2>Waiting for {{ hospital()?.name }}</h2>
+                <p>Their triage desk has been alerted. Most hospitals answer within a few minutes.
+                  @if (elapsed() > 0) { Waiting {{ elapsed() }} min so far. }
+                </p>
+                @if (hospital(); as h) {
+                  <a [href]="'tel:' + h.emergency_phone" class="btn btn-light btn-sm mt-2">
+                    <i class="bi bi-telephone" aria-hidden="true"></i> Call them: {{ h.emergency_phone }}
+                  </a>
+                }
+              </div>
+            </section>
+          }
+          @case ('accepted') {
+            <app-ticket [code]="r.token_code!" [emergency]="true" stubLabel="Priority token">
+              <h2 class="ok-h"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ hospital()?.name }} is expecting you</h2>
+              <p class="mb-3">Go to the emergency entrance and show this token. You’ll be seen ahead of the regular queue.</p>
+              @if (distance(); as d) {
+                <a class="btn btn-emergency" [href]="directionsUrl(r.patient_lat, r.patient_lng, hospital()!.latitude, hospital()!.longitude)"
+                   target="_blank" rel="noopener">
+                  <i class="bi bi-sign-turn-right" aria-hidden="true"></i> Get directions ({{ d.km.toFixed(1) }} km, ~{{ d.minutes }} min)
+                </a>
+              }
+            </app-ticket>
+          }
+          @case ('declined') {
+            <section class="callout callout-danger" role="alert">
+              <i class="bi bi-x-octagon" aria-hidden="true"></i>
+              <span><strong>{{ hospital()?.name }} can’t take this case.</strong> Reason given: {{ r.refusal_reason }}.</span>
+            </section>
+
+            @if (rerouted(); as child) {
+              <a class="panel panel-pad d-flex align-items-center gap-3 mt-3 text-decoration-none text-reset" [routerLink]="['/patient/emergency', child.id]">
+                <i class="bi bi-signpost-split fs-4 text-secondary-ink" aria-hidden="true"></i>
+                <span class="flex-grow-1">Re-routed to <strong>{{ hs.hospital(child.hospital_id)?.name }}</strong> as <span class="code">{{ child.reference }}</span></span>
+                <app-status [value]="child.status" />
+              </a>
+            } @else {
+              <section class="panel mt-3" aria-labelledby="ref-h">
+                <div class="panel-head">
+                  <h2 id="ref-h">Nearest hospitals with space</h2>
+                  <span class="text-meta">From your location</span>
+                </div>
+                <ul class="refs">
+                  @for (o of referrals(); track o.hospital.id; let first = $first) {
+                    <li>
+                      <div class="ref-main">
+                        <span class="ref-name">{{ o.hospital.name }}</span>
+                        <span class="ref-sub">{{ o.hospital.address }}</span>
+                        <span class="ref-sub tabular">{{ o.km.toFixed(1) }} km, ~{{ o.minutes }} min drive. {{ o.hospital.beds_available }} beds, {{ o.hospital.icu_available }} ICU free.</span>
+                      </div>
+                      <div class="ref-actions">
+                        <button type="button" class="btn" [class.btn-emergency]="first" [class.btn-outline-emergency]="!first" (click)="reroute(o.hospital.id)">
+                          Send request here
+                        </button>
+                        <a class="btn btn-quiet btn-icon" [href]="'tel:' + o.hospital.emergency_phone" [attr.aria-label]="'Call ' + o.hospital.name" title="Call">
+                          <i class="bi bi-telephone" aria-hidden="true"></i>
+                        </a>
+                        <a class="btn btn-quiet btn-icon" [href]="directionsUrl(r.patient_lat, r.patient_lng, o.hospital.latitude, o.hospital.longitude)"
+                           target="_blank" rel="noopener" [attr.aria-label]="'Directions to ' + o.hospital.name" title="Directions">
+                          <i class="bi bi-sign-turn-right" aria-hidden="true"></i>
+                        </a>
+                      </div>
+                    </li>
+                  } @empty {
+                    <li class="ref-empty">No other registered hospital nearby has a free bed right now. Call <a href="tel:112">112</a>.</li>
+                  }
+                </ul>
+              </section>
+            }
+          }
+          @case ('cancelled') {
+            <div class="callout callout-info">
+              <i class="bi bi-info-circle" aria-hidden="true"></i>
+              <span>You cancelled this request. <a routerLink="/patient/emergency">Send a new one</a> if you still need help.</span>
+            </div>
+          }
+        }
+
+        @if (r.status === 'accepted' && mapUrl()) {
+          <section class="panel map mt-3" aria-label="Map">
+            <iframe [src]="mapUrl()" title="Map of {{ hospital()?.name }}" loading="lazy"></iframe>
+          </section>
+        }
+      </div>
+
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-head"><h2>What you sent</h2><app-status [value]="r.status" /></div>
+          <div class="panel-pad">
+            <p class="sym">{{ r.symptoms }}</p>
+            <dl class="facts">
+              <dt>Location</dt><dd class="tabular">{{ r.patient_lat.toFixed(4) }}, {{ r.patient_lng.toFixed(4) }}</dd>
+              <dt>Hospital</dt><dd>{{ hospital()?.name }}</dd>
+            </dl>
+          </div>
+        </section>
+
+        @if (chain().length > 1 || r.status !== 'pending') {
+          <section class="panel" aria-labelledby="chain-h">
+            <div class="panel-head"><h2 id="chain-h">History</h2></div>
+            <ol class="chain panel-pad">
+              @for (c of chain(); track c.id) {
+                <li [class]="'chain-' + c.status">
+                  <span class="chain-t tabular">{{ c.created_at | date: 'h:mm a' }}</span>
+                  <span>
+                    Sent to {{ hs.hospital(c.hospital_id)?.name }}
+                    @if (c.status === 'declined') { <span class="chain-sub">Declined: {{ c.refusal_reason }}</span> }
+                    @if (c.status === 'accepted') { <span class="chain-sub">Accepted as {{ c.token_code }}</span> }
+                    @if (c.status === 'pending') { <span class="chain-sub">Awaiting decision</span> }
+                    @if (c.status === 'cancelled') { <span class="chain-sub">Cancelled</span> }
+                  </span>
+                </li>
+              }
+            </ol>
+          </section>
+        }
+      </aside>
+    </div>
+
+    @if (cancelling()) {
+      <app-confirm-dialog [title]="'Cancel ' + r.reference + '?'"
+        body="The hospital will stop preparing for you. Only cancel if you no longer need emergency care or are already being helped."
+        confirmLabel="Cancel request" cancelLabel="Keep waiting" [danger]="true"
+        (confirm)="cancel()" (cancel)="cancelling.set(false)" />
+    }
+  } @else {
+    <div class="panel empty">
+      <i class="bi bi-question-circle" aria-hidden="true"></i>
+      <h3>We couldn’t find that request</h3>
+      <p>It may belong to another account.</p>
+      <a routerLink="/patient/emergency" class="btn btn-primary">Back to emergency help</a>
+    </div>
+  }
+</div>

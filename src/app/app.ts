@@ -1,12 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ToastStackComponent } from './shared/toast-stack';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
-  templateUrl: './app.html',
-  styleUrl: './app.css'
+  imports: [RouterOutlet, ToastStackComponent],
+  template: `<router-outlet /><app-toast-stack />`,
 })
-export class App {
-  protected readonly title = signal('Life-Grid');
-}
+export class App {}
