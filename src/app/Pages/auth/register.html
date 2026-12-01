@@ -1,0 +1,72 @@
+<div class="auth">
+  <div class="auth-top"><a routerLink="/" aria-label="Life-Grid home"><app-logo /></a></div>
+  <div class="auth-body">
+    <div class="panel auth-card">
+      <h1>Create your account</h1>
+      <p class="auth-sub">One account for booking appointments, tracking your queue and requesting emergency help.</p>
+
+      @if (error(); as msg) {
+        <div class="callout callout-danger mb-3" role="alert">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+          <span>{{ msg }} <a routerLink="/login">Go to sign in</a></span>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label" for="first">First name</label>
+            <input id="first" class="form-control" formControlName="first_name" autocomplete="given-name"
+                   [class.is-invalid]="showError('first_name')" aria-describedby="first-err" />
+            @if (showError('first_name')) { <div class="invalid-feedback d-block" id="first-err">{{ messages.first_name }}</div> }
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="last">Last name</label>
+            <input id="last" class="form-control" formControlName="last_name" autocomplete="family-name"
+                   [class.is-invalid]="showError('last_name')" aria-describedby="last-err" />
+            @if (showError('last_name')) { <div class="invalid-feedback d-block" id="last-err">{{ messages.last_name }}</div> }
+          </div>
+        </div>
+
+        <div class="field mt-3">
+          <label class="form-label" for="email">Email</label>
+          <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email"
+                 [class.is-invalid]="showError('email')" aria-describedby="email-err" />
+          @if (showError('email')) { <div class="invalid-feedback d-block" id="email-err">{{ messages.email }}</div> }
+        </div>
+
+        <div class="field">
+          <label class="form-label" for="phone">Phone number</label>
+          <input id="phone" type="tel" class="form-control" formControlName="phone_number" autocomplete="tel"
+                 placeholder="+234 803 123 4567" [class.is-invalid]="showError('phone_number')" aria-describedby="phone-help" />
+          @if (showError('phone_number')) {
+            <div class="invalid-feedback d-block" id="phone-help">{{ messages.phone_number }}</div>
+          } @else {
+            <div class="form-text" id="phone-help">We text your booking code and queue alerts here.</div>
+          }
+        </div>
+
+        <div class="field">
+          <label class="form-label" for="password">Password</label>
+          <div class="pw-wrap">
+            <input id="password" [type]="showPw() ? 'text' : 'password'" class="form-control" formControlName="password"
+                   autocomplete="new-password" [class.is-invalid]="showError('password')" aria-describedby="pw-help" />
+            <button type="button" class="btn btn-sm btn-icon btn-ghost pw-toggle" (click)="showPw.set(!showPw())"
+                    [attr.aria-label]="showPw() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showPw()">
+              <i class="bi" [class.bi-eye]="!showPw()" [class.bi-eye-slash]="showPw()" aria-hidden="true"></i>
+            </button>
+          </div>
+          @if (showError('password')) {
+            <div class="invalid-feedback d-block" id="pw-help">{{ messages.password }}</div>
+          } @else {
+            <div class="form-text" id="pw-help">At least 8 characters.</div>
+          }
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-100 mt-4">Create account</button>
+      </form>
+
+      <p class="auth-foot">Already registered? <a routerLink="/login">Sign in</a></p>
+    </div>
+  </div>
+</div>

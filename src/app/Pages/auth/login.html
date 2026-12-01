@@ -1,0 +1,57 @@
+<div class="auth">
+  <div class="auth-top"><a routerLink="/" aria-label="Life-Grid home"><app-logo /></a></div>
+  <div class="auth-body">
+    <div class="panel auth-card">
+      <h1>Sign in</h1>
+      <p class="auth-sub">Patients and hospital staff use the same sign-in. We’ll take you to the right place.</p>
+
+      @if (error(); as msg) {
+        <div class="callout callout-danger mb-3" role="alert">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>{{ msg }}</span>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label class="form-label" for="email">Email</label>
+          <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email"
+                 [class.is-invalid]="showError('email')" aria-describedby="email-err" (input)="error.set(null)" />
+          @if (showError('email')) {
+            <div class="invalid-feedback d-block" id="email-err">Enter an email address like name&#64;example.com.</div>
+          }
+        </div>
+        <div class="field">
+          <label class="form-label" for="password">Password</label>
+          <div class="pw-wrap">
+            <input id="password" [type]="showPw() ? 'text' : 'password'" class="form-control" formControlName="password"
+                   autocomplete="current-password" [class.is-invalid]="showError('password')" aria-describedby="pw-err"
+                   (input)="error.set(null)" />
+            <button type="button" class="btn btn-sm btn-icon btn-ghost pw-toggle" (click)="showPw.set(!showPw())"
+                    [attr.aria-label]="showPw() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showPw()">
+              <i class="bi" [class.bi-eye]="!showPw()" [class.bi-eye-slash]="showPw()" aria-hidden="true"></i>
+            </button>
+          </div>
+          @if (showError('password')) {
+            <div class="invalid-feedback d-block" id="pw-err">Enter your password.</div>
+          }
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100 mt-4">Sign in</button>
+      </form>
+
+      <p class="auth-foot">New patient? <a routerLink="/register">Create an account</a></p>
+
+      <section class="demo" aria-labelledby="demo-h">
+        <h2 id="demo-h">Try a demo account</h2>
+        <p>Prototype accounts. Password for all of them: demo1234</p>
+        <div class="demo-grid">
+          @for (d of demos; track d.email) {
+            <button type="button" class="choice" (click)="useDemo(d.email)">
+              <i class="bi" [class]="'bi ' + d.icon" aria-hidden="true"></i>
+              <span><span class="choice-title">{{ d.label }}</span><span class="choice-sub">{{ d.sub }}</span></span>
+            </button>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

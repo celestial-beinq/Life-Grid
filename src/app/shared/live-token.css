@@ -1,0 +1,25 @@
+:host { display: block; }
+h3 { font-size: var(--text-h4); margin-bottom: .375rem; }
+.pre { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding: 1.25rem 1.5rem; flex-wrap: wrap; }
+.pre p { color: var(--ink-2); margin: 0; font-size: .9375rem; }
+.pre > div { flex: 1 1 280px; }
+.ref { font-size: 1.25rem; color: var(--ink-2); }
+
+.t-row { display: flex; gap: 2.5rem; margin-bottom: 1rem; }
+.t-row > div { display: flex; flex-direction: column; }
+.t-big { font-size: var(--text-h1); font-weight: 600; line-height: 1.1; }
+.t-big small { font-size: var(--text-body); font-weight: 500; color: var(--ink-2); }
+.t-cap { font-size: var(--text-secondary); color: var(--ink-2); }
+.t-meta { font-size: var(--text-secondary); color: var(--ink-2); margin: .75rem 0 0; }
+.t-called { color: var(--amber); }
+
+.line { display: flex; flex-wrap: wrap; gap: 4px; }
+.cell { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--border-strong); }
+.cell.mine { background: var(--pine); border-color: var(--pine); }
+
+.live-note { display: flex; align-items: center; gap: .5rem; font-size: var(--text-meta); color: var(--ink-3); margin: .625rem 0 0; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pine); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+.done h3 i { color: var(--pine); }
+.notes { margin: 0; white-space: pre-line; }

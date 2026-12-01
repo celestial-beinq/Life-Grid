@@ -1,0 +1,24 @@
+.auth { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+.auth-top { padding: 1.25rem 1.5rem; }
+.auth-top a { text-decoration: none; }
+.auth-body { display: grid; place-items: start center; padding: 2rem 1rem 4rem; }
+.auth-card { width: 100%; max-width: 440px; padding: 2rem; }
+.auth-card h1 { font-size: var(--text-h2); margin-bottom: .375rem; }
+.auth-sub { color: var(--ink-2); margin-bottom: 1.75rem; }
+.auth-foot { text-align: center; color: var(--ink-2); font-size: var(--text-secondary); margin: 1.25rem 0 0; }
+.field + .field { margin-top: 1rem; }
+.pw-wrap { position: relative; }
+.pw-wrap .form-control { padding-right: 3rem; }
+.pw-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+
+.demo { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+.demo h2 { font-size: var(--text-secondary); font-weight: 500; margin-bottom: .25rem; }
+.demo p { font-size: var(--text-meta); color: var(--ink-3); margin-bottom: .75rem; }
+.demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.demo-grid .choice { padding: .625rem .75rem; align-items: center; }
+.demo-grid .choice i { color: var(--pine); font-size: 1.1rem; }
+
+@media (max-width: 479.98px) {
+  .auth-card { padding: 1.5rem 1.25rem; }
+  .demo-grid { grid-template-columns: 1fr; }
+}

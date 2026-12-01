@@ -1,0 +1,86 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>{{ greeting() }}, {{ user()?.first_name }}</h1>
+      <p>{{ now() | date: 'EEEE d MMMM' }}</p>
+    </div>
+    <div class="page-actions">
+      <a routerLink="/patient/book" class="btn btn-primary"><i class="bi bi-calendar-plus" aria-hidden="true"></i> Book appointment</a>
+    </div>
+  </div>
+
+  @if (openEmergency(); as em) {
+    <a class="emg-strip" [routerLink]="['/patient/emergency', em.id]" [class.ok]="em.status === 'accepted'">
+      <i class="bi bi-heart-pulse" aria-hidden="true"></i>
+      <span>
+        <strong>Emergency {{ em.reference }}</strong>
+        @switch (em.status) {
+          @case ('pending') { is waiting for {{ hospitals.hospital(em.hospital_id)?.name }} to respond. }
+          @case ('accepted') { accepted. Your token is {{ em.token_code }}. }
+          @case ('declined') { was declined. See nearby hospitals with space. }
+        }
+      </span>
+      <span class="ms-auto emg-open">Open request</span>
+    </a>
+  }
+
+  <div class="grid">
+    <section class="col-today" aria-labelledby="today-h">
+      <h2 id="today-h" class="sec-h">Today</h2>
+      @for (a of today(); track a.id) {
+        <div class="today-item">
+          <p class="today-meta">
+            <span class="code">{{ a.booking_reference }}</span>
+            <span>{{ prettyTime(a.appointment_time) }} with {{ fullName(hospitals.profile(a.doctor_id)) }}</span>
+            <a [routerLink]="['/patient/appointments', a.id]">Details</a>
+          </p>
+          <app-live-token [appointment]="a" />
+        </div>
+      } @empty {
+        <div class="panel empty">
+          <i class="bi bi-calendar2" aria-hidden="true"></i>
+          <h3>No appointments today</h3>
+          <p>Book a slot and you’ll get a queue token when you check in on the day.</p>
+          <a routerLink="/patient/book" class="btn btn-primary">Book appointment</a>
+        </div>
+      }
+    </section>
+
+    <aside class="col-side">
+      <section class="panel" aria-labelledby="up-h">
+        <div class="panel-head">
+          <h2 id="up-h">Coming up</h2>
+          <a routerLink="/patient/appointments" class="text-small">All appointments</a>
+        </div>
+        <ul class="up-list">
+          @for (a of upcoming(); track a.id) {
+            <li>
+              <a [routerLink]="['/patient/appointments', a.id]">
+                <span class="up-date">
+                  <span class="up-day">{{ a.appointment_date | date: 'd' }}</span>
+                  <span class="text-meta">{{ a.appointment_date | date: 'MMM' }}</span>
+                </span>
+                <span class="up-body">
+                  <span class="up-title">{{ hospitals.department(a.department_id)?.name }}</span>
+                  <span class="up-sub">{{ prettyTime(a.appointment_time) }}, {{ fullName(hospitals.profile(a.doctor_id)) }}</span>
+                </span>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </a>
+            </li>
+          } @empty {
+            <li class="up-empty">Nothing booked after today.</li>
+          }
+        </ul>
+      </section>
+
+      <section class="help panel panel-pad" aria-labelledby="help-h">
+        <h2 id="help-h">Need urgent care?</h2>
+        <p>Send your symptoms and location to the nearest hospital with a free bed.</p>
+        <a routerLink="/patient/emergency" class="btn btn-emergency w-100">
+          <i class="bi bi-heart-pulse" aria-hidden="true"></i> Get emergency help
+        </a>
+        <p class="text-meta mt-2 mb-0">If someone isn’t breathing or is unconscious, call <a href="tel:112">112</a> first.</p>
+      </section>
+    </aside>
+  </div>
+</div>

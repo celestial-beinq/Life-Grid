@@ -1,0 +1,82 @@
+@let a = appointment();
+@let e = entry();
+
+@if (!e) {
+  @if (canCheckIn()) {
+    <div class="pre panel">
+      <div>
+        <h3>You’re booked for {{ prettyTime(a.appointment_time) }} today</h3>
+        <p>When you reach {{ hospital()?.name }}, check in here to get your queue token. You can then wait anywhere nearby.</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-lg" (click)="checkIn()">
+        <i class="bi bi-geo-alt" aria-hidden="true"></i> Check in now
+      </button>
+    </div>
+  } @else if (a.status === 'scheduled' || a.status === 'confirmed') {
+    <div class="pre panel">
+      <div>
+        <h3>Check-in opens on the day</h3>
+        <p>On {{ a.appointment_date | date: 'EEEE d MMMM' }}, come back here when you arrive to get your queue token.</p>
+      </div>
+      <span class="code ref">{{ a.booking_reference }}</span>
+    </div>
+  }
+} @else {
+  @switch (e.status) {
+    @case ('waiting') {
+      <app-ticket [code]="e.token_code" [emergency]="e.queue_type === 'emergency'">
+        <div class="t-row">
+          <div>
+            <span class="t-big tabular">{{ standing()?.position }}</span>
+            <span class="t-cap">{{ standing()?.position === 1 ? 'You’re next' : 'Place in line' }}</span>
+          </div>
+          <div>
+            <span class="t-big tabular">~{{ standing()?.waitMin }}<small> min</small></span>
+            <span class="t-cap">Estimated wait</span>
+          </div>
+        </div>
+        <div class="line" role="img" [attr.aria-label]="(standing()?.ahead ?? 0) + ' people ahead of you'">
+          @for (mine of cells(); track $index) { <span class="cell" [class.mine]="mine"></span> }
+        </div>
+        <p class="t-meta">
+          {{ doctorName() }}
+          @if (nowServing(); as ns) { <span class="ms-2">Now serving <span class="code">{{ ns }}</span></span> }
+        </p>
+      </app-ticket>
+      <p class="live-note"><span class="live-dot" aria-hidden="true"></span> Updates live. We’ll alert you by SMS when you’re called.</p>
+    }
+    @case ('called') {
+      <app-ticket [code]="e.token_code" [called]="true" stubLabel="Show this token">
+        <div role="alert">
+          <h3 class="t-called">It’s your turn</h3>
+          <p class="mb-0">Go to {{ doctorName() }}’s consulting room now.
+            @if (e.call_count > 1) { <strong>This is call {{ e.call_count }}.</strong> }
+          </p>
+        </div>
+      </app-ticket>
+    }
+    @case ('in_consultation') {
+      <app-ticket [code]="e.token_code" stubLabel="Token">
+        <h3>You’re with the doctor</h3>
+        <p class="mb-0 text-secondary-ink">Consultation with {{ doctorName() }} started {{ e.started_at | date: 'h:mm a' }}.</p>
+      </app-ticket>
+    }
+    @case ('completed') {
+      <div class="panel panel-pad done">
+        <h3><i class="bi bi-check-circle" aria-hidden="true"></i> Consultation complete</h3>
+        @if (e.notes) {
+          <p class="text-meta mb-1">Notes from {{ doctorName() }}</p>
+          <p class="notes">{{ e.notes }}</p>
+        } @else {
+          <p class="mb-0 text-secondary-ink">Finished at {{ e.completed_at | date: 'h:mm a' }}.</p>
+        }
+      </div>
+    }
+    @case ('no_show') {
+      <div class="callout callout-warn">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span>Token {{ e.token_code }} was marked absent after two calls. Speak to the front desk to rejoin the queue.</span>
+      </div>
+    }
+  }
+}

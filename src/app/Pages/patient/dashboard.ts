@@ -1,0 +1,62 @@
+import { Component, computed, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
+import { AppointmentService } from '../../core/services/appointment.service';
+import { EmergencyService } from '../../core/services/emergency.service';
+import { HospitalService, fullName } from '../../core/services/hospital.service';
+import { DbService } from '../../core/services/db.service';
+import { LiveTokenComponent } from '../../shared/live-token';
+import { StatusComponent } from '../../shared/status';
+import { prettyTime, relativeTime, todayISO } from '../../core/utils';
+import { categoryLabel } from '../../shared/labels';
+
+/** Pattern 4 — Dashboard: today at a glance. */
+@Component({
+  selector: 'app-patient-dashboard',
+  imports: [RouterLink, DatePipe, LiveTokenComponent, StatusComponent],
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.css',
+})
+export class PatientDashboard {
+  private readonly auth = inject(AuthService);
+  private readonly appts = inject(AppointmentService);
+  private readonly emergencies = inject(EmergencyService);
+  protected readonly hospitals = inject(HospitalService);
+  private readonly db = inject(DbService);
+
+  protected readonly user = this.auth.user;
+  protected readonly fullName = fullName;
+  protected readonly prettyTime = prettyTime;
+  protected readonly categoryLabel = categoryLabel;
+  protected readonly relativeTime = relativeTime;
+  protected readonly now = this.db.now;
+
+  protected readonly greeting = computed(() => {
+    const h = new Date(this.db.now()).getHours();
+    return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  });
+
+  private readonly mine = computed(() => {
+    this.db.appointments();
+    return this.appts.forPatient(this.user()!.id);
+  });
+
+  protected readonly today = computed(() =>
+    this.mine().filter((a) => a.appointment_date === todayISO() && a.status !== 'cancelled'),
+  );
+
+  protected readonly upcoming = computed(() =>
+    this.mine()
+      .filter((a) => a.appointment_date > todayISO() && ['scheduled', 'confirmed'].includes(a.status))
+      .slice(0, 3),
+  );
+
+  protected readonly openEmergency = computed(() => {
+    this.db.emergencies();
+    return this.emergencies.forPatient(this.user()!.id).find((e) => {
+      const fresh = Date.now() - new Date(e.created_at).getTime() < 1000 * 60 * 60 * 6;
+      return fresh && e.status !== 'cancelled';
+    });
+  });
+}
