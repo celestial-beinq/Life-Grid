@@ -1,0 +1,136 @@
+<div class="page page-wide">
+  <div class="page-head">
+    <div>
+      <h1>Emergency triage</h1>
+      <p>Requests sent to {{ hospital()?.name }}. Critical cases are listed first.</p>
+    </div>
+    @if (hospital(); as h) {
+      <dl class="cap">
+        <div><dt>Beds free</dt><dd class="tabular">{{ h.beds_available }} / {{ h.beds_total }}</dd></div>
+        <div><dt>ICU free</dt><dd class="tabular" [class.zero]="h.icu_available === 0">{{ h.icu_available }}</dd></div>
+        <div><dt>Intake</dt><dd [class.zero]="!h.is_intake_active">{{ h.is_intake_active ? 'Open' : 'Paused' }}</dd></div>
+      </dl>
+    }
+  </div>
+
+  <div class="split">
+    <section class="panel list" aria-label="Requests">
+      <div class="panel-head">
+        <div class="seg" role="group" aria-label="Show">
+          <button type="button" [attr.aria-pressed]="view() === 'pending'" (click)="view.set('pending'); selectedId.set(null)">
+            Waiting ({{ pending().length }})
+          </button>
+          <button type="button" [attr.aria-pressed]="view() === 'decided'" (click)="view.set('decided'); selectedId.set(null)">
+            Decided today ({{ decided().length }})
+          </button>
+        </div>
+      </div>
+      <ul class="reqs" role="listbox" aria-label="Emergency requests">
+        @for (e of list(); track e.id) {
+          <li role="option" [attr.aria-selected]="selected()?.id === e.id">
+            <button type="button" class="req" [class.active]="selected()?.id === e.id" [class.fresh]="e.status === 'pending' && age(e) < 2"
+                    [class]="'req sev-edge-' + e.severity" (click)="selectedId.set(e.id)">
+              <span class="req-top">
+                <span class="code">{{ e.reference }}</span>
+                <span class="text-meta tabular">{{ e.status === 'pending' ? age(e) + ' min waiting' : (e.decided_at | date: 'h:mm a') }}</span>
+              </span>
+              <span class="req-cat">{{ categoryLabel(e.triage_category) }}</span>
+              <span class="req-bottom">
+                <app-severity [value]="e.severity" />
+                @if (e.status !== 'pending') { <app-status [value]="e.status" /> }
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="reqs-empty">
+            @if (view() === 'pending') {
+              <i class="bi bi-shield-check" aria-hidden="true"></i>
+              <span>No emergencies waiting. New requests sound an alarm and appear here.</span>
+            } @else {
+              <span>No decisions yet today.</span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="detail" aria-live="polite">
+      @if (selected(); as e) {
+        @let d = distance(e);
+        <div class="panel">
+          <div class="d-head" [class]="'d-head d-' + e.severity">
+            <div>
+              <p class="d-ref code">{{ e.reference }}</p>
+              <h2>{{ categoryLabel(e.triage_category) }}</h2>
+            </div>
+            <app-severity [value]="e.severity" />
+          </div>
+
+          <div class="panel-pad">
+            @if (referredFrom(e); as from) {
+              <div class="callout callout-warn mb-3">
+                <i class="bi bi-signpost-split" aria-hidden="true"></i>
+                <span>Referred after {{ from.name }} declined.</span>
+              </div>
+            }
+
+            <p class="sym">{{ e.symptoms }}</p>
+
+            <dl class="facts">
+              <dt>Patient</dt><dd>{{ fullName(patient(e)) }}, <a [href]="'tel:' + patient(e)?.phone_number">{{ patient(e)?.phone_number }}</a></dd>
+              <dt>Sent</dt><dd>{{ e.created_at | date: 'h:mm a' }} ({{ age(e) }} min ago)</dd>
+              @if (d) { <dt>Distance</dt><dd class="tabular">{{ d.km.toFixed(1) }} km, about {{ d.minutes }} min by road</dd> }
+              @if (e.status === 'accepted') { <dt>Token</dt><dd class="code">{{ e.token_code }}</dd> }
+              @if (e.status === 'declined') { <dt>Declined</dt><dd>{{ e.refusal_reason }}</dd> }
+            </dl>
+          </div>
+
+          @if (mapUrl()) {
+            <iframe class="map" [src]="mapUrl()" title="Patient location" loading="lazy"></iframe>
+          }
+
+          @if (e.status === 'pending') {
+            <div class="panel-foot d-actions">
+              <button type="button" class="btn btn-primary btn-lg" (click)="accept(e)">
+                <i class="bi bi-check-lg" aria-hidden="true"></i> Accept and issue token
+              </button>
+              <button type="button" class="btn btn-quiet btn-lg" (click)="declining.set(true)">Decline</button>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="panel empty">
+          <i class="bi bi-heart-pulse" aria-hidden="true"></i>
+          <h3>Nothing selected</h3>
+          <p>Pick a request from the list to review it.</p>
+        </div>
+      }
+    </section>
+  </div>
+</div>
+
+@if (declining() && selected(); as e) {
+  <app-confirm-dialog [title]="'Decline ' + e.reference + '?'"
+    body="The patient sees your reason straight away, along with the nearest hospitals that have space."
+    confirmLabel="Decline and refer" cancelLabel="Go back" [danger]="true" [disabled]="!finalReason()"
+    (confirm)="confirmDecline()" (cancel)="declining.set(false)">
+    <fieldset class="mt-3">
+      <legend class="form-label">Reason</legend>
+      @for (r of reasons; track r) {
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="reason" [id]="r" [checked]="reason() === r" (change)="reason.set(r)" />
+          <label class="form-check-label" [for]="r">{{ r }}</label>
+        </div>
+      }
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="reason" id="r-other" [checked]="reason() === 'Other'" (change)="reason.set('Other')" />
+        <label class="form-check-label" for="r-other">Other</label>
+      </div>
+      @if (reason() === 'Other') {
+        <label class="visually-hidden" for="other-text">Other reason</label>
+        <input id="other-text" class="form-control mt-2" [ngModel]="otherReason()" (ngModelChange)="otherReason.set($event)"
+               placeholder="Clinical reason" />
+      }
+    </fieldset>
+  </app-confirm-dialog>
+}
