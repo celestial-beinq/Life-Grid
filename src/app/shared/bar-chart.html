@@ -1,0 +1,57 @@
+<div class="chart-tools">
+  <button type="button" class="btn btn-sm btn-ghost" (click)="asTable.set(!asTable())" [attr.aria-pressed]="asTable()">
+    <i class="bi" [class.bi-table]="!asTable()" [class.bi-bar-chart]="asTable()" aria-hidden="true"></i>
+    {{ asTable() ? 'Show chart' : 'Show table' }}
+  </button>
+</div>
+
+@if (asTable()) {
+  <div class="table-frame tbl">
+    <table class="table table-lg">
+      <caption class="visually-hidden">{{ label() }}</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col" class="text-end">Value</th></tr></thead>
+      <tbody>
+        @for (d of data(); track d.label) {
+          <tr><td>{{ d.detail ?? d.label }}</td><td class="text-end tabular">{{ fmt(d.value) }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else if (!horizontal()) {
+  <div class="v" role="group" [attr.aria-label]="label()" [style.height.px]="height()">
+    <div class="axis" aria-hidden="true">
+      @for (t of ticks(); track $index) { <span class="tabular">{{ t }}</span> }
+    </div>
+    <div class="plot">
+      <div class="grid" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="bars">
+        @for (d of data(); track d.label; let i = $index) {
+          <div class="col" tabindex="0" [attr.aria-label]="(d.detail ?? d.label) + ': ' + fmt(d.value)"
+               (mouseenter)="hover.set(i)" (mouseleave)="hover.set(null)" (focus)="hover.set(i)" (blur)="hover.set(null)">
+            <div class="bar" [style.height.%]="pct(d.value)" [class.dim]="hover() !== null && hover() !== i">
+              @if (labelMax() && i === maxIndex() && d.value > 0) { <span class="val tabular">{{ fmt(d.value) }}</span> }
+            </div>
+            @if (hover() === i) {
+              <div class="tip" role="tooltip"><strong>{{ fmt(d.value) }}</strong><span>{{ d.detail ?? d.label }}</span></div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+  <div class="xlabels" aria-hidden="true">
+    @for (d of data(); track d.label; let i = $index) {
+      <span>{{ i % showEvery() === 0 ? d.label : '' }}</span>
+    }
+  </div>
+} @else {
+  <ul class="h" [attr.aria-label]="label()">
+    @for (d of data(); track d.label; let i = $index) {
+      <li tabindex="0" (mouseenter)="hover.set(i)" (mouseleave)="hover.set(null)" (focus)="hover.set(i)" (blur)="hover.set(null)">
+        <span class="h-label">{{ d.label }}</span>
+        <span class="h-track"><span class="h-bar" [style.width.%]="pct(d.value)" [class.dim]="hover() !== null && hover() !== i"></span></span>
+        <span class="h-val tabular">{{ fmt(d.value) }}</span>
+      </li>
+    }
+  </ul>
+}
