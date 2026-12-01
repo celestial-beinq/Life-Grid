@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LogoComponent } from '../../shared/logo';
 import { ToastService } from '../../core/services/toast.service';
@@ -23,11 +23,14 @@ export class RegisterPage {
   protected readonly error = signal<string | null>(null);
   protected readonly submitted = signal(false);
 
+  /** Prefill from the quick-booking strip on the home page. */
+  private readonly prefill = inject(ActivatedRoute).snapshot.queryParamMap;
+
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    first_name: ['', [Validators.required, Validators.maxLength(100)]],
-    last_name: ['', [Validators.required, Validators.maxLength(100)]],
+    first_name: [this.prefill.get('first') ?? '', [Validators.required, Validators.maxLength(100)]],
+    last_name: [this.prefill.get('last') ?? '', [Validators.required, Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email]],
-    phone_number: ['', [Validators.required, Validators.pattern(/^\+?[0-9\s-]{10,16}$/)]],
+    phone_number: [this.prefill.get('phone') ?? '', [Validators.required, Validators.pattern(/^\+?[0-9\s-]{10,16}$/)]],
     password: ['', [Validators.required, Validators.minLength(8)]],
   });
 
