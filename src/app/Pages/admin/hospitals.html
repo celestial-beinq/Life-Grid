@@ -1,0 +1,105 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Hospitals</h1>
+      <p>Accredited facilities patients can book and be referred to.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn btn-primary" (click)="open.set(true)"><i class="bi bi-plus-lg" aria-hidden="true"></i> Register hospital</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <div class="search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <label class="visually-hidden" for="hq">Search hospitals</label>
+        <input id="hq" type="search" class="form-control" placeholder="Name or address" [value]="query()" (input)="query.set($any($event.target).value)" />
+      </div>
+      <span class="text-meta">{{ rows().length }} hospitals</span>
+    </div>
+    <div class="table-frame">
+      <table class="table table-lg">
+        <thead>
+          <tr>
+            <th scope="col">Hospital</th>
+            <th scope="col" class="d-none d-md-table-cell">Departments</th>
+            <th scope="col" class="d-none d-md-table-cell">Beds free</th>
+            <th scope="col" class="d-none d-lg-table-cell">Registered</th>
+            <th scope="col">Emergency intake</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.h.id) {
+            <tr>
+              <td><span class="fw-medium">{{ r.h.name }}</span><br /><span class="text-meta">{{ r.h.address }}</span></td>
+              <td class="d-none d-md-table-cell tabular">{{ r.depts }} <span class="text-meta">({{ r.doctors }} doctors)</span></td>
+              <td class="d-none d-md-table-cell tabular">{{ r.h.beds_available }} / {{ r.h.beds_total }}</td>
+              <td class="d-none d-lg-table-cell">{{ r.h.created_at | date: 'd MMM y' }}</td>
+              <td>
+                <div class="form-check form-switch m-0">
+                  <input class="form-check-input" type="checkbox" role="switch" [id]="'in-' + r.h.id" [checked]="r.h.is_intake_active"
+                         (change)="toggleIntake(r.h.id, r.h.is_intake_active)" />
+                  <label class="form-check-label text-small" [for]="'in-' + r.h.id">{{ r.h.is_intake_active ? 'On' : 'Paused' }}</label>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5"><div class="empty"><h3>No hospitals match “{{ query() }}”</h3><p>Check the spelling or search by area.</p></div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (open()) {
+  <div class="sheet-scrim" (click)="open.set(false)"></div>
+  <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="rh-h" (keydown.escape)="open.set(false)">
+    <div class="sheet-head">
+      <h2 id="rh-h">Register hospital</h2>
+      <button type="button" class="btn btn-icon btn-ghost" aria-label="Close" (click)="open.set(false)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+    <form class="sheet-body" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="mb-3">
+        <label class="form-label" for="rh-name">Name</label>
+        <input id="rh-name" class="form-control" formControlName="name" [class.is-invalid]="bad('name')" />
+        @if (bad('name')) { <div class="invalid-feedback d-block">{{ messages.name }}</div> }
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="rh-addr">Address</label>
+        <input id="rh-addr" class="form-control" formControlName="address" [class.is-invalid]="bad('address')" />
+        @if (bad('address')) { <div class="invalid-feedback d-block">{{ messages.address }}</div> }
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-6">
+          <label class="form-label" for="rh-lat">Latitude</label>
+          <input id="rh-lat" type="number" step="0.0001" class="form-control" formControlName="latitude" [class.is-invalid]="bad('latitude')" />
+        </div>
+        <div class="col-6">
+          <label class="form-label" for="rh-lng">Longitude</label>
+          <input id="rh-lng" type="number" step="0.0001" class="form-control" formControlName="longitude" [class.is-invalid]="bad('longitude')" />
+        </div>
+        @if (bad('latitude') || bad('longitude')) {
+          <div class="col-12 invalid-feedback d-block mt-1">{{ bad('latitude') ? messages.latitude : messages.longitude }}</div>
+        } @else {
+          <div class="col-12 form-text mt-1">Used to rank this hospital in emergency referrals.</div>
+        }
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="rh-ph">24/7 emergency line</label>
+        <input id="rh-ph" type="tel" class="form-control" formControlName="emergency_phone" [class.is-invalid]="bad('emergency_phone')" />
+        @if (bad('emergency_phone')) { <div class="invalid-feedback d-block">{{ messages.emergency_phone }}</div> }
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="rh-beds">Total beds</label>
+        <input id="rh-beds" type="number" min="1" class="form-control" formControlName="beds_total" [class.is-invalid]="bad('beds_total')" />
+        @if (bad('beds_total')) { <div class="invalid-feedback d-block">{{ messages.beds_total }}</div> }
+      </div>
+      <div class="d-flex gap-2 justify-content-end">
+        <button type="button" class="btn btn-quiet" (click)="open.set(false)">Cancel</button>
+        <button type="submit" class="btn btn-primary">Register hospital</button>
+      </div>
+    </form>
+  </aside>
+}
