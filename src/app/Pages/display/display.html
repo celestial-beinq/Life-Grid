@@ -9,10 +9,9 @@
 
   <section class="call" [class.has]="latestCall()" aria-live="assertive">
     @if (latestCall(); as c) {
-      @key (c.id + c.call_count) {}
       <p class="call-label">Now calling</p>
       <p class="call-code" [class.emg]="c.queue_type === 'emergency'">{{ c.token_code }}</p>
-      <p class="call-room">Go to {{ c.queue_type === 'emergency' ? 'the emergency bay' : 'consulting room ' + ($index ?? '') }}</p>
+      <p class="call-room">Please go to room {{ callRoom() }}</p>
     } @else {
       <p class="call-label">Please wait for your token to be called</p>
       <p class="call-hint">Your phone will also alert you.</p>

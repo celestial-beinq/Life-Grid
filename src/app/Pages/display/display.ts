@@ -48,5 +48,10 @@ export class DisplayPage {
       .filter((r) => r.active || r.next.length),
   );
 
+  protected readonly callRoom = computed(() => {
+    const c = this.latestCall();
+    return c ? this.rooms().findIndex((r) => r.doc.id === c.doctor_id) + 1 : 0;
+  });
+
   protected readonly emergencyWaiting = computed(() => this.today().filter((q) => q.queue_type === 'emergency' && q.status === 'waiting').length);
 }
