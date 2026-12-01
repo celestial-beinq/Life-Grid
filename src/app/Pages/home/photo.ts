@@ -13,7 +13,9 @@ import { Component, input, signal } from '@angular/core';
         <img [src]="'images/landing/' + name() + '.jpg'" [alt]="alt()" [attr.loading]="eager() ? 'eager' : 'lazy'"
              (error)="failed.set(true)" />
       } @else {
-        <span class="ph-fallback" role="img" [attr.aria-label]="alt()"><i class="bi" [class]="'bi ' + icon()" aria-hidden="true"></i></span>
+        <span class="ph-fallback" [attr.role]="alt() ? 'img' : null" [attr.aria-label]="alt() || null">
+          @if (icon()) { <i [class]="'bi ' + icon()" aria-hidden="true"></i> }
+        </span>
       }
     </span>
   `,
