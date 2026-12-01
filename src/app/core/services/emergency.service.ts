@@ -74,7 +74,7 @@ export class EmergencyService {
       created = { ...input, id: uid(), reference, status: 'pending', created_at: new Date().toISOString() };
       d.emergencies.push(created);
       for (const staff of d.profiles.filter((p) => p.role === 'hospital_admin' && p.hospital_id === input.hospital_id)) {
-        pushNotification(d, staff.id, `Incoming emergency ${reference}`, `${input.severity} · ${input.triage_category}. Review on the triage desk.`, ['in_app', 'sms']);
+        pushNotification(d, staff.id, `Incoming emergency ${reference}`, `${input.triage_category}, ${input.severity}. Review it on the triage desk.`, ['in_app', 'sms']);
       }
       this.db.log(input.patient_id, {
         action: input.referred_from_id ? 'Re-routed emergency' : 'Sent emergency request',
@@ -102,7 +102,7 @@ export class EmergencyService {
       const h = d.hospitals.find((x) => x.id === e.hospital_id);
       if (h && h.beds_available > 0) h.beds_available -= 1;
       pushNotification(d, e.patient_id, `Accepted: ${e.token_code}`, `${h?.name} is expecting you. Show token ${e.token_code} at the emergency entrance.`, ['in_app', 'sms']);
-      this.db.log(actorId, { action: 'Accepted emergency', entity: 'emergency', entity_id: e.id, detail: `${e.reference} → ${e.token_code}` }, d);
+      this.db.log(actorId, { action: 'Accepted emergency', entity: 'emergency', entity_id: e.id, detail: `${e.reference}, token ${e.token_code}` }, d);
     });
   }
 

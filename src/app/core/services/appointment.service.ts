@@ -131,7 +131,7 @@ export class AppointmentService {
       d.queues.push(entry);
       a.status = 'confirmed';
       pushNotification(d, a.patient_id, `You’re checked in: ${entry.token_code}`, 'Keep this page open. We’ll alert you when the doctor calls your token.');
-      this.db.log(actorId, { action: 'Checked in', entity: 'queue', entity_id: entry.id, detail: `${a.booking_reference} → ${entry.token_code}` }, d);
+      this.db.log(actorId, { action: 'Checked in', entity: 'queue', entity_id: entry.id, detail: `${a.booking_reference}, token ${entry.token_code}` }, d);
     });
     return entry!;
   }
