@@ -1,0 +1,54 @@
+<div class="screen">
+  <header class="top">
+    <div>
+      <p class="hosp">{{ hospital()?.name ?? 'Unknown hospital' }}</p>
+      <p class="sub">Outpatient waiting room</p>
+    </div>
+    <p class="clock tabular">{{ now() | date: 'h:mm' }}<span>{{ now() | date: 'a' }}</span></p>
+  </header>
+
+  <section class="call" [class.has]="latestCall()" aria-live="assertive">
+    @if (latestCall(); as c) {
+      @key (c.id + c.call_count) {}
+      <p class="call-label">Now calling</p>
+      <p class="call-code" [class.emg]="c.queue_type === 'emergency'">{{ c.token_code }}</p>
+      <p class="call-room">Go to {{ c.queue_type === 'emergency' ? 'the emergency bay' : 'consulting room ' + ($index ?? '') }}</p>
+    } @else {
+      <p class="call-label">Please wait for your token to be called</p>
+      <p class="call-hint">Your phone will also alert you.</p>
+    }
+  </section>
+
+  <section class="rooms">
+    @for (r of rooms(); track r.doc.id; let i = $index) {
+      <article class="room">
+        <header>
+          <span class="room-n">Room {{ i + 1 }}</span>
+          <span class="room-who">{{ r.doc.title }} {{ r.doc.last_name }}, {{ r.dept?.name }}</span>
+        </header>
+        <div class="room-now">
+          <span class="lbl">Serving</span>
+          <span class="tok" [class.called]="r.active?.status === 'called'">{{ r.active?.token_code ?? '–' }}</span>
+        </div>
+        <div class="room-next">
+          <span class="lbl">Next</span>
+          <span class="next-list">
+            @for (n of r.next; track n.id) { <span class="tok-sm" [class.emg]="n.queue_type === 'emergency'">{{ n.token_code }}</span> }
+            @if (!r.next.length) { <span class="tok-sm muted">None</span> }
+          </span>
+        </div>
+      </article>
+    } @empty {
+      <p class="none">No clinics are running right now.</p>
+    }
+  </section>
+
+  <footer class="foot">
+    <app-logo [onDark]="true" />
+    @if (emergencyWaiting()) {
+      <span>Emergency patients are seen first. Thank you for your patience.</span>
+    } @else {
+      <span>Tokens are called in check-in order. Emergency patients are seen first.</span>
+    }
+  </footer>
+</div>
