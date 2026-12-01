@@ -1,0 +1,149 @@
+<div class="page">
+  <a routerLink="/patient" class="back-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Overview</a>
+  <div class="page-head">
+    <div>
+      <h1>Book an appointment</h1>
+      <p>You’ll get a booking code now and a queue token when you check in on the day.</p>
+    </div>
+  </div>
+
+  <ol class="stepper" aria-label="Booking steps">
+    @for (name of stepNames; track name; let i = $index) {
+      <li>
+        <button type="button" (click)="goTo(i)" [disabled]="i > maxReachable()"
+                [class.current]="step() === i" [class.done]="i < step()"
+                [attr.aria-current]="step() === i ? 'step' : null">
+          <span class="dot" aria-hidden="true">
+            @if (i < step()) { <i class="bi bi-check-lg"></i> } @else { {{ i + 1 }} }
+          </span>
+          <span class="name">{{ name }}</span>
+        </button>
+      </li>
+    }
+  </ol>
+
+  <div class="layout">
+    <section class="panel panel-pad step-body" aria-live="polite">
+      @switch (step()) {
+        @case (0) {
+          <h2>Which hospital?</h2>
+          <div class="options">
+            @for (h of hs.hospitals(); track h.id) {
+              <button type="button" class="choice" [attr.aria-pressed]="hospitalId() === h.id" (click)="pickHospital(h.id)">
+                <i class="bi bi-hospital opt-ico" aria-hidden="true"></i>
+                <span>
+                  <span class="choice-title">{{ h.name }}</span>
+                  <span class="choice-sub">{{ h.address }}</span>
+                  <span class="choice-sub">{{ hs.departmentsOf(h.id).length }} departments</span>
+                </span>
+              </button>
+            }
+          </div>
+        }
+        @case (1) {
+          <h2>Which department?</h2>
+          <p class="step-sub">At {{ hospital()?.name }}</p>
+          <div class="options options-2">
+            @for (d of departments(); track d.id) {
+              <button type="button" class="choice" [attr.aria-pressed]="departmentId() === d.id" (click)="pickDepartment(d.id)">
+                <span class="dept-code code" aria-hidden="true">{{ d.code }}</span>
+                <span>
+                  <span class="choice-title">{{ d.name }}</span>
+                  <span class="choice-sub">{{ hs.doctorsIn(d.id).length }} {{ hs.doctorsIn(d.id).length === 1 ? 'doctor' : 'doctors' }}</span>
+                </span>
+              </button>
+            }
+          </div>
+        }
+        @case (2) {
+          <h2>Which doctor?</h2>
+          <p class="step-sub">{{ department()?.name }}, {{ hospital()?.name }}</p>
+          <div class="options options-2">
+            @for (doc of doctors(); track doc.id) {
+              <button type="button" class="choice" [attr.aria-pressed]="doctorId() === doc.id" (click)="pickDoctor(doc.id)">
+                <span class="avatar" aria-hidden="true">{{ initials(doc) }}</span>
+                <span>
+                  <span class="choice-title">{{ fullName(doc) }}</span>
+                  <span class="choice-sub">{{ hs.workingDays(doc.id).length }} clinic days a week</span>
+                </span>
+              </button>
+            } @empty {
+              <p class="text-secondary-ink">No doctors are on this department’s rota yet. Choose another department.</p>
+            }
+          </div>
+        }
+        @case (3) {
+          <h2>Pick a date and time</h2>
+          <p class="step-sub">{{ fullName(doctor()) }}. Each slot is 20 minutes.</p>
+
+          <div class="days" role="radiogroup" aria-label="Date">
+            @for (d of days(); track d.iso) {
+              <button type="button" role="radio" class="day" [attr.aria-checked]="date() === d.iso" [disabled]="!d.works"
+                      (click)="pickDate(d.iso)" [attr.aria-label]="(d.iso | date: 'EEEE d MMMM') + (d.works ? '' : ', no clinic')">
+                <span class="day-w">{{ d.iso | date: 'EEE' }}</span>
+                <span class="day-n">{{ d.iso | date: 'd' }}</span>
+                <span class="day-m">{{ d.iso | date: 'MMM' }}</span>
+              </button>
+            }
+          </div>
+
+          @if (slots().length === 0) {
+            <div class="callout callout-info mt-3">
+              <i class="bi bi-info-circle" aria-hidden="true"></i>
+              <span>{{ fullName(doctor()) }} has no clinic on {{ date() | date: 'EEEE d MMMM' }}. Pick another date.</span>
+            </div>
+          } @else {
+            <p class="slot-sum">{{ date() | date: 'EEEE d MMMM' }}: {{ freeCount() }} of {{ slots().length }} slots free</p>
+            <div class="slots" role="radiogroup" aria-label="Time">
+              @for (s of slots(); track s.time) {
+                <button type="button" role="radio" class="slot" [attr.aria-checked]="time() === s.time" [disabled]="!s.available"
+                        (click)="time.set(s.time)">
+                  {{ prettyTime(s.time) }}
+                </button>
+              }
+            </div>
+            @if (freeCount() === 0) {
+              <p class="text-secondary-ink mt-3 mb-0">This day is fully booked. Try another date.</p>
+            }
+          }
+
+          <div class="step-foot">
+            <button type="button" class="btn btn-primary" [disabled]="!time()" (click)="step.set(4)">Continue to confirm</button>
+          </div>
+        }
+        @case (4) {
+          <h2>Confirm your booking</h2>
+          <p class="step-sub">Tell the doctor briefly why you’re coming.</p>
+          <label class="form-label" for="reason">Reason for visit</label>
+          <textarea id="reason" class="form-control" rows="4" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"
+                    (blur)="reasonTouched.set(true)" [class.is-invalid]="reasonTouched() && !reasonValid()"
+                    aria-describedby="reason-help"></textarea>
+          @if (reasonTouched() && !reasonValid()) {
+            <div class="invalid-feedback d-block" id="reason-help">Add a few words about your symptoms, at least 5 characters.</div>
+          } @else {
+            <div class="form-text" id="reason-help">For example: “Fever and headache for three days.”</div>
+          }
+          <div class="step-foot">
+            <button type="button" class="btn btn-quiet" (click)="step.set(3)">Change time</button>
+            <button type="button" class="btn btn-primary btn-lg" [disabled]="busy()" (click)="confirm()">
+              Confirm booking
+            </button>
+          </div>
+        }
+      }
+    </section>
+
+    <aside class="panel summary" aria-label="Your booking">
+      <div class="panel-head"><h2>Your booking</h2></div>
+      <dl class="facts panel-pad">
+        <dt>Hospital</dt><dd>{{ hospital()?.name ?? 'Not chosen' }}</dd>
+        <dt>Department</dt><dd>{{ department()?.name ?? 'Not chosen' }}</dd>
+        <dt>Doctor</dt><dd>{{ doctor() ? fullName(doctor()) : 'Not chosen' }}</dd>
+        <dt>When</dt>
+        <dd>
+          @if (time()) { {{ date() | date: 'EEE d MMM' }}, {{ prettyTime(time()!) }} } @else { Not chosen }
+        </dd>
+      </dl>
+    </aside>
+  </div>
+</div>

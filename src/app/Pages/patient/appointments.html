@@ -1,0 +1,75 @@
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>My appointments</h1>
+      <p>Bookings, check-ins and visit history.</p>
+    </div>
+    <div class="page-actions">
+      <a routerLink="/patient/book" class="btn btn-primary"><i class="bi bi-calendar-plus" aria-hidden="true"></i> Book appointment</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head flex-wrap">
+      <div class="seg" role="group" aria-label="Show">
+        @for (t of tabs; track t.id) {
+          <button type="button" [attr.aria-pressed]="tab() === t.id" (click)="tab.set(t.id)">{{ t.label }}</button>
+        }
+      </div>
+      <div class="search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <label class="visually-hidden" for="q">Search appointments</label>
+        <input id="q" type="search" class="form-control" placeholder="Search code, doctor or hospital"
+               [ngModel]="query()" (ngModelChange)="query.set($event)" />
+      </div>
+    </div>
+
+    <div class="table-frame">
+      <table class="table table-lg table-hover">
+        <thead>
+          <tr>
+            <th scope="col">Booking</th>
+            <th scope="col">Date and time</th>
+            <th scope="col">Doctor</th>
+            <th scope="col" class="d-none d-md-table-cell">Department</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="visually-hidden">Open</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of rows(); track a.id) {
+            <tr class="row-link" (click)="open(a.id)">
+              <td><a class="code text-reset text-decoration-none" [routerLink]="['/patient/appointments', a.id]" (click)="$event.stopPropagation()">{{ a.booking_reference }}</a></td>
+              <td class="text-nowrap">{{ a.appointment_date | date: 'EEE d MMM y' }}<br /><span class="text-meta">{{ prettyTime(a.appointment_time) }}</span></td>
+              <td>{{ fullName(hs.profile(a.doctor_id)) }}</td>
+              <td class="d-none d-md-table-cell">{{ hs.department(a.department_id)?.name }}<br /><span class="text-meta">{{ hs.hospital(a.hospital_id)?.name }}</span></td>
+              <td><app-status [value]="a.status" /></td>
+              <td class="text-end"><i class="bi bi-chevron-right" aria-hidden="true"></i></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6">
+                <div class="empty">
+                  <i class="bi bi-calendar2" aria-hidden="true"></i>
+                  @if (query()) {
+                    <h3>No appointments match “{{ query() }}”</h3>
+                    <p>Try a booking code like APT-8492 or a doctor’s surname.</p>
+                    <button type="button" class="btn btn-quiet" (click)="query.set('')">Clear search</button>
+                  } @else if (tab() === 'upcoming') {
+                    <h3>No upcoming appointments</h3>
+                    <p>Book a slot with any doctor at a registered hospital.</p>
+                    <a routerLink="/patient/book" class="btn btn-primary">Book appointment</a>
+                  } @else {
+                    <h3>Nothing here yet</h3>
+                    <p>{{ tab() === 'past' ? 'Completed and missed visits will show here.' : 'Appointments you cancel will show here.' }}</p>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-foot text-meta">{{ rows().length }} {{ rows().length === 1 ? 'appointment' : 'appointments' }}</div>
+  </div>
+</div>
