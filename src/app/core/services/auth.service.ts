@@ -34,10 +34,11 @@ export class AuthService {
   /** Sign in with an email address or a phone number. */
   signIn(identifier: string, password: string, remember = true): Profile {
     const id = identifier.trim().toLowerCase();
-    const digits = (s: string) => s.replace(/D/g, '').replace(/^234/, '0');
+    const digits = (s: string) => s.replace(/\D/g, '').replace(/^234/, '0');
+    const asPhone = digits(id);
     const profile = this.db
       .profiles()
-      .find((p) => p.email.toLowerCase() === id || (/d{7,}/.test(digits(id)) && digits(p.phone_number) === digits(id)));
+      .find((p) => p.email.toLowerCase() === id || (asPhone.length >= 10 && digits(p.phone_number) === asPhone));
     if (!profile || password !== DEMO_PASSWORD) {
       throw new Error('Those details don’t match an account. Check them and try again.');
     }
