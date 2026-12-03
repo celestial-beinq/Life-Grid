@@ -96,9 +96,9 @@
 
 .divider { display: flex; align-items: center; gap: 1rem; color: var(--ink-3); font-size: .875rem; margin: 1.75rem 0 1rem; }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-.demos { display: flex; justify-content: center; gap: .625rem; flex-wrap: wrap; }
+.demos { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
 .demo {
-  display: inline-flex; align-items: center; gap: .5rem; height: 44px; padding: 0 1rem; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 44px; padding: 0 1rem; border-radius: 999px;
   border: 1px solid var(--border-strong); background: #fff; color: var(--ink); font-weight: 500; font-size: .875rem;
 }
 .demo:hover { border-color: var(--ink); }

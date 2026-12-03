@@ -107,7 +107,7 @@
               <button type="button" (click)="startBooking()">
                 <span class="h-name">{{ row.h.name }}</span>
                 <span class="h-meta">
-                  {{ row.depts.length }} departments
+                  {{ row.depts.length }} {{ row.depts.length === 1 ? 'department' : 'departments' }}
                   @if (!row.h.is_intake_active) { <span class="h-off">Emergency intake paused</span> }
                 </span>
               </button>
@@ -152,7 +152,7 @@
         <div><dt>Emergency requests</dt><dd>24/7</dd></div>
       </dl>
     </div>
-    <p class="wrap cite">Visit time from Ogaji &amp; Mezie-Okoye (2017), study of 422 adult outpatients.</p>
+    <div class="wrap"><p class="cite">Visit time from Ogaji &amp; Mezie-Okoye (2017), study of 422 adult outpatients.</p></div>
   </section>
 
   <!-- ============ How it works ============ -->
