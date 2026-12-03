@@ -94,8 +94,8 @@
 
 .alert-box { display: flex; gap: .625rem; padding: .75rem 1rem; border-radius: 12px; background: var(--emergency-tint); color: #8a241d; font-size: .9375rem; margin-bottom: 1.25rem; }
 
-.divider { display: flex; align-items: center; gap: 1rem; color: var(--ink-3); font-size: .875rem; margin: 1.75rem 0 1rem; }
-.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.or-divider { display: flex; align-items: center; gap: 1rem; color: var(--ink-3); font-size: .875rem; margin: 1.75rem 0 1rem; }
+.or-divider::before, .or-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .demos { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
 .demo {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 44px; padding: 0 1rem; border-radius: 999px;
