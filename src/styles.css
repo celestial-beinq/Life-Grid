@@ -1,6 +1,11 @@
+/* Satoshi by Indian Type Foundry, self-hosted from Fontshare (ITF Free Font License). */
+@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi-700.woff2') format('woff2'); font-weight: 600 700; font-style: normal; font-display: swap; }
+
 /* ==========================================================================
    Life-Grid design system — clean, quiet, deep green on white.
-   One family (Plus Jakarta Sans), dark solid actions, soft grey canvas.
+   One family (Satoshi, self-hosted), dark solid actions, soft grey canvas.
    Emergency red is semantic only.
    ========================================================================== */
 
@@ -52,7 +57,7 @@
   --text-h1: 2.125rem;
   --text-display: 3.5rem;
 
-  --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ui: 'Satoshi', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-code: var(--font-ui);
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
