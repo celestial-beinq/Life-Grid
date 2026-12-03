@@ -14,7 +14,7 @@
 }
 .side-facility .text-meta { color: var(--ink-on-dark-2); }
 .side-facility-name { font-weight: 500; font-size: var(--text-secondary); line-height: 1.35; }
-.side-intake { font-size: var(--text-meta); color: #7fd6b5; display: inline-flex; align-items: center; gap: .375rem; }
+.side-intake { font-size: var(--text-meta); color: #8fd3ae; display: inline-flex; align-items: center; gap: .375rem; }
 .side-intake::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .side-intake.off { color: #f4a19c; }
 
@@ -26,14 +26,14 @@
 }
 .side-link > i:first-child { font-size: 1.05rem; width: 1.1rem; text-align: center; }
 .side-link:hover { background: rgba(255,255,255,.05); color: var(--ink-on-dark); }
-.side-link.active { background: var(--surface-ink-2); color: #fff; box-shadow: inset 3px 0 0 #7fd6b5; }
+.side-link.active { background: var(--surface-ink-2); color: #fff; box-shadow: inset 3px 0 0 #8fd3ae; }
 .side-link-emg > i:first-child { color: #f4a19c; }
 .side-badge {
   margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center;
   background: var(--emergency); color: #fff; font-size: var(--text-meta); font-weight: 600;
 }
 .side-ext { margin-left: auto; font-size: .75rem; opacity: .6; }
-.side-link:focus-visible { outline-color: #7fd6b5; }
+.side-link:focus-visible { outline-color: #8fd3ae; }
 
 .side-user { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem 0.25rem 0; border-top: 1px solid rgba(230,239,236,.1); }
 .side-user .avatar { background: rgba(127,214,181,.16); color: #a8e6cf; }
@@ -45,7 +45,7 @@
 .main-col { min-width: 0; display: flex; flex-direction: column; }
 .topbar {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .5rem;
-  height: 56px; padding: 0 1rem; background: var(--canvas); border-bottom: 1px solid var(--border);
+  height: 56px; padding: 0 1rem; background: var(--surface); border-bottom: 1px solid var(--border);
 }
 .topbar-brand { text-decoration: none; }
 .topbar-end { margin-left: auto; display: flex; align-items: center; gap: .25rem; }
