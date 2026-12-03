@@ -14,6 +14,7 @@ export interface RegisterInput {
   email: string;
   phone_number: string;
   password: string;
+  account_type?: 'self' | 'caregiver';
 }
 
 /** Mock of Supabase Auth: a session holds the signed-in profile id. */
@@ -30,12 +31,17 @@ export class AuthService {
   });
   readonly isSignedIn = computed(() => this.user() !== null);
 
-  signIn(email: string, password: string): Profile {
-    const profile = this.db.profiles().find((p) => p.email.toLowerCase() === email.trim().toLowerCase());
+  /** Sign in with an email address or a phone number. */
+  signIn(identifier: string, password: string, remember = true): Profile {
+    const id = identifier.trim().toLowerCase();
+    const digits = (s: string) => s.replace(/D/g, '').replace(/^234/, '0');
+    const profile = this.db
+      .profiles()
+      .find((p) => p.email.toLowerCase() === id || (/d{7,}/.test(digits(id)) && digits(p.phone_number) === digits(id)));
     if (!profile || password !== DEMO_PASSWORD) {
-      throw new Error('That email and password don’t match an account. Check both and try again.');
+      throw new Error('Those details don’t match an account. Check them and try again.');
     }
-    this.setSession(profile.id);
+    this.setSession(profile.id, remember);
     return profile;
   }
 
@@ -54,6 +60,7 @@ export class AuthService {
       email: input.email.trim(),
       phone_number: input.phone_number.trim(),
       role: 'patient',
+      account_type: input.account_type ?? 'self',
       created_at: new Date().toISOString(),
     };
     this.db.mutate((d) => {
@@ -82,12 +89,13 @@ export class AuthService {
     return profile ? ROLE_HOME[profile.role] : '/login';
   }
 
-  private setSession(id: string | null) {
+  private setSession(id: string | null, remember = true) {
     this.sessionId.set(id);
     if (!this.browser) return;
     try {
-      if (id) localStorage.setItem(SESSION_KEY, id);
-      else localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      if (id) (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, id);
     } catch {
       /* session stays in memory */
     }
@@ -96,7 +104,7 @@ export class AuthService {
   private readSession(): string | null {
     if (!this.browser) return null;
     try {
-      return localStorage.getItem(SESSION_KEY);
+      return localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY);
     } catch {
       return null;
     }

@@ -10,6 +10,8 @@ export interface Profile {
   email: string;
   phone_number: string;
   role: UserRole;
+  /** Patients only: booking for themselves or for someone they care for. */
+  account_type?: 'self' | 'caregiver';
   /** Staff only: the facility this account belongs to. */
   hospital_id?: string;
   /** Doctors only. */
