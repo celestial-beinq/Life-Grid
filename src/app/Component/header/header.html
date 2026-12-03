@@ -1,25 +1,20 @@
 <header class="site-head" [class.open]="open()">
   <div class="site-inner">
-    <a routerLink="/" class="brand" aria-label="Life-Grid home"><app-logo [onDark]="true" accent="#2f7bf5" /></a>
+    <a routerLink="/" class="brand" aria-label="Life-Grid home"><app-logo /></a>
 
     <nav class="site-nav" aria-label="Site">
-      <a routerLink="/" (click)="open.set(false)">Home</a>
-      <a routerLink="/" fragment="about" (click)="open.set(false)">About</a>
-      <a routerLink="/" fragment="departments" (click)="open.set(false)">Departments</a>
+      <a routerLink="/" fragment="how" (click)="open.set(false)">How it works</a>
+      <a routerLink="/" fragment="hospitals" (click)="open.set(false)">Hospitals</a>
+      <a routerLink="/" fragment="emergency" (click)="open.set(false)">Emergency</a>
       <a routerLink="/" fragment="faq" (click)="open.set(false)">FAQ</a>
-      <a routerLink="/patient/emergency" (click)="open.set(false)">Emergency</a>
     </nav>
 
     <div class="site-actions">
       @if (auth.user(); as u) {
-        <a class="lp-btn lp-btn-blue" [routerLink]="auth.homeFor(u)">
-          <span>My dashboard</span><span class="lp-btn-ico" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
-        </a>
+        <a class="pill pill-dark" [routerLink]="auth.homeFor(u)">My dashboard</a>
       } @else {
         <a class="site-signin" routerLink="/login">Sign in</a>
-        <a class="lp-btn lp-btn-blue" routerLink="/register">
-          <span>Book appointment</span><span class="lp-btn-ico" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
-        </a>
+        <a class="pill pill-dark" routerLink="/register">Get started</a>
       }
     </div>
 
