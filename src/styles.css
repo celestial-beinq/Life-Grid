@@ -135,7 +135,7 @@ a { text-underline-offset: 3px; }
 
 /* ---------- Buttons ---------- */
 .btn {
-  --bs-btn-font-weight: 500;
+  --bs-btn-font-weight: 600;
   --bs-btn-border-radius: var(--radius);
   --bs-btn-padding-y: 0.5rem;
   --bs-btn-padding-x: 1rem;
@@ -279,7 +279,7 @@ a { text-underline-offset: 3px; }
 .status { display: inline-flex; align-items: center; gap: 0.45rem; font-size: var(--text-secondary); font-weight: 500; white-space: nowrap; color: var(--ink-2); }
 .status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--muted-dot); flex: none; }
 .status-waiting::before, .status-scheduled::before, .status-pending::before { background: var(--info); }
-.status-confirmed::before, .status-completed::before, .status-accepted::before { background: var(--pine); }
+.status-confirmed::before, .status-completed::before, .status-accepted::before { background: var(--ok); }
 .status-called::before { background: var(--amber); box-shadow: 0 0 0 3px rgba(178, 107, 18, 0.18); }
 .status-called { color: var(--amber); }
 .status-in_consultation::before { background: var(--pine); box-shadow: 0 0 0 3px rgba(20, 115, 90, 0.18); }
