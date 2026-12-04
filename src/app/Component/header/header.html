@@ -1,26 +1,49 @@
-<header class="site-head" [class.open]="open()">
-  <div class="site-inner">
-    <a routerLink="/" class="brand" aria-label="Life-Grid home"><app-logo /></a>
+<div class="emg-banner" role="region" aria-label="Emergency information">
+  <div class="inner">
+    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+    <span>If someone’s life is at risk, call <a href="tel:112"><strong>112</strong></a> now.</span>
+    <a routerLink="/patient/emergency" class="emg-banner-link">Find a hospital with a free bed <i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+  </div>
+</div>
 
-    <nav class="site-nav" aria-label="Site">
-      <a routerLink="/" fragment="how" (click)="open.set(false)">How it works</a>
-      <a routerLink="/" fragment="hospitals" (click)="open.set(false)">Hospitals</a>
-      <a routerLink="/" fragment="emergency" (click)="open.set(false)">Emergency</a>
-      <a routerLink="/" fragment="faq" (click)="open.set(false)">FAQ</a>
-    </nav>
+<header class="site-head">
+  <div class="inner head-row">
+    <a routerLink="/" class="brand" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
 
-    <div class="site-actions">
+    <form class="search" role="search" (ngSubmit)="submit()">
+      <label class="visually-hidden" for="site-search">Search hospitals and departments</label>
+      <input id="site-search" name="q" type="search" placeholder="Search hospitals or departments"
+             [ngModel]="term()" (ngModelChange)="term.set($event)" autocomplete="off" />
+      <button type="submit" aria-label="Search"><i class="bi bi-search" aria-hidden="true"></i></button>
+    </form>
+
+    <div class="account">
       @if (auth.user(); as u) {
-        <a class="pill pill-dark" [routerLink]="auth.homeFor(u)">My dashboard</a>
+        <a class="acc-btn acc-solid" [routerLink]="auth.homeFor(u)"><i class="bi bi-person-circle" aria-hidden="true"></i> My dashboard</a>
       } @else {
-        <a class="site-signin" routerLink="/login">Sign in</a>
-        <a class="pill pill-dark" routerLink="/register">Get started</a>
+        <a class="acc-btn" routerLink="/login"><i class="bi bi-person" aria-hidden="true"></i> Sign in</a>
+        <a class="acc-btn acc-solid" routerLink="/register">Create account</a>
       }
     </div>
 
-    <button type="button" class="menu-btn" [attr.aria-expanded]="open()"
+    <button type="button" class="menu-btn" [attr.aria-expanded]="open()" aria-controls="site-nav"
             [attr.aria-label]="open() ? 'Close menu' : 'Open menu'" (click)="open.set(!open())">
       <i class="bi" [class.bi-list]="!open()" [class.bi-x-lg]="open()" aria-hidden="true"></i>
+      <span>Menu</span>
     </button>
   </div>
 </header>
+
+<nav class="site-nav" id="site-nav" [class.open]="open()" aria-label="Site">
+  <div class="inner nav-row">
+    <a routerLink="/register" (click)="open.set(false)">Book an appointment</a>
+    <a routerLink="/login" (click)="open.set(false)">Check your queue</a>
+    <a routerLink="/patient/emergency" class="nav-emg" (click)="open.set(false)">Emergency help</a>
+    <a routerLink="/" fragment="hospitals" (click)="open.set(false)">Hospitals</a>
+    <a routerLink="/" fragment="departments" (click)="open.set(false)">Departments</a>
+    <a routerLink="/" fragment="staff" (click)="open.set(false)">For hospital staff</a>
+    @if (!auth.user()) {
+      <a routerLink="/login" class="nav-mobile-only" (click)="open.set(false)">Sign in</a>
+    }
+  </div>
+</nav>

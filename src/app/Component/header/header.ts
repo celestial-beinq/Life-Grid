@@ -1,16 +1,25 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LogoComponent } from '../../shared/logo';
 
-/** Public site header (landing, sign-in, register). */
+/** Public site header: emergency banner, blue service bar with search, section links. */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, LogoComponent],
+  imports: [RouterLink, FormsModule, LogoComponent],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
 export class Header {
   protected readonly auth = inject(AuthService);
   protected readonly open = signal(false);
+  protected readonly term = signal('');
+  /** Emits the search term; the page filters its hospital directory with it. */
+  readonly search = output<string>();
+
+  protected submit(): void {
+    this.search.emit(this.term().trim());
+    this.open.set(false);
+  }
 }
