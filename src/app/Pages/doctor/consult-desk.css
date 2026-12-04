@@ -4,7 +4,7 @@
 .stats dd { margin: 0; font-size: var(--text-h4); font-weight: 600; }
 
 .split { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-.line { position: sticky; top: 72px; max-height: calc(100dvh - 96px); display: flex; flex-direction: column; }
+.line { position: sticky; top: 1rem; max-height: calc(100dvh - 96px); display: flex; flex-direction: column; }
 .emg-count { font-size: var(--text-secondary); color: var(--emergency); font-weight: 500; }
 .line-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
 .line-list li { display: grid; grid-template-columns: 4.75rem 1fr auto; gap: .75rem; align-items: center; padding: .75rem 1.25rem; border-bottom: 1px solid var(--border); }

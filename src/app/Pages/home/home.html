@@ -211,7 +211,7 @@
   </section>
 
   <!-- ============ For hospitals ============ -->
-  <section class="sec pt-0" aria-labelledby="staff-h">
+  <section class="sec pt-0" id="staff" aria-labelledby="staff-h">
     <div class="wrap">
       <div class="sec-head sec-head-split">
         <div>
@@ -302,34 +302,75 @@
 <footer class="foot">
   <div class="wrap foot-grid">
     <div class="foot-brand">
-      <app-logo />
-      <p>Hospital appointments, live queues and emergency referrals for Port Harcourt.</p>
+      <a routerLink="/" class="foot-logo" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
+      <p>Outpatient clinic bookings, live queue tracking, and bed-verified emergency referrals across Port Harcourt.</p>
+      <p class="foot-status">
+        <span class="dot" aria-hidden="true"></span>
+        Port Harcourt · 24/7 emergency triage
+      </p>
+    </div>
+    <div>
+      <h3>Platform</h3>
+      <ul>
+        <li><a routerLink="/" fragment="hospitals">Registered hospitals</a></li>
+        <li><a routerLink="/" fragment="how">How it works</a></li>
+        <li><a routerLink="/" fragment="emergency">Emergency referrals</a></li>
+        <li><a routerLink="/" fragment="book">Book a visit</a></li>
+        <li><a routerLink="/" fragment="faq">FAQ</a></li>
+      </ul>
     </div>
     <div>
       <h3>Patients</h3>
       <ul>
-        <li><a routerLink="/register">Create an account</a></li>
-        <li><a routerLink="/login">Sign in</a></li>
+        @if (auth.user(); as u) {
+          <li><a [routerLink]="auth.homeFor(u)">My dashboard</a></li>
+        } @else {
+          <li><a routerLink="/register">Create an account</a></li>
+          <li><a routerLink="/login">Sign in</a></li>
+        }
+        <li><a routerLink="/patient/book">Book an appointment</a></li>
         <li><a routerLink="/patient/emergency">Emergency help</a></li>
       </ul>
     </div>
     <div>
       <h3>Hospitals</h3>
       <ul>
+        <li><a routerLink="/" fragment="staff">For hospital teams</a></li>
         <li><a routerLink="/login">Staff sign in</a></li>
-        <li><a routerLink="/" fragment="hospitals">Registered hospitals</a></li>
+        <li><a routerLink="/" fragment="hospitals">Partner hospitals</a></li>
       </ul>
     </div>
     <div>
       <h3>Contact</h3>
       <ul>
-        <li><a href="mailto:hello@lifegrid.ng">hello&#64;lifegrid.ng</a></li>
-        <li><a href="tel:112">Emergency: 112</a></li>
+        <li>
+          <a href="mailto:hello@lifegrid.ng" class="foot-ico-link">
+            <i class="bi bi-envelope" aria-hidden="true"></i>
+            <span>hello&#64;lifegrid.ng</span>
+          </a>
+        </li>
+        <li>
+          <a href="tel:112" class="foot-ico-link foot-emg">
+            <i class="bi bi-telephone" aria-hidden="true"></i>
+            <span>Emergency: 112</span>
+          </a>
+        </li>
+        <li class="foot-meta">
+          <i class="bi bi-geo-alt" aria-hidden="true"></i>
+          <span>Port Harcourt, Rivers State</span>
+        </li>
+        <li class="foot-meta">
+          <i class="bi bi-clock" aria-hidden="true"></i>
+          <span>Emergency triage: 24/7</span>
+        </li>
       </ul>
     </div>
   </div>
   <div class="wrap foot-bottom">
-    <span>© {{ year }} Life-Grid. Final-year project prototype.</span>
-    <span>Not a replacement for emergency services.</span>
+    <span>© {{ year }} Life-Grid. All rights reserved.</span>
+    <span class="foot-note">
+      <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+      Not a substitute for ambulance dispatch. For life-threatening emergencies, call <a href="tel:112">112</a>.
+    </span>
   </div>
 </footer>
