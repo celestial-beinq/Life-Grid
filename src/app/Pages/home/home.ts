@@ -1,12 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { ViewportScroller } from '@angular/common';
 import { Header } from '../../Component/header/header';
 import { LogoComponent } from '../../shared/logo';
 import { AuthService } from '../../core/services/auth.service';
 import { HospitalService } from '../../core/services/hospital.service';
+import { Hospital } from '../../core/models';
 
-/** Marketing home — composed sections (page-patterns: marketing route “home”). */
+/** Marketing home — classic hospital information layout (page-patterns: marketing route “home”). */
 @Component({
   selector: 'app-home',
   imports: [RouterLink, FormsModule, Header, LogoComponent],
@@ -15,13 +17,20 @@ import { HospitalService } from '../../core/services/hospital.service';
 })
 export class Home {
   private readonly router = inject(Router);
+  private readonly scroller = inject(ViewportScroller);
   protected readonly auth = inject(AuthService);
   private readonly hs = inject(HospitalService);
   protected readonly year = new Date().getFullYear();
 
-  /** Live hospital list from the same data the app uses; filtered by the finder. */
+  /* ---------- Quick booking (hero card) ---------- */
+  protected readonly allHospitals = this.hs.hospitals;
+  protected readonly pickHospital = signal('');
+  protected readonly pickDept = signal('');
+  protected readonly pickDepts = computed(() => (this.pickHospital() ? this.hs.departmentsOf(this.pickHospital()) : []));
+
+  /* ---------- Hospital directory (live data) ---------- */
   protected readonly query = signal('');
-  protected readonly hospitals = computed(() => {
+  protected readonly directory = computed(() => {
     const q = this.query().trim().toLowerCase();
     return this.hs
       .hospitals()
@@ -29,51 +38,46 @@ export class Home {
       .filter(({ h, depts }) => !q || [h.name, h.address, ...depts.map((d) => d.name)].join(' ').toLowerCase().includes(q));
   });
 
-  protected readonly tiles = [
-    { tag: 'Outpatient clinics', title: 'Book a visit', icon: 'bi-calendar2-check', link: '/register' },
-    { tag: 'On the day', title: 'Track your queue', icon: 'bi-ticket-perforated', link: '/login' },
-    { tag: 'When it can’t wait', title: 'Emergency help', icon: 'bi-heart-pulse', link: '/patient/emergency', emg: true },
-  ];
+  /* ---------- Departments A–Z ---------- */
+  protected readonly departments = computed(() => {
+    const map = new Map<string, number>();
+    for (const h of this.hs.hospitals()) for (const d of this.hs.departmentsOf(h.id)) map.set(d.name, (map.get(d.name) ?? 0) + 1);
+    const icons: Record<string, string> = {
+      'General Medicine': 'bi-clipboard2-pulse', Paediatrics: 'bi-balloon-heart', Cardiology: 'bi-heart-pulse',
+      'Obstetrics & Gynaecology': 'bi-gender-female', Radiology: 'bi-radioactive', 'Laboratory Services': 'bi-eyedropper',
+    };
+    return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count, icon: icons[name] ?? 'bi-hospital' }));
+  });
 
   protected readonly steps = [
-    { title: 'Book a slot', body: 'Choose the hospital, department, doctor and a free time.' },
-    { title: 'Get your code', body: 'Your booking code arrives by SMS and email straight away.' },
-    { title: 'Check in on arrival', body: 'Tap check in at the hospital and get a token like REG-014.' },
-    { title: 'Wait anywhere', body: 'Watch your place move up. We alert you when you’re called.' },
-  ];
-
-  protected readonly staff = [
-    { icon: 'bi-broadcast', title: 'Triage desk', body: 'New emergencies arrive with an alarm. Accept in one click, or decline with a reason and the patient is referred on.' },
-    { icon: 'bi-clipboard2-pulse', title: 'Consult desk', body: 'Call the next patient, start and finish consultations, and keep notes. Emergencies go first.' },
-    { icon: 'bi-bar-chart-line', title: 'Analytics', body: 'Waiting times, busiest hours, department load and emergency acceptance, updated as you work.' },
+    { title: 'Book online', body: 'Choose a hospital, department, doctor and a free time slot.' },
+    { title: 'Receive your code', body: 'Your booking code is sent by SMS and email straight away.' },
+    { title: 'Check in on arrival', body: 'Tap “Check in” at the hospital to get a queue token such as REG-014.' },
+    { title: 'Get called', body: 'Wait where you like. Your phone alerts you when the doctor is ready.' },
   ];
 
   protected readonly faqs = [
     { q: 'Is Life-Grid free for patients?', a: 'Yes. Booking, tracking your queue and sending emergency requests are free. Normal hospital charges still apply for your care.' },
-    { q: 'Do I still need to go to the hospital?', a: 'Yes. Life-Grid handles your booking and your place in line. You check in when you arrive and see the doctor in person.' },
+    { q: 'Do I still need to go to the hospital?', a: 'Yes. Life-Grid handles your booking and your place in the queue. You check in when you arrive and see the doctor in person.' },
     { q: 'What happens if I miss my call?', a: 'The doctor can call you twice. After that you move to the back of the line, and a second miss is recorded as a no-show.' },
-    { q: 'What if a hospital can’t take my emergency?', a: 'They must give a reason, and you’ll see the nearest registered hospitals with free beds, with distance and a button to send your request there.' },
+    { q: 'What if a hospital can’t take my emergency?', a: 'They must give a reason, and you will see the nearest registered hospitals with free beds, how far they are and a button to send your request there.' },
     { q: 'Does this replace calling 112?', a: 'No. If someone is unconscious, not breathing or bleeding heavily, call 112 first. Life-Grid helps you find a hospital that is ready for you.' },
+    { q: 'Who can see my information?', a: 'Only you and the hospital team treating you. Access is controlled by role and enforced by the database itself.' },
   ];
-  protected readonly openFaq = signal(0);
 
-  protected readonly departments = ['General Medicine', 'Paediatrics', 'Obstetrics & Gynaecology', 'Cardiology', 'Radiology'];
-  protected readonly bookName = signal('');
-  protected readonly bookPhone = signal('');
-  protected readonly bookDept = signal(this.departments[0]);
-
-  protected toggleFaq(i: number): void {
-    this.openFaq.set(this.openFaq() === i ? -1 : i);
+  bedStatus(h: Hospital): { label: string; tone: 'ok' | 'low' | 'none' } {
+    if (!h.is_intake_active) return { label: 'Not taking emergencies', tone: 'none' };
+    if (h.beds_available === 0) return { label: 'No beds free', tone: 'none' };
+    if (h.beds_available <= 4) return { label: `${h.beds_available} beds free`, tone: 'low' };
+    return { label: `${h.beds_available} beds free`, tone: 'ok' };
   }
 
-  protected startBooking(): void {
-    if (this.auth.isSignedIn()) {
-      this.router.navigate(['/patient/book']);
-      return;
-    }
-    const [first, ...rest] = this.bookName().trim().split(/\s+/);
-    this.router.navigate(['/register'], {
-      queryParams: { first: first || null, last: rest.join(' ') || null, phone: this.bookPhone().trim() || null },
-    });
+  protected onSearch(term: string): void {
+    this.query.set(term);
+    this.scroller.scrollToAnchor('hospitals');
+  }
+
+  protected book(): void {
+    this.router.navigate([this.auth.isSignedIn() ? '/patient/book' : '/register']);
   }
 }
