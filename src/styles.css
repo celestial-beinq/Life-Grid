@@ -4,49 +4,51 @@
 @font-face { font-family: 'Public Sans'; src: url('/fonts/public-sans-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 
 /* ==========================================================================
-   Life-Grid design system — clean, quiet, deep green on white.
-   One family (Satoshi, self-hosted), dark solid actions, soft grey canvas.
-   Emergency red is semantic only.
+   Life-Grid design system — classic hospital: white, medical blue, navy.
+   Public Sans (self-hosted). Structured layouts, small radii, clear borders.
+   Emergency red is semantic only. Variable names kept stable across themes.
    ========================================================================== */
 
 :root {
   /* Surfaces */
-  --canvas: #f4f5f3;
+  --canvas: #f0f4f5;
   --surface: #ffffff;
-  --surface-sunk: #f0f2ef;
-  --surface-ink: #062a1c;
-  --surface-ink-2: #0d3a28;
+  --surface-sunk: #e8edee;
+  --surface-ink: #0b2545;      /* navy: header bars, footers, display board */
+  --surface-ink-2: #133a6b;
 
   /* Ink */
-  --ink: #0e1a14;
-  --ink-2: #4d5852;
-  --ink-3: #7b857f;
-  --ink-on-dark: #eef5f1;
-  --ink-on-dark-2: #a9bdb2;
+  --ink: #0b1f33;
+  --ink-2: #425563;
+  --ink-3: #6b7c8a;
+  --ink-on-dark: #ffffff;
+  --ink-on-dark-2: #c3d3e6;
 
-  /* Primary: deep forest green (buttons, active, focus) */
-  --pine: #062a1c;
-  --pine-hover: #0d3a28;
-  --pine-tint: #eaf3ee;
-  --pine-line: #c9ded2;
-  --green: #1f7a4f;
+  /* Primary: medical blue (names kept for compatibility) */
+  --pine: #0b5cad;
+  --pine-hover: #084887;
+  --pine-tint: #e6f0fa;
+  --pine-line: #b7d0ec;
+  --green: #0b5cad;           /* links */
+  --ok: #00703c;              /* success / accepted */
+  --focus: #ffd60a;
 
   /* Semantic */
-  --emergency: #c8372d;
-  --emergency-hover: #a92b22;
-  --emergency-tint: #fdeeec;
-  --amber: #b26b12;
-  --amber-tint: #fbf1e1;
-  --info: #2c5d8f;
-  --muted-dot: #a3ada7;
+  --emergency: #c9302c;
+  --emergency-hover: #a8231f;
+  --emergency-tint: #fbe9e8;
+  --amber: #a35f00;
+  --amber-tint: #fff4e0;
+  --info: #0b5cad;
+  --muted-dot: #9aa8b3;
 
-  --border: #e6e8e5;
-  --border-strong: #d6dad6;
-  --shadow-soft: 0 1px 2px rgba(14, 26, 20, 0.04);
+  --border: #d8dde0;
+  --border-strong: #aeb7bd;
+  --shadow-soft: none;
 
-  --radius-sm: 8px;
-  --radius: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
 
   --text-meta: 0.75rem;
   --text-secondary: 0.875rem;
@@ -54,10 +56,10 @@
   --text-h4: 1.2rem;
   --text-h3: 1.44rem;
   --text-h2: 1.75rem;
-  --text-h1: 2.125rem;
-  --text-display: 3.5rem;
+  --text-h1: 2.25rem;
+  --text-display: 3rem;
 
-  --font-ui: 'Satoshi', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ui: 'Public Sans', Arial, 'Helvetica Neue', sans-serif;
   --font-code: var(--font-ui);
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -73,16 +75,16 @@
   --bs-border-color: var(--border);
   --bs-border-radius: var(--radius);
   --bs-link-color: var(--green);
-  --bs-link-color-rgb: 31, 122, 79;
-  --bs-link-hover-color: var(--pine);
-  --bs-link-hover-color-rgb: 6, 42, 28;
+  --bs-link-color-rgb: 11, 92, 173;
+  --bs-link-hover-color: var(--pine-hover);
+  --bs-link-hover-color-rgb: 8, 72, 135;
   --bs-primary: var(--pine);
-  --bs-primary-rgb: 6, 42, 28;
+  --bs-primary-rgb: 11, 92, 173;
   --bs-danger: var(--emergency);
-  --bs-danger-rgb: 200, 55, 45;
+  --bs-danger-rgb: 201, 48, 44;
   --bs-secondary-color: var(--ink-2);
   --bs-emphasis-color: var(--ink);
-  --bs-focus-ring-color: rgba(31, 122, 79, 0.3);
+  --bs-focus-ring-color: rgba(255, 214, 10, 0.6);
 }
 
 html {
@@ -99,10 +101,10 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--ink);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 h1, .h1 { font-size: var(--text-h1); }
 h2, .h2 { font-size: var(--text-h2); }
@@ -122,8 +124,9 @@ p { max-width: 68ch; }
 a { text-underline-offset: 3px; }
 
 :focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--ink);
 }
 
 ::selection { background: var(--pine-tint); }
