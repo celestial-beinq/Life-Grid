@@ -1,12 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HospitalService, fullName, initials } from '../../core/services/hospital.service';
 import { AppointmentService, SlotTakenError } from '../../core/services/appointment.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DbService } from '../../core/services/db.service';
+import { LocationService } from '../../core/services/location.service';
 import { addDays, prettyTime, todayISO } from '../../core/utils';
 
 type Step = 0 | 1 | 2 | 3 | 4;
@@ -24,7 +25,9 @@ export class BookPage {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly db = inject(DbService);
+  protected readonly loc = inject(LocationService);
 
   protected readonly fullName = fullName;
   protected readonly initials = initials;
@@ -42,10 +45,39 @@ export class BookPage {
   protected readonly busy = signal(false);
 
   protected readonly hospital = computed(() => this.hs.hospital(this.hospitalId() ?? undefined));
+  protected readonly cityHospitals = computed(() => this.hs.inCity(this.loc.city()));
   protected readonly department = computed(() => this.hs.department(this.departmentId() ?? undefined));
   protected readonly doctor = computed(() => this.hs.profile(this.doctorId() ?? undefined));
   protected readonly departments = computed(() => (this.hospitalId() ? this.hs.departmentsOf(this.hospitalId()!) : []));
   protected readonly doctors = computed(() => (this.departmentId() ? this.hs.doctorsIn(this.departmentId()!) : []));
+
+  constructor() {
+    const qp = this.route.snapshot.queryParamMap;
+    const hId = qp.get('hospital');
+    const h = hId ? this.hs.hospital(hId) : undefined;
+    if (h) {
+      this.loc.setCity(h.city);
+      this.hospitalId.set(h.id);
+      const dId = qp.get('dept');
+      const d = dId ? this.hs.department(dId) : undefined;
+      if (d && d.hospital_id === h.id) {
+        this.departmentId.set(d.id);
+        this.step.set(2);
+      } else {
+        this.step.set(1);
+      }
+    }
+  }
+
+  protected switchCity(city: string): void {
+    this.loc.setCity(city);
+    if (this.hospital()?.city !== this.loc.city()) {
+      this.hospitalId.set(null);
+      this.departmentId.set(null);
+      this.doctorId.set(null);
+      this.time.set(null);
+    }
+  }
 
   protected readonly days = computed(() => {
     const working = this.doctorId() ? this.hs.workingDays(this.doctorId()!) : [];

@@ -14,6 +14,7 @@
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.5rem; align-items: start; }
 .summary { position: sticky; top: 1rem; }
 .step-body h2 { font-size: var(--text-h3); margin-bottom: .25rem; }
+.city-head { display: flex; justify-content: space-between; align-items: flex-end; gap: .75rem 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
 .step-sub { color: var(--ink-2); margin-bottom: 1.25rem; }
 .step-body > h2 + .options { margin-top: 1.25rem; }
 .options { display: grid; gap: .625rem; }

@@ -14,7 +14,7 @@
       <div class="search">
         <i class="bi bi-search" aria-hidden="true"></i>
         <label class="visually-hidden" for="hq">Search hospitals</label>
-        <input id="hq" type="search" class="form-control" placeholder="Name or address" [value]="query()" (input)="query.set($any($event.target).value)" />
+        <input id="hq" type="search" class="form-control" placeholder="Name, address or city" [value]="query()" (input)="query.set($any($event.target).value)" />
       </div>
       <span class="text-meta">{{ rows().length }} hospitals</span>
     </div>
@@ -32,7 +32,7 @@
         <tbody>
           @for (r of rows(); track r.h.id) {
             <tr>
-              <td><span class="fw-medium">{{ r.h.name }}</span><br /><span class="text-meta">{{ r.h.address }}</span></td>
+              <td><span class="fw-medium">{{ r.h.name }}</span><br /><span class="text-meta">{{ r.h.address }}, {{ r.h.city }}</span></td>
               <td class="d-none d-md-table-cell tabular">{{ r.depts }} <span class="text-meta">({{ r.doctors }} doctors)</span></td>
               <td class="d-none d-md-table-cell tabular">{{ r.h.beds_available }} / {{ r.h.beds_total }}</td>
               <td class="d-none d-lg-table-cell">{{ r.h.created_at | date: 'd MMM y' }}</td>
@@ -70,6 +70,15 @@
         <label class="form-label" for="rh-addr">Address</label>
         <input id="rh-addr" class="form-control" formControlName="address" [class.is-invalid]="bad('address')" />
         @if (bad('address')) { <div class="invalid-feedback d-block">{{ messages.address }}</div> }
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="rh-city">City</label>
+        <select id="rh-city" class="form-select" formControlName="city" [class.is-invalid]="bad('city')" (change)="onCityChange($any($event.target).value)">
+          @for (opt of loc.options; track opt.city) {
+            <option [value]="opt.city">{{ opt.city }}</option>
+          }
+        </select>
+        @if (bad('city')) { <div class="invalid-feedback d-block">{{ messages.city }}</div> }
       </div>
       <div class="row g-3 mb-3">
         <div class="col-6">

@@ -11,7 +11,7 @@ import {
 } from './models';
 import { addDays, pad, todayISO } from './utils';
 
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 export const DEMO_PASSWORD = 'demo1234';
 
 /** Deterministic PRNG so demo history looks the same on every reset. */
@@ -40,6 +40,66 @@ export function buildSeed(): DbState {
   const rand = rng(42);
 
   const hospitals: Hospital[] = [
+    // Lagos
+    {
+      id: 'h-lagos-island', name: 'Lagos Island General Hospital', address: '1–3 Broad Street, Lagos Island',
+      city: 'Lagos', latitude: 6.4531, longitude: 3.3958, emergency_phone: '+234 803 510 4100',
+      is_intake_active: true, beds_total: 54, beds_available: 8, icu_available: 2, created_at: created,
+    },
+    {
+      id: 'h-ikeja-metro', name: 'Ikeja Metropolitan Medical Centre', address: '42 Obafemi Awolowo Way, Ikeja',
+      city: 'Lagos', latitude: 6.6018, longitude: 3.3515, emergency_phone: '+234 806 720 8812',
+      is_intake_active: true, beds_total: 40, beds_available: 10, icu_available: 3, created_at: created,
+    },
+    {
+      id: 'h-victoria-crest', name: 'Victoria Island Specialist Hospital', address: '18 Adeola Odeku Street, Victoria Island',
+      city: 'Lagos', latitude: 6.4281, longitude: 3.4219, emergency_phone: '+234 809 340 5510',
+      is_intake_active: true, beds_total: 32, beds_available: 4, icu_available: 1, created_at: created,
+    },
+    {
+      id: 'h-surulere-care', name: 'Surulere Community Hospital', address: '25 Bode Thomas Street, Surulere',
+      city: 'Lagos', latitude: 6.4969, longitude: 3.3563, emergency_phone: '+234 802 618 3904',
+      is_intake_active: true, beds_total: 28, beds_available: 6, icu_available: 1, created_at: created,
+    },
+    {
+      id: 'h-lekki-coast', name: 'Lekki Coastal Clinic & Trauma', address: '12 Admiralty Way, Lekki Phase 1',
+      city: 'Lagos', latitude: 6.4474, longitude: 3.4723, emergency_phone: '+234 805 442 7730',
+      is_intake_active: true, beds_total: 24, beds_available: 3, icu_available: 1, created_at: created,
+    },
+    {
+      id: 'h-yaba-central', name: 'Yaba Central Hospital', address: '104 Herbert Macaulay Way, Yaba',
+      city: 'Lagos', latitude: 6.5095, longitude: 3.3711, emergency_phone: '+234 807 812 1905',
+      is_intake_active: false, beds_total: 20, beds_available: 0, icu_available: 0, created_at: created,
+    },
+
+    // Abuja
+    {
+      id: 'h-wuse-teaching', name: 'Wuse Central Teaching Hospital', address: '88 Aminu Kano Crescent, Wuse II',
+      city: 'Abuja', latitude: 9.0778, longitude: 7.4792, emergency_phone: '+234 803 612 9400',
+      is_intake_active: true, beds_total: 50, beds_available: 9, icu_available: 3, created_at: created,
+    },
+    {
+      id: 'h-garki-specialist', name: 'Garki Specialist Medical Centre', address: 'Tafawa Balewa Way, Area 3, Garki',
+      city: 'Abuja', latitude: 9.0338, longitude: 7.4882, emergency_phone: '+234 806 490 2180',
+      is_intake_active: true, beds_total: 34, beds_available: 7, icu_available: 2, created_at: created,
+    },
+    {
+      id: 'h-maitama-valley', name: 'Maitama Valley Hospital', address: '19 Ibrahim Babangida Way, Maitama',
+      city: 'Abuja', latitude: 9.0865, longitude: 7.4951, emergency_phone: '+234 809 531 6074',
+      is_intake_active: true, beds_total: 28, beds_available: 4, icu_available: 1, created_at: created,
+    },
+    {
+      id: 'h-gwarinpa-general', name: 'Gwarinpa General Hospital', address: '3rd Avenue, Gwarinpa Estate',
+      city: 'Abuja', latitude: 9.1086, longitude: 7.4045, emergency_phone: '+234 802 745 3319',
+      is_intake_active: false, beds_total: 26, beds_available: 0, icu_available: 0, created_at: created,
+    },
+    {
+      id: 'h-asokoro-hilltop', name: 'Asokoro Hilltop Clinic', address: '11 Yakubu Gowon Crescent, Asokoro',
+      city: 'Abuja', latitude: 9.0434, longitude: 7.5245, emergency_phone: '+234 805 219 8840',
+      is_intake_active: true, beds_total: 22, beds_available: 5, icu_available: 1, created_at: created,
+    },
+
+    // Port Harcourt
     {
       id: 'h-rivers-crest', name: 'Rivers Crest Teaching Hospital', address: 'East-West Road, Alakahia',
       city: 'Port Harcourt', latitude: 4.896, longitude: 6.923, emergency_phone: '+234 803 410 2200',
@@ -73,6 +133,17 @@ export function buildSeed(): DbState {
   ];
 
   const deptPlan: Record<string, string[]> = {
+    'h-lagos-island': ['GEN', 'PED', 'CAR', 'OBG', 'RAD', 'LAB'],
+    'h-ikeja-metro': ['GEN', 'PED', 'CAR', 'OBG', 'RAD'],
+    'h-victoria-crest': ['GEN', 'CAR', 'OBG', 'LAB'],
+    'h-surulere-care': ['GEN', 'PED', 'OBG'],
+    'h-lekki-coast': ['GEN', 'PED', 'RAD', 'LAB'],
+    'h-yaba-central': ['GEN', 'LAB'],
+    'h-wuse-teaching': ['GEN', 'PED', 'CAR', 'OBG', 'RAD', 'LAB'],
+    'h-garki-specialist': ['GEN', 'CAR', 'OBG', 'RAD'],
+    'h-maitama-valley': ['GEN', 'PED', 'CAR'],
+    'h-gwarinpa-general': ['GEN', 'PED', 'LAB'],
+    'h-asokoro-hilltop': ['GEN', 'OBG', 'RAD', 'LAB'],
     'h-rivers-crest': ['GEN', 'PED', 'CAR', 'OBG', 'RAD', 'LAB'],
     'h-garden-city': ['GEN', 'CAR', 'OBG'],
     'h-trans-amadi': ['GEN', 'PED', 'LAB'],
@@ -128,9 +199,10 @@ export function buildSeed(): DbState {
     for (let i = 0; i < count; i++) {
       const [first, last] = doctorNames[nameIdx % doctorNames.length];
       nameIdx++;
+      const suffix = nameIdx > doctorNames.length ? String(nameIdx) : '';
       profiles.push({
         id: `u-doc-${nameIdx}`, first_name: first, last_name: last,
-        email: `${first.toLowerCase()}.${last.toLowerCase()}@lifegrid.ng`,
+        email: `${first.toLowerCase()}.${last.toLowerCase()}${suffix}@lifegrid.ng`,
         phone_number: `+234 80${nameIdx % 10} 555 ${pad(nameIdx, 4)}`, role: 'doctor', title: 'Dr.',
         hospital_id: d.hospital_id, department_id: d.id, created_at: created,
       });

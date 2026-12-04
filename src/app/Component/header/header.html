@@ -10,6 +10,16 @@
   <div class="inner head-row">
     <a routerLink="/" class="brand" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
 
+    <div class="loc-switch">
+      <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+      <label class="visually-hidden" for="site-loc">Location</label>
+      <select id="site-loc" name="location" [ngModel]="loc.city()" (ngModelChange)="loc.setCity($event)">
+        @for (opt of loc.options; track opt.city) {
+          <option [value]="opt.city">{{ opt.city }}</option>
+        }
+      </select>
+    </div>
+
     <form class="search" role="search" (ngSubmit)="submit()">
       <label class="visually-hidden" for="site-search">Search hospitals and departments</label>
       <input id="site-search" name="q" type="search" placeholder="Search hospitals or departments"

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ViewportScroller } from '@angular/common';
@@ -6,6 +6,7 @@ import { Header } from '../../Component/header/header';
 import { LogoComponent } from '../../shared/logo';
 import { AuthService } from '../../core/services/auth.service';
 import { HospitalService } from '../../core/services/hospital.service';
+import { LocationService } from '../../core/services/location.service';
 import { Hospital } from '../../core/models';
 
 /** Marketing home — classic hospital information layout (page-patterns: marketing route “home”). */
@@ -20,10 +21,11 @@ export class Home {
   private readonly scroller = inject(ViewportScroller);
   protected readonly auth = inject(AuthService);
   private readonly hs = inject(HospitalService);
+  protected readonly loc = inject(LocationService);
   protected readonly year = new Date().getFullYear();
 
   /* ---------- Quick booking (hero card) ---------- */
-  protected readonly allHospitals = this.hs.hospitals;
+  protected readonly allHospitals = computed(() => this.hs.inCity(this.loc.city()));
   protected readonly pickHospital = signal('');
   protected readonly pickDept = signal('');
   protected readonly pickDepts = computed(() => (this.pickHospital() ? this.hs.departmentsOf(this.pickHospital()) : []));
@@ -32,16 +34,15 @@ export class Home {
   protected readonly query = signal('');
   protected readonly directory = computed(() => {
     const q = this.query().trim().toLowerCase();
-    return this.hs
-      .hospitals()
+    return this.allHospitals()
       .map((h) => ({ h, depts: this.hs.departmentsOf(h.id) }))
-      .filter(({ h, depts }) => !q || [h.name, h.address, ...depts.map((d) => d.name)].join(' ').toLowerCase().includes(q));
+      .filter(({ h, depts }) => !q || [h.name, h.address, h.city, ...depts.map((d) => d.name)].join(' ').toLowerCase().includes(q));
   });
 
   /* ---------- Departments A–Z ---------- */
   protected readonly departments = computed(() => {
     const map = new Map<string, number>();
-    for (const h of this.hs.hospitals()) for (const d of this.hs.departmentsOf(h.id)) map.set(d.name, (map.get(d.name) ?? 0) + 1);
+    for (const h of this.allHospitals()) for (const d of this.hs.departmentsOf(h.id)) map.set(d.name, (map.get(d.name) ?? 0) + 1);
     const icons: Record<string, string> = {
       'General Medicine': 'bi-clipboard2-pulse', Paediatrics: 'bi-balloon-heart', Cardiology: 'bi-heart-pulse',
       'Obstetrics & Gynaecology': 'bi-gender-female', Radiology: 'bi-radioactive', 'Laboratory Services': 'bi-eyedropper',
@@ -65,6 +66,16 @@ export class Home {
     { q: 'Who can see my information?', a: 'Only you and the hospital team treating you. Access is controlled by role and enforced by the database itself.' },
   ];
 
+  constructor() {
+    effect(() => {
+      const ids = new Set(this.allHospitals().map((h) => h.id));
+      if (this.pickHospital() && !ids.has(this.pickHospital())) {
+        this.pickHospital.set('');
+        this.pickDept.set('');
+      }
+    });
+  }
+
   bedStatus(h: Hospital): { label: string; tone: 'ok' | 'low' | 'none' } {
     if (!h.is_intake_active) return { label: 'Not taking emergencies', tone: 'none' };
     if (h.beds_available === 0) return { label: 'No beds free', tone: 'none' };
@@ -77,7 +88,13 @@ export class Home {
     this.scroller.scrollToAnchor('hospitals');
   }
 
-  protected book(): void {
-    this.router.navigate([this.auth.isSignedIn() ? '/patient/book' : '/register']);
+  protected book(hospitalId = this.pickHospital(), deptId = this.pickDept()): void {
+    if (!this.auth.isSignedIn()) {
+      this.router.navigate(['/register']);
+      return;
+    }
+    this.router.navigate(['/patient/book'], {
+      queryParams: hospitalId ? { hospital: hospitalId, dept: deptId || null } : undefined,
+    });
   }
 }

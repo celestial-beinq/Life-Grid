@@ -7,15 +7,13 @@ import { EmergencyService } from '../../core/services/emergency.service';
 import { HospitalService } from '../../core/services/hospital.service';
 import { DbService } from '../../core/services/db.service';
 import { ToastService } from '../../core/services/toast.service';
+import { LocationService } from '../../core/services/location.service';
 import { Severity, TRIAGE_CATEGORIES } from '../../core/models';
 import { StatusComponent } from '../../shared/status';
 import { categoryLabel } from '../../shared/labels';
 import { relativeTime } from '../../core/utils';
 
 type GeoState = 'locating' | 'found' | 'failed' | 'approx';
-
-/** Central Port Harcourt — used only when the browser can’t give a location. */
-const FALLBACK = { lat: 4.8156, lng: 7.0498 };
 
 /** Pattern 3 — Form. UC-08 steps 1–4. High-contrast, single primary action. */
 @Component({
@@ -31,6 +29,7 @@ export class EmergencyPage {
   private readonly db = inject(DbService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  protected readonly loc = inject(LocationService);
 
   protected readonly categories = TRIAGE_CATEGORIES;
   protected readonly categoryLabel = categoryLabel;
@@ -42,7 +41,7 @@ export class EmergencyPage {
   ];
 
   protected readonly geo = signal<GeoState>('locating');
-  protected readonly coords = signal(FALLBACK);
+  protected readonly coords = signal({ lat: this.loc.meta().lat, lng: this.loc.meta().lng });
   protected readonly accuracy = signal<number | null>(null);
 
   protected readonly category = signal<string | null>(null);
@@ -98,9 +97,12 @@ export class EmergencyPage {
     );
   }
 
-  protected useApprox(): void {
-    this.coords.set(FALLBACK);
+  protected useApprox(city?: string): void {
+    if (city) this.loc.setCity(city);
+    const { lat, lng } = this.loc.meta();
+    this.coords.set({ lat, lng });
     this.accuracy.set(null);
+    this.hospitalId.set(null);
     this.geo.set('approx');
   }
 

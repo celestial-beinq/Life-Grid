@@ -26,14 +26,26 @@
     <section class="panel panel-pad step-body" aria-live="polite">
       @switch (step()) {
         @case (0) {
-          <h2>Which hospital?</h2>
+          <div class="city-head">
+            <div>
+              <h2>Which hospital?</h2>
+              <p class="step-sub mb-0">Showing hospitals in {{ loc.city() }}</p>
+            </div>
+            <div class="seg" role="group" aria-label="Switch location">
+              @for (opt of loc.options; track opt.city) {
+                <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="switchCity(opt.city)">
+                  {{ opt.city }}
+                </button>
+              }
+            </div>
+          </div>
           <div class="options">
-            @for (h of hs.hospitals(); track h.id) {
+            @for (h of cityHospitals(); track h.id) {
               <button type="button" class="choice" [attr.aria-pressed]="hospitalId() === h.id" (click)="pickHospital(h.id)">
                 <i class="bi bi-hospital opt-ico" aria-hidden="true"></i>
                 <span>
                   <span class="choice-title">{{ h.name }}</span>
-                  <span class="choice-sub">{{ h.address }}</span>
+                  <span class="choice-sub">{{ h.address }}, {{ h.city }}</span>
                   <span class="choice-sub">{{ hs.departmentsOf(h.id).length }} departments</span>
                 </span>
               </button>

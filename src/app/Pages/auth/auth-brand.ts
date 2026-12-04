@@ -1,5 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LocationService } from '../../core/services/location.service';
 import { LogoComponent } from '../../shared/logo';
 
 /** Dark brand panel on the sign-in and register screens, with a live-queue preview built in code. */
@@ -14,7 +15,7 @@ import { LogoComponent } from '../../shared/logo';
         <p>{{ sub() }}</p>
       </div>
       <div class="preview" aria-hidden="true">
-        <span class="preview-badge"><i class="bi bi-geo-alt"></i> Serving Port Harcourt</span>
+        <span class="preview-badge"><i class="bi bi-geo-alt"></i> Serving {{ loc.city() }}</span>
         <div class="pv-card">
           <div class="pv-card-top"><span>Your token</span><span class="pv-live">Live</span></div>
           <p class="pv-code">REG-014</p>
@@ -32,6 +33,7 @@ import { LogoComponent } from '../../shared/logo';
   host: { style: 'display: contents' },
 })
 export class AuthBrandComponent {
+  protected readonly loc = inject(LocationService);
   readonly heading = input.required<string>();
   readonly sub = input.required<string>();
   readonly caption = input.required<string>();

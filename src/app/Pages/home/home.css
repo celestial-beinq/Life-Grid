@@ -46,7 +46,16 @@ p { max-width: none; }
 .action-emg strong, .action-emg .action-go { color: var(--emergency); }
 
 /* ---------- Directory ---------- */
-.dir-search { position: relative; width: min(360px, 100%); }
+.dir-tools { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.loc-tabs { display: inline-flex; padding: 3px; background: var(--surface-sunk); border: 1px solid var(--border); border-radius: var(--radius); gap: 2px; }
+.loc-tabs button {
+  border: 0; background: transparent; color: var(--ink-2); font-weight: 600; font-size: .875rem;
+  padding: .5rem .875rem; border-radius: var(--radius-sm); min-height: 40px; cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.loc-tabs button:hover:not([aria-pressed='true']) { color: var(--ink); }
+.loc-tabs button[aria-pressed='true'] { background: var(--pine); color: #fff; }
+.dir-search { position: relative; width: min(320px, 100%); }
 .dir-search i { position: absolute; left: .875rem; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
 .dir-search input { width: 100%; height: 48px; border: 2px solid var(--ink); border-radius: var(--radius-sm); padding: 0 .875rem 0 2.5rem; font: inherit; background: #fff; }
 .dir { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
@@ -138,6 +147,16 @@ p { max-width: none; }
   color: #fff !important; background: var(--surface-ink-2); border: 1px solid rgba(195, 211, 230, .2);
 }
 .foot-service i { color: #7fe0a8; }
+.foot-locs { display: flex; align-items: center; flex-wrap: wrap; gap: .375rem; margin-top: 1rem; }
+.foot-locs-lbl { font-size: .8125rem; color: var(--ink-on-dark-2); margin-right: .25rem; }
+.foot-locs button {
+  border: 1px solid rgba(195, 211, 230, .25); background: transparent; color: var(--ink-on-dark-2);
+  font-size: .8125rem; font-weight: 600; padding: .25rem .625rem; border-radius: var(--radius-sm); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.foot-locs button:hover:not([aria-pressed='true']) { color: #fff; border-color: rgba(195, 211, 230, .55); }
+.foot-locs button[aria-pressed='true'] { background: var(--pine); border-color: var(--pine); color: #fff; }
+.foot-locs button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; box-shadow: none; }
 .foot h3 { color: #fff; font-size: .9375rem; font-weight: 700; margin: .25rem 0 1rem; }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .6875rem; }
 .foot ul a { color: var(--ink-on-dark-2); text-decoration: none; font-size: .9375rem; transition: color var(--dur-fast) var(--ease); }
@@ -182,6 +201,9 @@ p { max-width: none; }
   .hero { padding: 2rem 0 5rem; }
   .hero h1 { font-size: 2rem; }
   .quick { padding: 1.5rem 1.25rem; }
+  .dir-tools { width: 100%; }
+  .loc-tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .dir-search { width: 100%; }
   .dir, .depts, .staff-list, .steps { grid-template-columns: 1fr; }
   .figures dd { font-size: 2.25rem; }
   .foot { padding: 2.75rem 0 1.5rem; }

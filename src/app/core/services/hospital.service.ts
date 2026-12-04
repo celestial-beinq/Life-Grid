@@ -26,6 +26,11 @@ export class HospitalService {
 
   readonly hospitals = this.db.hospitals;
 
+  inCity(city: string): Hospital[] {
+    const target = city.trim().toLowerCase();
+    return this.db.hospitals().filter((h) => h.city.trim().toLowerCase() === target);
+  }
+
   hospital(id: string | undefined): Hospital | undefined {
     return this.db.hospitals().find((h) => h.id === id);
   }

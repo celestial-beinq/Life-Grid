@@ -7,22 +7,22 @@
       <div class="hero-copy">
         <h1>Book hospital appointments and skip the waiting room</h1>
         <p>
-          Life-Grid connects patients with registered hospitals in Port Harcourt. Book a doctor online,
+          Life-Grid connects patients with registered hospitals in {{ loc.city() }}. Book a doctor online,
           check in from your phone and see your place in the queue as it moves.
         </p>
         <ul class="hero-ticks">
           <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Free for patients</li>
-          <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> 6 registered hospitals</li>
+          <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ allHospitals().length }} registered {{ allHospitals().length === 1 ? 'hospital' : 'hospitals' }} in {{ loc.city() }}</li>
           <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Emergency referrals 24/7</li>
         </ul>
       </div>
 
       <form class="quick" (ngSubmit)="book()" aria-labelledby="quick-h">
         <h2 id="quick-h">Book an appointment</h2>
-        <p class="quick-sub">Choose where you want to be seen. You’ll pick a doctor and time next.</p>
+        <p class="quick-sub">Showing hospitals in {{ loc.city() }}. You’ll pick a doctor and time next.</p>
         <label for="q-hosp">Hospital</label>
         <select id="q-hosp" name="hospital" [ngModel]="pickHospital()" (ngModelChange)="pickHospital.set($event); pickDept.set('')">
-          <option value="">Select a hospital</option>
+          <option value="">Select a hospital in {{ loc.city() }}</option>
           @for (h of allHospitals(); track h.id) { <option [value]="h.id">{{ h.name }}</option> }
         </select>
         <label for="q-dept">Department</label>
@@ -60,14 +60,23 @@
     <div class="wrap">
       <div class="sec-head">
         <div>
-          <h2 id="hosp-h">Registered hospitals</h2>
+          <h2 id="hosp-h">Registered hospitals in {{ loc.city() }}</h2>
           <p>Live emergency capacity, updated by each hospital’s triage team.</p>
         </div>
-        <div class="dir-search">
-          <label class="visually-hidden" for="dir-q">Filter hospitals</label>
-          <i class="bi bi-search" aria-hidden="true"></i>
-          <input id="dir-q" type="search" placeholder="Filter by name, area or department"
-                 [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        <div class="dir-tools">
+          <div class="loc-tabs" role="group" aria-label="Switch location">
+            @for (opt of loc.options; track opt.city) {
+              <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="loc.setCity(opt.city)">
+                {{ opt.city }}
+              </button>
+            }
+          </div>
+          <div class="dir-search">
+            <label class="visually-hidden" for="dir-q">Filter hospitals</label>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input id="dir-q" type="search" placeholder="Filter by name, area or department"
+                   [ngModel]="query()" (ngModelChange)="query.set($event)" />
+          </div>
         </div>
       </div>
 
@@ -83,13 +92,13 @@
             <p class="hcard-depts">{{ row.depts.map(d => d.name).join(', ') }}</p>
             <div class="hcard-foot">
               <a [href]="'tel:' + row.h.emergency_phone" class="hcard-phone"><i class="bi bi-telephone" aria-hidden="true"></i> {{ row.h.emergency_phone }}</a>
-              <button type="button" class="link-btn" (click)="book()">Book here <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+              <button type="button" class="link-btn" (click)="book(row.h.id)">Book here <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
             </div>
           </article>
         } @empty {
           <div class="dir-empty">
-            <p><strong>No hospitals match “{{ query() }}”.</strong> Try an area like “GRA” or a department like “Paediatrics”.</p>
-            <button type="button" class="btn btn-quiet" (click)="query.set('')">Show all hospitals</button>
+            <p><strong>No hospitals in {{ loc.city() }} match “{{ query() }}”.</strong> Try another area or department, or switch location above.</p>
+            <button type="button" class="btn btn-quiet" (click)="query.set('')">Show all hospitals in {{ loc.city() }}</button>
           </div>
         }
       </div>
@@ -150,8 +159,8 @@
     <div class="wrap">
       <h2 id="fig-h" class="visually-hidden">Why it matters</h2>
       <dl>
-        <div><dt>Average time for one outpatient visit at a Port Harcourt teaching hospital</dt><dd>274 min</dd></div>
-        <div><dt>Hospitals registered for bookings and emergency referrals</dt><dd>6</dd></div>
+        <div><dt>Average time for one outpatient visit in a Nigerian teaching hospital</dt><dd>274 min</dd></div>
+        <div><dt>Hospitals registered in {{ loc.city() }} for bookings and emergency referrals</dt><dd>{{ allHospitals().length }}</dd></div>
         <div><dt>Emergency requests and referrals</dt><dd>24/7</dd></div>
       </dl>
       <p class="fig-cite">Visit time: Ogaji &amp; Mezie-Okoye (2017), study of 422 adult outpatients.</p>
@@ -161,7 +170,7 @@
   <!-- ============ Departments ============ -->
   <section class="sec sec-white" id="departments" aria-labelledby="dept-h">
     <div class="wrap">
-      <div class="sec-head"><div><h2 id="dept-h">Departments</h2><p>Clinics you can book across registered hospitals.</p></div></div>
+      <div class="sec-head"><div><h2 id="dept-h">Departments</h2><p>Clinics you can book across registered hospitals in {{ loc.city() }}.</p></div></div>
       <ul class="depts">
         @for (d of departments(); track d.name) {
           <li>
@@ -225,11 +234,19 @@
   <div class="wrap foot-grid">
     <div class="foot-brand">
       <a routerLink="/" class="foot-logo" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
-      <p>Outpatient clinic bookings, live queue tracking, and bed-verified emergency referrals for Port Harcourt.</p>
+      <p>Outpatient clinic bookings, live queue tracking, and bed-verified emergency referrals for {{ loc.city() }}.</p>
       <p class="foot-service">
         <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-        <span>Port Harcourt · 24/7 emergency triage</span>
+        <span>{{ loc.city() }} · 24/7 emergency triage</span>
       </p>
+      <div class="foot-locs" role="group" aria-label="Switch city">
+        <span class="foot-locs-lbl">Location:</span>
+        @for (opt of loc.options; track opt.city) {
+          <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="loc.setCity(opt.city)">
+            {{ opt.city }}
+          </button>
+        }
+      </div>
     </div>
     <div>
       <h3>Services</h3>
@@ -279,7 +296,7 @@
         </li>
         <li class="foot-meta">
           <i class="bi bi-geo-alt" aria-hidden="true"></i>
-          <span>Port Harcourt, Rivers State</span>
+          <span>{{ loc.meta().addressLabel }}</span>
         </li>
         <li class="foot-meta">
           <i class="bi bi-clock" aria-hidden="true"></i>

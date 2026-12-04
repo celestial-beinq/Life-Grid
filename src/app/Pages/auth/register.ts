@@ -3,6 +3,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { LocationService } from '../../core/services/location.service';
 import { AuthBrandComponent } from './auth-brand';
 
 type Field = 'full_name' | 'phone_number' | 'email' | 'password' | 'confirm' | 'agree';
@@ -22,6 +23,7 @@ export class RegisterPage {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly prefill = inject(ActivatedRoute).snapshot.queryParamMap;
+  protected readonly loc = inject(LocationService);
 
   protected readonly step = signal<1 | 2>(1);
   protected readonly type = signal<'self' | 'caregiver'>('self');

@@ -1,7 +1,7 @@
 <div class="frame">
   <app-auth-brand
     heading="Join the hospital network."
-    sub="Connecting patients, doctors and hospitals across Port Harcourt."
+    [sub]="'Connecting patients, doctors and hospitals across ' + loc.city() + '.'"
     caption="Booking & Live Queues"
     captionSub="One account for every visit" />
 

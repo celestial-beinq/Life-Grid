@@ -48,7 +48,7 @@ export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: numbe
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-/** Rough urban drive time for Port Harcourt traffic (~22 km/h average). */
+/** Rough urban drive time for Nigerian city traffic (~22 km/h average). */
 export function driveMinutes(km: number): number {
   return Math.max(3, Math.round((km / 22) * 60));
 }

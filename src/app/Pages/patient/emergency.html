@@ -26,19 +26,31 @@
           </p>
         }
         @case ('approx') {
-          <p class="loc loc-warn">
+          <div class="loc loc-warn">
             <i class="bi bi-geo" aria-hidden="true"></i>
-            Using central Port Harcourt. Mention your exact address in the description below.
-            <button type="button" class="btn btn-sm btn-quiet ms-2" (click)="locate()">Try GPS again</button>
-          </p>
+            <span>Using {{ loc.meta().landmark }}. Mention your exact address in the description below.</span>
+            <span class="d-flex gap-2 mt-2 flex-wrap align-items-center">
+              @for (opt of loc.options; track opt.city) {
+                <button type="button" class="btn btn-sm"
+                        [class.btn-primary]="loc.city() === opt.city"
+                        [class.btn-quiet]="loc.city() !== opt.city"
+                        (click)="useApprox(opt.city)">
+                  {{ opt.city }}
+                </button>
+              }
+              <button type="button" class="btn btn-sm btn-quiet" (click)="locate()">Try GPS again</button>
+            </span>
+          </div>
         }
         @case ('failed') {
           <div class="loc loc-warn">
             <i class="bi bi-geo" aria-hidden="true"></i>
-            <span>We couldn’t get your location. Allow location access in your browser, or continue with an approximate one.</span>
+            <span>We couldn’t get your location. Allow location access in your browser, or pick a city to use an approximate location.</span>
             <span class="d-flex gap-2 mt-2 flex-wrap">
               <button type="button" class="btn btn-sm btn-quiet" (click)="locate()">Try again</button>
-              <button type="button" class="btn btn-sm btn-quiet" (click)="useApprox()">Use approximate location</button>
+              @for (opt of loc.options; track opt.city) {
+                <button type="button" class="btn btn-sm btn-quiet" (click)="useApprox(opt.city)">Use {{ opt.city }}</button>
+              }
             </span>
           </div>
         }
