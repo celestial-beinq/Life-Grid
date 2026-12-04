@@ -1,4 +1,4 @@
-:host { display: block; --chart-mark: #0b8a63; }
+:host { display: block; --chart-mark: #1d6fc4; }
 .chart-tools { display: flex; justify-content: flex-end; margin: -.5rem 0 1rem; }
 .tbl { max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 

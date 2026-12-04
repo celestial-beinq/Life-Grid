@@ -1,167 +1,105 @@
-<app-header />
+<app-header (search)="onSearch($event)" />
 
-<main class="lp" id="main">
+<main id="main">
   <!-- ============ Hero ============ -->
-  <section class="hero wrap">
-    <span class="hero-badge">
-      <i class="bi bi-shield-check" aria-hidden="true"></i>
-      Live queues <span class="sep" aria-hidden="true"></span> Emergency referrals <span class="sep" aria-hidden="true"></span> Port Harcourt
-    </span>
-    <h1>Hospital visits,<br />without the long wait.</h1>
-    <p class="hero-sub">
-      Book a clinic appointment, check in from your phone and watch your place in the queue. In an emergency,
-      find a hospital that has a free bed.
-    </p>
-    <div class="hero-actions">
-      <button type="button" class="pill pill-dark pill-lg" (click)="startBooking()">Book an appointment</button>
-      <a routerLink="/patient/emergency" class="pill pill-light pill-lg">
-        <i class="bi bi-heart-pulse emg-ico" aria-hidden="true"></i> Emergency help
-      </a>
-    </div>
-
-    <!-- Product previews (built in code, not photos) -->
-    <div class="showcase" aria-hidden="true">
-      <div class="show-card show-queue">
-        <div class="ticket-mock">
-          <div class="tm-top">
-            <span class="tm-label">Your token</span>
-            <span class="tm-live"><span class="dot"></span> Live</span>
-          </div>
-          <p class="tm-code">REG-014</p>
-          <div class="tm-stats">
-            <div><strong>3</strong><span>ahead of you</span></div>
-            <div><strong>~42 min</strong><span>estimated wait</span></div>
-          </div>
-          <div class="tm-line">
-            <span></span><span></span><span></span><span class="me"></span>
-          </div>
-        </div>
-        <div class="row-mock">
-          <span class="rm-ico rm-called"><i class="bi bi-megaphone"></i></span>
-          <span class="rm-text"><strong>REG-012 called</strong><span>Consulting room 3</span></span>
-          <span class="rm-time">10:42</span>
-        </div>
-        <div class="row-mock">
-          <span class="rm-ico"><i class="bi bi-person-check"></i></span>
-          <span class="rm-text"><strong>REG-013 checked in</strong><span>General Medicine</span></span>
-          <span class="rm-time">10:38</span>
-        </div>
-      </div>
-
-      <div class="show-card show-app">
-        <div class="float-card float-emg">
-          <p class="fe-title">Emergency request</p>
-          <p class="fe-row"><span class="fe-ok"><i class="bi bi-check-lg"></i></span> Accepted as <strong>EMG-003</strong></p>
-          <div class="fe-bar"><span></span></div>
-          <p class="fe-meta"><span>Rumuokoro General</span><span>9 min drive</span></p>
-        </div>
-
-        <div class="phone">
-          <div class="ph-head">
-            <span class="ph-avatar">AO</span>
-            <span class="ph-hi">Good morning, Ada</span>
-            <span class="ph-bell"><i class="bi bi-bell"></i></span>
-          </div>
-          <div class="ph-next">
-            <span class="ph-k">Next appointment</span>
-            <span class="ph-v">Today, 10:40 am</span>
-            <span class="ph-s">Dr. Bakare, General Medicine</span>
-            <span class="ph-btn">Check in now</span>
-          </div>
-          <div class="ph-actions">
-            <span><i class="bi bi-calendar-plus"></i>Book</span>
-            <span><i class="bi bi-ticket-perforated"></i>Queue</span>
-            <span class="emg"><i class="bi bi-heart-pulse"></i>Emergency</span>
-            <span><i class="bi bi-grid"></i>More</span>
-          </div>
-          <div class="ph-row">
-            <span class="ph-row-ico"><i class="bi bi-hospital"></i></span>
-            <span><strong>Rivers Crest Teaching Hospital</strong><span>6 beds free</span></span>
-            <i class="bi bi-chevron-right"></i>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ Finder ============ -->
-  <section class="finder wrap" id="hospitals" aria-labelledby="finder-h">
-    <h2 id="finder-h" class="visually-hidden">Find a hospital</h2>
-    <div class="finder-bar">
-      <i class="bi bi-search" aria-hidden="true"></i>
-      <label class="visually-hidden" for="find">Find a hospital or department</label>
-      <input id="find" type="search" placeholder="Find a hospital or department" autocomplete="off"
-             [ngModel]="query()" (ngModelChange)="query.set($event)" />
-      <span class="finder-where">in <strong>Port Harcourt</strong></span>
-      <button type="button" class="finder-go" aria-label="Start booking" (click)="startBooking()">
-        <i class="bi bi-arrow-right" aria-hidden="true"></i>
-      </button>
-    </div>
-
-    <div class="finder-grid">
-      <div class="h-list">
-        <p class="h-list-label">Registered hospitals</p>
-        <ul>
-          @for (row of hospitals(); track row.h.id) {
-            <li>
-              <button type="button" (click)="startBooking()">
-                <span class="h-name">{{ row.h.name }}</span>
-                <span class="h-meta">
-                  {{ row.depts.length }} {{ row.depts.length === 1 ? 'department' : 'departments' }}
-                  @if (!row.h.is_intake_active) { <span class="h-off">Emergency intake paused</span> }
-                </span>
-              </button>
-            </li>
-          } @empty {
-            <li class="h-empty">No hospital matches “{{ query() }}”. Try a department, like Paediatrics.</li>
-          }
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1>Book hospital appointments and skip the waiting room</h1>
+        <p>
+          Life-Grid connects patients with registered hospitals in Port Harcourt. Book a doctor online,
+          check in from your phone and see your place in the queue as it moves.
+        </p>
+        <ul class="hero-ticks">
+          <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Free for patients</li>
+          <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> 6 registered hospitals</li>
+          <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Emergency referrals 24/7</li>
         </ul>
       </div>
 
-      <div class="tiles">
-        @for (t of tiles; track t.title) {
-          <a class="tile" [class.tile-emg]="t.emg" [routerLink]="t.link">
-            <span class="tile-art"><i class="bi" [class]="'bi ' + t.icon" aria-hidden="true"></i></span>
-            <span class="tile-foot">
-              <span>
-                <span class="tile-tag">{{ t.tag }}</span>
-                <span class="tile-title">{{ t.title }}</span>
-              </span>
-              <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-            </span>
-          </a>
+      <form class="quick" (ngSubmit)="book()" aria-labelledby="quick-h">
+        <h2 id="quick-h">Book an appointment</h2>
+        <p class="quick-sub">Choose where you want to be seen. You’ll pick a doctor and time next.</p>
+        <label for="q-hosp">Hospital</label>
+        <select id="q-hosp" name="hospital" [ngModel]="pickHospital()" (ngModelChange)="pickHospital.set($event); pickDept.set('')">
+          <option value="">Select a hospital</option>
+          @for (h of allHospitals(); track h.id) { <option [value]="h.id">{{ h.name }}</option> }
+        </select>
+        <label for="q-dept">Department</label>
+        <select id="q-dept" name="dept" [ngModel]="pickDept()" (ngModelChange)="pickDept.set($event)" [disabled]="!pickHospital()">
+          <option value="">{{ pickHospital() ? 'Select a department' : 'Choose a hospital first' }}</option>
+          @for (d of pickDepts(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+        </select>
+        <button type="submit" class="btn btn-primary btn-lg w-100">Continue to booking</button>
+        <p class="quick-foot">Already booked? <a routerLink="/login">Check your queue</a></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ Primary actions ============ -->
+  <section class="wrap actions" aria-label="What would you like to do?">
+    <a class="action" routerLink="/register">
+      <span class="action-ico"><i class="bi bi-calendar2-plus" aria-hidden="true"></i></span>
+      <span class="action-text"><strong>Book an appointment</strong><span>See a doctor at a registered hospital</span></span>
+      <i class="bi bi-chevron-right action-go" aria-hidden="true"></i>
+    </a>
+    <a class="action" routerLink="/login">
+      <span class="action-ico"><i class="bi bi-people" aria-hidden="true"></i></span>
+      <span class="action-text"><strong>Check your queue</strong><span>Live token position and waiting time</span></span>
+      <i class="bi bi-chevron-right action-go" aria-hidden="true"></i>
+    </a>
+    <a class="action action-emg" routerLink="/patient/emergency">
+      <span class="action-ico"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
+      <span class="action-text"><strong>Get emergency help</strong><span>Alert the nearest hospital with a free bed</span></span>
+      <i class="bi bi-chevron-right action-go" aria-hidden="true"></i>
+    </a>
+  </section>
+
+  <!-- ============ Hospital directory ============ -->
+  <section class="sec" id="hospitals" aria-labelledby="hosp-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="hosp-h">Registered hospitals</h2>
+          <p>Live emergency capacity, updated by each hospital’s triage team.</p>
+        </div>
+        <div class="dir-search">
+          <label class="visually-hidden" for="dir-q">Filter hospitals</label>
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input id="dir-q" type="search" placeholder="Filter by name, area or department"
+                 [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </div>
+      </div>
+
+      <div class="dir">
+        @for (row of directory(); track row.h.id) {
+          @let st = bedStatus(row.h);
+          <article class="hcard">
+            <div class="hcard-top">
+              <h3>{{ row.h.name }}</h3>
+              <span class="bed" [class]="'bed bed-' + st.tone">{{ st.label }}</span>
+            </div>
+            <p class="hcard-addr"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ row.h.address }}, {{ row.h.city }}</p>
+            <p class="hcard-depts">{{ row.depts.map(d => d.name).join(', ') }}</p>
+            <div class="hcard-foot">
+              <a [href]="'tel:' + row.h.emergency_phone" class="hcard-phone"><i class="bi bi-telephone" aria-hidden="true"></i> {{ row.h.emergency_phone }}</a>
+              <button type="button" class="link-btn" (click)="book()">Book here <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+            </div>
+          </article>
+        } @empty {
+          <div class="dir-empty">
+            <p><strong>No hospitals match “{{ query() }}”.</strong> Try an area like “GRA” or a department like “Paediatrics”.</p>
+            <button type="button" class="btn btn-quiet" (click)="query.set('')">Show all hospitals</button>
+          </div>
         }
       </div>
     </div>
   </section>
 
-  <!-- ============ About ============ -->
-  <section class="sec" aria-labelledby="about-h">
-    <div class="wrap about">
-      <div>
-        <p class="kicker">Why we built it</p>
-        <h2 id="about-h">A single clinic visit can take most of a working day.</h2>
-        <p class="lede">
-          Outpatients at a Port Harcourt teaching hospital spent an average of 274 minutes on one visit, most of it waiting.
-          Life-Grid moves the wait out of the corridor and makes emergencies go to hospitals that are ready.
-        </p>
-      </div>
-      <dl class="figures">
-        <div><dt>Average outpatient visit</dt><dd>274 min</dd></div>
-        <div><dt>Registered hospitals</dt><dd>6</dd></div>
-        <div><dt>Emergency requests</dt><dd>24/7</dd></div>
-      </dl>
-    </div>
-    <div class="wrap"><p class="cite">Visit time from Ogaji &amp; Mezie-Okoye (2017), study of 422 adult outpatients.</p></div>
-  </section>
-
   <!-- ============ How it works ============ -->
-  <section class="sec sec-grey" id="how" aria-labelledby="how-h">
+  <section class="sec sec-white" id="how" aria-labelledby="how-h">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="kicker">How it works</p>
-        <h2 id="how-h">Four steps from booking to being seen</h2>
-      </div>
+      <div class="sec-head"><div><h2 id="how-h">How booking works</h2><p>Four steps from booking to being seen.</p></div></div>
       <ol class="steps">
         @for (s of steps; track s.title; let i = $index) {
           <li>
@@ -176,123 +114,107 @@
 
   <!-- ============ Emergency ============ -->
   <section class="sec" id="emergency" aria-labelledby="emg-h">
-    <div class="wrap">
-      <div class="emg-panel">
-        <div class="emg-copy">
-          <p class="kicker kicker-light">Emergency requests</p>
-          <h2 id="emg-h">Know a hospital can take you before you set off.</h2>
-          <ul>
-            <li><i class="bi bi-geo-alt" aria-hidden="true"></i> Your location and symptoms go straight to the nearest hospital’s triage desk.</li>
-            <li><i class="bi bi-check2-circle" aria-hidden="true"></i> If they accept, you get a priority token and directions.</li>
-            <li><i class="bi bi-signpost-split" aria-hidden="true"></i> If they can’t, you see the closest hospitals with free beds.</li>
-          </ul>
-          <div class="emg-actions">
-            <a routerLink="/patient/emergency" class="pill pill-white pill-lg">Send an emergency request</a>
-            <a href="tel:112" class="emg-call"><i class="bi bi-telephone" aria-hidden="true"></i> Life at risk? Call 112</a>
-          </div>
+    <div class="wrap emg-grid">
+      <div class="care care-urgent">
+        <div class="care-head">
+          <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
+          <h2 id="emg-h">Call 112 immediately if someone:</h2>
         </div>
+        <ul>
+          <li>is unconscious or not breathing</li>
+          <li>has chest pain that spreads to the arm or jaw</li>
+          <li>shows signs of a stroke: face drooping, arm weakness, slurred speech</li>
+          <li>is bleeding heavily or has a serious head injury</li>
+        </ul>
+        <a href="tel:112" class="btn btn-light btn-lg">Call 112</a>
+      </div>
 
-        <div class="status-mock" aria-hidden="true">
-          <div class="sm-head">
-            <span>Request ER-20431</span>
-            <span class="sm-sev"><span class="dot"></span> Critical</span>
-          </div>
-          <p class="sm-cat">Breathing difficulty</p>
-          <ol class="sm-steps">
-            <li class="done"><span class="sm-t">10:02</span><span><strong>Sent to Rivers Crest</strong>2.9 km away</span></li>
-            <li class="declined"><span class="sm-t">10:04</span><span><strong>Declined</strong>No ICU beds available</span></li>
-            <li class="done"><span class="sm-t">10:04</span><span><strong>Re-routed to Rumuokoro General</strong>2 ICU beds free</span></li>
-            <li class="ok"><span class="sm-t">10:05</span><span><strong>Accepted, token EMG-003</strong>Show this at the entrance</span></li>
-          </ol>
-          <span class="sm-btn"><i class="bi bi-sign-turn-right"></i> Get directions</span>
+      <div class="care">
+        <div class="care-head care-head-blue">
+          <i class="bi bi-hospital" aria-hidden="true"></i>
+          <h2>Use Life-Grid to find a hospital that can take you</h2>
         </div>
+        <ol class="care-steps">
+          <li>Choose what’s happening and how serious it is.</li>
+          <li>Your GPS location goes to the nearest hospital’s triage desk.</li>
+          <li>If they accept, you get a priority token and directions.</li>
+          <li>If they can’t, you see the closest hospitals with free beds.</li>
+        </ol>
+        <a routerLink="/patient/emergency" class="btn btn-emergency btn-lg"><i class="bi bi-heart-pulse" aria-hidden="true"></i> Send an emergency request</a>
       </div>
     </div>
   </section>
 
-  <!-- ============ For hospitals ============ -->
-  <section class="sec pt-0" id="staff" aria-labelledby="staff-h">
+  <!-- ============ Figures ============ -->
+  <section class="figures" aria-labelledby="fig-h">
     <div class="wrap">
-      <div class="sec-head sec-head-split">
-        <div>
-          <p class="kicker">For hospital teams</p>
-          <h2 id="staff-h">One live system for the whole hospital</h2>
-        </div>
-        <a routerLink="/login" class="pill pill-light">Staff sign in</a>
-      </div>
-      <div class="staff">
-        @for (s of staff; track s.title) {
-          <article>
-            <span class="staff-ico"><i class="bi" [class]="'bi ' + s.icon" aria-hidden="true"></i></span>
-            <h3>{{ s.title }}</h3>
-            <p>{{ s.body }}</p>
-          </article>
+      <h2 id="fig-h" class="visually-hidden">Why it matters</h2>
+      <dl>
+        <div><dt>Average time for one outpatient visit at a Port Harcourt teaching hospital</dt><dd>274 min</dd></div>
+        <div><dt>Hospitals registered for bookings and emergency referrals</dt><dd>6</dd></div>
+        <div><dt>Emergency requests and referrals</dt><dd>24/7</dd></div>
+      </dl>
+      <p class="fig-cite">Visit time: Ogaji &amp; Mezie-Okoye (2017), study of 422 adult outpatients.</p>
+    </div>
+  </section>
+
+  <!-- ============ Departments ============ -->
+  <section class="sec sec-white" id="departments" aria-labelledby="dept-h">
+    <div class="wrap">
+      <div class="sec-head"><div><h2 id="dept-h">Departments</h2><p>Clinics you can book across registered hospitals.</p></div></div>
+      <ul class="depts">
+        @for (d of departments(); track d.name) {
+          <li>
+            <button type="button" (click)="onSearch(d.name)">
+              <span class="dept-ico"><i class="bi" [class]="'bi ' + d.icon" aria-hidden="true"></i></span>
+              <span class="dept-text"><strong>{{ d.name }}</strong><span>At {{ d.count }} {{ d.count === 1 ? 'hospital' : 'hospitals' }}</span></span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          </li>
         }
-      </div>
+      </ul>
     </div>
   </section>
 
-  <!-- ============ Booking ============ -->
-  <section class="sec sec-grey" id="book" aria-labelledby="book-h">
-    <div class="wrap">
-      <div class="book">
-        <div class="book-side">
-          <app-logo [onDark]="true" />
-          <h2 id="book-h">Book your appointment in under a minute.</h2>
-          <p>Free for patients. Pick your doctor and time on the next screen.</p>
-        </div>
-        <form class="book-form" (ngSubmit)="startBooking()">
-          <div class="field">
-            <label for="b-name">Full name</label>
-            <div class="input-ico">
-              <i class="bi bi-person" aria-hidden="true"></i>
-              <input id="b-name" name="name" autocomplete="name" placeholder="e.g. Ada Okafor"
-                     [ngModel]="bookName()" (ngModelChange)="bookName.set($event)" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="b-phone">Phone number</label>
-            <div class="input-ico">
-              <i class="bi bi-phone" aria-hidden="true"></i>
-              <input id="b-phone" name="phone" type="tel" autocomplete="tel" placeholder="e.g. 0803 123 4567"
-                     [ngModel]="bookPhone()" (ngModelChange)="bookPhone.set($event)" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="b-dept">Department</label>
-            <div class="input-ico">
-              <i class="bi bi-hospital" aria-hidden="true"></i>
-              <select id="b-dept" name="dept" [ngModel]="bookDept()" (ngModelChange)="bookDept.set($event)">
-                @for (d of departments; track d) { <option [value]="d">{{ d }}</option> }
-              </select>
-            </div>
-          </div>
-          <button type="submit" class="book-btn">Continue</button>
-          <p class="book-foot">Already have an account? <a routerLink="/login">Sign in</a></p>
-        </form>
+  <!-- ============ Staff ============ -->
+  <section class="sec" id="staff" aria-labelledby="staff-h">
+    <div class="wrap staff">
+      <div>
+        <h2 id="staff-h">For hospital staff</h2>
+        <p class="lede">One system for the triage desk, consulting rooms and hospital management.</p>
+        <a routerLink="/login" class="btn btn-primary btn-lg">Staff sign in</a>
       </div>
+      <ul class="staff-list">
+        <li>
+          <i class="bi bi-broadcast" aria-hidden="true"></i>
+          <span><strong>Triage desk</strong>Incoming emergencies sound an alarm. Accept in one click or decline with a reason, and the patient is referred on.</span>
+        </li>
+        <li>
+          <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+          <span><strong>Consult desk</strong>Call the next patient, start and finish consultations and keep notes. Emergencies are seen first.</span>
+        </li>
+        <li>
+          <i class="bi bi-display" aria-hidden="true"></i>
+          <span><strong>Waiting room screen</strong>A display for the hall showing which token is being called and to which room.</span>
+        </li>
+        <li>
+          <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+          <span><strong>Reports</strong>Waiting times, busiest hours, department load and emergency acceptance.</span>
+        </li>
+      </ul>
     </div>
   </section>
 
   <!-- ============ FAQ ============ -->
-  <section class="sec" id="faq" aria-labelledby="faq-h">
+  <section class="sec sec-white" id="faq" aria-labelledby="faq-h">
     <div class="wrap faq">
-      <div>
-        <p class="kicker">FAQ</p>
-        <h2 id="faq-h">Questions people ask</h2>
-        <p class="lede">Can’t find your answer? <a href="mailto:hello@lifegrid.ng">Email us</a>.</p>
-      </div>
+      <h2 id="faq-h">Common questions</h2>
       <div class="faq-list">
-        @for (f of faqs; track f.q; let i = $index) {
-          <div class="faq-item">
-            <h3>
-              <button type="button" [attr.aria-expanded]="openFaq() === i" [attr.aria-controls]="'faq-' + i" (click)="toggleFaq(i)">
-                <span>{{ f.q }}</span>
-                <i class="bi" [class.bi-plus-lg]="openFaq() !== i" [class.bi-dash-lg]="openFaq() === i" aria-hidden="true"></i>
-              </button>
-            </h3>
-            @if (openFaq() === i) { <p class="faq-a" [id]="'faq-' + i">{{ f.a }}</p> }
-          </div>
+        @for (f of faqs; track f.q) {
+          <details>
+            <summary>{{ f.q }}</summary>
+            <p>{{ f.a }}</p>
+          </details>
         }
       </div>
     </div>
@@ -303,20 +225,20 @@
   <div class="wrap foot-grid">
     <div class="foot-brand">
       <a routerLink="/" class="foot-logo" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
-      <p>Outpatient clinic bookings, live queue tracking, and bed-verified emergency referrals across Port Harcourt.</p>
-      <p class="foot-status">
-        <span class="dot" aria-hidden="true"></span>
-        Port Harcourt · 24/7 emergency triage
+      <p>Outpatient clinic bookings, live queue tracking, and bed-verified emergency referrals for Port Harcourt.</p>
+      <p class="foot-service">
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        <span>Port Harcourt · 24/7 emergency triage</span>
       </p>
     </div>
     <div>
-      <h3>Platform</h3>
+      <h3>Services</h3>
       <ul>
         <li><a routerLink="/" fragment="hospitals">Registered hospitals</a></li>
-        <li><a routerLink="/" fragment="how">How it works</a></li>
+        <li><a routerLink="/" fragment="departments">Departments A–Z</a></li>
+        <li><a routerLink="/" fragment="how">How booking works</a></li>
         <li><a routerLink="/" fragment="emergency">Emergency referrals</a></li>
-        <li><a routerLink="/" fragment="book">Book a visit</a></li>
-        <li><a routerLink="/" fragment="faq">FAQ</a></li>
+        <li><a routerLink="/" fragment="faq">Common questions</a></li>
       </ul>
     </div>
     <div>
@@ -324,34 +246,34 @@
       <ul>
         @if (auth.user(); as u) {
           <li><a [routerLink]="auth.homeFor(u)">My dashboard</a></li>
+          <li><a routerLink="/patient/book">Book an appointment</a></li>
         } @else {
-          <li><a routerLink="/register">Create an account</a></li>
-          <li><a routerLink="/login">Sign in</a></li>
+          <li><a routerLink="/register">Book an appointment</a></li>
+          <li><a routerLink="/login">Check your queue</a></li>
         }
-        <li><a routerLink="/patient/book">Book an appointment</a></li>
         <li><a routerLink="/patient/emergency">Emergency help</a></li>
       </ul>
     </div>
     <div>
       <h3>Hospitals</h3>
       <ul>
-        <li><a routerLink="/" fragment="staff">For hospital teams</a></li>
+        <li><a routerLink="/" fragment="staff">For hospital staff</a></li>
         <li><a routerLink="/login">Staff sign in</a></li>
-        <li><a routerLink="/" fragment="hospitals">Partner hospitals</a></li>
+        <li><a routerLink="/" fragment="hospitals">Hospital directory</a></li>
       </ul>
     </div>
     <div>
       <h3>Contact</h3>
       <ul>
         <li>
-          <a href="mailto:hello@lifegrid.ng" class="foot-ico-link">
+          <a href="mailto:hello@lifegrid.ng" class="foot-ico">
             <i class="bi bi-envelope" aria-hidden="true"></i>
             <span>hello&#64;lifegrid.ng</span>
           </a>
         </li>
         <li>
-          <a href="tel:112" class="foot-ico-link foot-emg">
-            <i class="bi bi-telephone" aria-hidden="true"></i>
+          <a href="tel:112" class="foot-ico foot-emg">
+            <i class="bi bi-telephone-fill" aria-hidden="true"></i>
             <span>Emergency: 112</span>
           </a>
         </li>

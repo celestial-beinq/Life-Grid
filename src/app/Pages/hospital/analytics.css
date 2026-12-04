@@ -7,12 +7,12 @@
 
 .split-bar { display: flex; gap: 2px; height: 20px; }
 .split-bar span { min-width: 4px; }
-.split-bar .acc { background: #0b8a63; border-radius: 4px 0 0 4px; }
+.split-bar .acc { background: #1d6fc4; border-radius: 4px 0 0 4px; }
 .split-bar .dec { background: #c2362f; border-radius: 0 4px 4px 0; }
 .split-legend { list-style: none; padding: 0; margin: .75rem 0 0; display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: var(--text-secondary); }
 .split-legend li { display: flex; align-items: center; gap: .5rem; }
 .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-.sw.acc { background: #0b8a63; }
+.sw.acc { background: #1d6fc4; }
 .sw.dec { background: #c2362f; }
 
 @media (max-width: 991.98px) { .charts { grid-template-columns: 1fr; } }

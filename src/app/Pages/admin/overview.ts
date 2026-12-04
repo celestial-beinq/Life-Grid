@@ -75,7 +75,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
     .cap-name { font-weight: 500; min-width: 0; }
     .off { color: var(--emergency) !important; }
     .cap-track { height: 10px; border-left: 1px solid var(--border-strong); }
-    .cap-bar { display: block; height: 100%; background: #0b8a63; border-radius: 0 4px 4px 0; min-width: 2px; }
+    .cap-bar { display: block; height: 100%; background: #1d6fc4; border-radius: 0 4px 4px 0; min-width: 2px; }
     .cap-pct { text-align: right; color: var(--ink-2); }
   `,
 })

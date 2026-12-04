@@ -23,7 +23,7 @@ import { ToastService } from '../core/services/toast.service';
       background: var(--surface-ink); color: var(--ink-on-dark); padding: 0.625rem 0.5rem 0.625rem 1rem; border-radius: var(--radius);
       font-size: var(--text-secondary); box-shadow: 0 8px 28px rgba(13,30,26,.2); animation: rise-in var(--dur) var(--ease); }
     .toast-item .btn-ghost { --bs-btn-color: var(--ink-on-dark-2); --bs-btn-hover-color: #fff; --bs-btn-hover-bg: rgba(255,255,255,.08); }
-    .toast-success i:first-child { color: #7fd6b5; }
+    .toast-success i:first-child { color: #9cc6f2; }
     .toast-danger i:first-child { color: #f4a19c; }
   `,
 })
