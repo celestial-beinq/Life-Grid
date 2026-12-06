@@ -6,11 +6,21 @@ import { Header } from '../../Component/header/header';
 import { FooterComponent } from '../../Component/footer/footer';
 import { HospitalMapComponent } from '../../shared/hospital-map';
 import { AuthService } from '../../core/services/auth.service';
-import { HospitalService } from '../../core/services/hospital.service';
+import { DbService } from '../../core/services/db.service';
+import { HospitalService, fullName } from '../../core/services/hospital.service';
 import { LocationService } from '../../core/services/location.service';
-import { CarelyDoctor, CarelyHubService } from '../../core/services/carely-hub.service';
-import { Hospital } from '../../core/models';
+import { Hospital, Profile } from '../../core/models';
 
+const PORTRAITS = [
+  '/images/doc-1.jpg',
+  '/images/doc-2.jpg',
+  '/images/doc-3.jpg',
+  '/images/doc-4.jpg',
+  '/images/doc-5.jpg',
+  '/images/doc-6.jpg',
+];
+
+/** Marketing home — Carely editorial aesthetic adapted to Life-Grid hospital bookings, live queues & emergency referrals. */
 @Component({
   selector: 'app-home',
   imports: [RouterLink, FormsModule, Header, FooterComponent, HospitalMapComponent],
@@ -21,9 +31,10 @@ export class Home {
   private readonly router = inject(Router);
   private readonly scroller = inject(ViewportScroller);
   protected readonly auth = inject(AuthService);
+  private readonly db = inject(DbService);
   private readonly hs = inject(HospitalService);
   protected readonly loc = inject(LocationService);
-  protected readonly hub = inject(CarelyHubService);
+  protected readonly fullName = fullName;
 
   /* ---------- Quick booking ---------- */
   protected readonly allHospitals = computed(() => this.hs.inCity(this.loc.city()));
@@ -51,121 +62,139 @@ export class Home {
       });
   });
 
-  /* ---------- Carely feature trio ---------- */
+  /* ---------- Core Life-Grid Feature Trio ---------- */
   protected readonly activeTrio = signal(0);
   protected readonly trioCards = [
     {
-      title: 'Vaccination Tracker',
-      desc: 'Track childhood & adult immunization milestones with verified dates and reminders.',
-      img: '/images/feat-vaccine.svg',
+      title: 'Book an appointment',
+      desc: 'Choose a registered hospital, clinic department, doctor, and a 20-minute slot.',
+      img: '/images/how-doctor.jpg',
       tone: 'pink',
-      link: '/vaccinations',
+      link: '/patient/book',
     },
     {
-      title: 'Medication Tracker',
-      desc: 'Never miss a daily antibiotic or prescription dose with scheduled alerts.',
-      img: '/images/feat-meds.jpg',
+      title: 'Check your queue live',
+      desc: 'Check in on arrival to receive your token (e.g. REG-014) and track every move.',
+      img: '/images/family-sofa.jpg',
       tone: 'dark',
-      link: '/medications',
+      link: '/login',
     },
     {
-      title: 'Medical Records',
-      desc: 'Access lab summaries, prescriptions, and clinical notes in one secure vault.',
-      img: '/images/feat-records.svg',
+      title: 'Get emergency help',
+      desc: 'Send your symptoms and GPS location directly to the nearest hospital with free beds.',
+      img: '/images/hospital-exterior.jpg',
       tone: 'lavender',
-      link: '/records',
+      link: '/patient/emergency',
     },
   ] as const;
 
-  /* ---------- Doctors showcase ---------- */
-  protected readonly docSpecialties = ['View All', 'Cardiologist', 'Gynecologist', 'Pediatricians', 'Orthopedic'];
-  protected readonly docSpecialty = signal('View All');
-  protected readonly selectedDoc = signal<CarelyDoctor | null>(null);
-  protected readonly filteredDoctors = computed(() => {
-    const s = this.docSpecialty();
-    return s === 'View All' ? this.hub.doctors : this.hub.doctors.filter((d) => d.specialty === s);
+  /* ---------- Real City Doctors Showcase ---------- */
+  protected readonly docFilter = signal('View All');
+  protected readonly activeDoc = signal<{
+    doc: Profile;
+    deptName: string;
+    hospitalName: string;
+    photo: string;
+    daysCount: number;
+  } | null>(null);
+
+  private readonly cityDoctors = computed(() => {
+    const ids = new Set(this.allHospitals().map((h) => h.id));
+    return this.db
+      .profiles()
+      .filter((p) => p.role === 'doctor' && p.hospital_id && ids.has(p.hospital_id))
+      .slice(0, 6)
+      .map((doc, idx) => ({
+        doc,
+        deptName: this.hs.department(doc.department_id)?.name ?? 'General Medicine',
+        hospitalName: this.hs.hospital(doc.hospital_id)?.name ?? '',
+        photo: PORTRAITS[idx % PORTRAITS.length],
+        daysCount: this.hs.workingDays(doc.id).length,
+      }));
   });
 
-  /* ---------- How it works interactive steps ---------- */
+  protected readonly docFilters = computed(() => {
+    const names = Array.from(new Set(this.cityDoctors().map((r) => r.deptName))).sort();
+    return ['View All', ...names];
+  });
+
+  protected readonly filteredDoctors = computed(() => {
+    const f = this.docFilter();
+    return f === 'View All' ? this.cityDoctors() : this.cityDoctors().filter((r) => r.deptName === f);
+  });
+
+  /* ---------- How booking works (4 steps) ---------- */
   protected readonly activeStep = signal(0);
-  protected readonly howSteps = [
+  protected readonly steps = [
     {
       num: '01',
-      icon: 'bi-person',
-      title: 'Create Your Health Profile',
-      cardTitle: 'Create your Health Profile',
-      body: 'Set up your personal or family health profile in minutes and keep your records ready.',
-      cardBody: 'Set up your personal or family health profile in minutes and start booking or chatting with doctors...',
+      icon: 'bi-calendar2-plus',
+      title: 'Book online',
+      body: 'Choose a hospital, department, doctor and a free time slot.',
     },
     {
       num: '02',
-      icon: 'bi-chat-dots',
-      title: 'Describe Your Symptoms',
-      cardTitle: 'Describe your Symptoms',
-      body: 'Tell us how you are feeling or select a clinic department across partner hospitals.',
-      cardBody: 'Share symptoms safely so triage teams or specialists prepare before your visit...',
+      icon: 'bi-chat-square-text',
+      title: 'Receive your code',
+      body: 'Your booking code is sent by SMS and email straight away.',
     },
     {
       num: '03',
-      icon: 'bi-heart-pulse',
-      title: 'Connect With a Doctor',
-      cardTitle: 'Connect with a Doctor',
-      body: 'Get matched with a qualified healthcare professional via video or live outpatient queue.',
-      cardBody: 'See your live queue token REG-014 move in real time or join a secure HD video consult...',
+      icon: 'bi-geo-alt',
+      title: 'Check in on arrival',
+      body: 'Tap “Check in” at the hospital to get a queue token such as REG-014.',
     },
     {
       num: '04',
-      icon: 'bi-asterisk',
-      title: 'Receive Care & Follow Up',
-      cardTitle: 'Receive Care & Follow Up',
-      body: 'Get medical advice, prescriptions, vaccination updates, and follow-up reminders.',
-      cardBody: 'Review consultation summaries, Amoxicillin reminders, and next check-up dates anytime...',
+      icon: 'bi-bell',
+      title: 'Get called',
+      body: 'Wait where you like. Your phone alerts you when the doctor is ready.',
     },
   ];
 
-  /* ---------- Pricing plans ---------- */
-  protected readonly plans = [
+  /* ---------- Departments A–Z ---------- */
+  protected readonly departments = computed(() => {
+    const map = new Map<string, number>();
+    for (const h of this.allHospitals()) {
+      for (const d of this.hs.departmentsOf(h.id)) map.set(d.name, (map.get(d.name) ?? 0) + 1);
+    }
+    const icons: Record<string, string> = {
+      'General Medicine': 'bi-clipboard2-pulse',
+      Paediatrics: 'bi-balloon-heart',
+      Cardiology: 'bi-heart-pulse',
+      'Obstetrics & Gynaecology': 'bi-gender-female',
+      Radiology: 'bi-radioactive',
+      'Laboratory Services': 'bi-eyedropper',
+    };
+    return [...map.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([name, count]) => ({ name, count, icon: icons[name] ?? 'bi-hospital' }));
+  });
+
+  protected readonly faqs = [
     {
-      name: 'Starter Plan',
-      price: 'Free',
-      period: '',
-      sub: 'For quick health questions, hospital bookings, and basic support',
-      dark: false,
-      features: [
-        'Limited chat consultations',
-        'General health guidance',
-        'Hospital queue & symptom check',
-        'Access to health resources',
-        'Basic chat & visit history',
-      ],
+      q: 'Is Life-Grid free for patients?',
+      a: 'Yes. Booking, tracking your queue and sending emergency requests are free. Normal hospital charges still apply for your care.',
     },
     {
-      name: 'Standard Plan',
-      price: '₦4,500',
-      period: '/ month',
-      sub: 'For individuals and families who need regular access to healthcare advice',
-      dark: true,
-      features: [
-        'Unlimited DocChat conversations',
-        'Faster response times',
-        'Medication and treatment guidance',
-        'Health record & vaccine access',
-        'All Basic Features Included',
-      ],
+      q: 'Do I still need to go to the hospital?',
+      a: 'Yes. Life-Grid handles your booking and your place in the queue. You check in when you arrive and see the doctor in person.',
     },
     {
-      name: 'Premium Care Plan',
-      price: '₦9,500',
-      period: '/ month',
-      sub: 'For comprehensive care, priority clinical triage, and continuous support',
-      dark: false,
-      features: [
-        'Everything in Standard',
-        'Instant priority responses',
-        'Family profile support',
-        'Early access to new features',
-        'Prescription review assistance',
-      ],
+      q: 'What happens if I miss my call?',
+      a: 'The doctor can call you twice. After that you move to the back of the line, and a second miss is recorded as a no-show.',
+    },
+    {
+      q: 'What if a hospital can’t take my emergency?',
+      a: 'They must give a reason, and you will see the nearest registered hospitals with free beds, how far they are and a button to send your request there.',
+    },
+    {
+      q: 'Does this replace calling 112?',
+      a: 'No. If someone is unconscious, not breathing or bleeding heavily, call 112 first. Life-Grid helps you find a hospital that is ready for you.',
+    },
+    {
+      q: 'Who can see my information?',
+      a: 'Only you and the hospital team treating you. Access is controlled by role and enforced by the database itself.',
     },
   ];
 
@@ -179,11 +208,12 @@ export class Home {
       if (this.selectedHospitalId() && !ids.has(this.selectedHospitalId()!)) {
         this.selectedHospitalId.set(null);
       }
+      this.docFilter.set('View All');
     });
   }
 
   bedStatus(h: Hospital): { label: string; tone: 'ok' | 'low' | 'none' } {
-    if (!h.is_intake_active) return { label: 'Intake paused', tone: 'none' };
+    if (!h.is_intake_active) return { label: 'Not taking emergencies', tone: 'none' };
     if (h.beds_available === 0) return { label: 'No beds free', tone: 'none' };
     if (h.beds_available <= 4) return { label: `${h.beds_available} beds free`, tone: 'low' };
     return { label: `${h.beds_available} beds free`, tone: 'ok' };
@@ -204,8 +234,8 @@ export class Home {
     });
   }
 
-  protected bookDoctor(doc: CarelyDoctor): void {
-    this.selectedDoc.set(null);
-    this.book(doc.hospitalId);
+  protected bookDoctor(doc: Profile): void {
+    this.activeDoc.set(null);
+    this.book(doc.hospital_id ?? '', doc.department_id ?? '');
   }
 }

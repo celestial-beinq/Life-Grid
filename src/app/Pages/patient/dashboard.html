@@ -1,32 +1,32 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <span class="carely-pill mb-2">Patient Care Hub</span>
+      <span class="carely-pill mb-2">Patient Overview</span>
       <h1>{{ greeting() }}, {{ user()?.first_name }}</h1>
       <p>{{ now() | date: 'EEEE d MMMM' }}</p>
     </div>
     <div class="page-actions">
-      <a routerLink="/consult" class="btn btn-quiet"><i class="bi bi-camera-video" aria-hidden="true"></i> Video Consult</a>
+      <a routerLink="/patient/emergency" class="btn btn-outline-emergency"><i class="bi bi-heart-pulse" aria-hidden="true"></i> Emergency help</a>
       <a routerLink="/patient/book" class="btn btn-primary"><i class="bi bi-calendar-plus" aria-hidden="true"></i> Book appointment</a>
     </div>
   </div>
 
-  <!-- Carely Health Hub Bento Summary -->
-  <section class="hub-row mb-4" aria-label="Personal health summary">
-    <a routerLink="/records" class="hub-card hub-lavender">
-      <div class="hc-top"><span>Health Summary</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
-      <strong class="hc-big">789</strong>
-      <span class="hc-sub">{{ hub.records().length }} verified medical records</span>
+  <!-- Life-Grid Patient Bento Row -->
+  <section class="hub-row mb-4" aria-label="Visit summary">
+    <a routerLink="/patient/appointments" class="hub-card hub-lavender">
+      <div class="hc-top"><span>Today’s visits</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
+      <strong class="hc-big">{{ today().length }}</strong>
+      <span class="hc-sub">{{ today().length === 1 ? 'Appointment scheduled today' : 'Appointments scheduled today' }}</span>
     </a>
-    <a routerLink="/vaccinations" class="hub-card hub-pink">
-      <div class="hc-top"><span>Immunization</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
-      <strong class="hc-big">{{ hub.vaccineStats().done }} / {{ hub.vaccineStats().total }}</strong>
-      <span class="hc-sub">{{ hub.vaccineStats().pct }}% milestones up to date</span>
+    <a routerLink="/patient/appointments" class="hub-card hub-pink">
+      <div class="hc-top"><span>Upcoming bookings</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
+      <strong class="hc-big">{{ upcoming().length }}</strong>
+      <span class="hc-sub">View full visit history</span>
     </a>
-    <a routerLink="/medications" class="hub-card hub-dark">
-      <div class="hc-top"><span>Medications Today</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
-      <strong class="hc-big">{{ hub.medStats().taken }} / {{ hub.medStats().total }}</strong>
-      <span class="hc-sub">{{ hub.medStats().refillSoon }} refill alert active</span>
+    <a routerLink="/patient/emergency" class="hub-card hub-dark">
+      <div class="hc-top"><span>Hospitals open in {{ loc.city() }}</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
+      <strong class="hc-big">{{ activeEmergencyHospitals() }}</strong>
+      <span class="hc-sub">With verified free emergency beds</span>
     </a>
   </section>
 
