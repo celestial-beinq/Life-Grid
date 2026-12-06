@@ -3,14 +3,9 @@ import { authGuard, guestGuard, roleGuard } from './core/guards';
 import { Home } from './Pages/home/home';
 
 export const routes: Routes = [
-  { path: '', component: Home, title: 'Life-Grid — Modern Healthcare, Records, Appointments & Live Queues' },
-  { path: 'hospitals', loadComponent: () => import('./Pages/carely/hospitals').then((m) => m.CarelyHospitalsPage), title: 'Find a Hospital | Life-Grid' },
-  { path: 'doctors', loadComponent: () => import('./Pages/carely/doctors').then((m) => m.CarelyDoctorsPage), title: 'Our Doctors | Life-Grid' },
-  { path: 'records', loadComponent: () => import('./Pages/carely/records').then((m) => m.CarelyRecordsPage), title: 'Medical Records | Life-Grid' },
-  { path: 'vaccinations', loadComponent: () => import('./Pages/carely/vaccinations').then((m) => m.CarelyVaccinationsPage), title: 'Vaccination Tracker | Life-Grid' },
-  { path: 'medications', loadComponent: () => import('./Pages/carely/medications').then((m) => m.CarelyMedicationsPage), title: 'Medication Tracker | Life-Grid' },
-  { path: 'blog', loadComponent: () => import('./Pages/carely/blog').then((m) => m.CarelyBlogPage), title: 'Health Blog | Life-Grid' },
-  { path: 'consult', loadComponent: () => import('./Pages/carely/consult').then((m) => m.CarelyConsultPage), title: 'Video Consultation | Life-Grid' },
+  { path: '', component: Home, title: 'Life-Grid: hospital appointments, live queues and emergency referrals' },
+  { path: 'hospitals', loadComponent: () => import('./Pages/public/hospitals').then((m) => m.PublicHospitalsPage), title: 'Registered hospitals | Life-Grid' },
+  { path: 'doctors', loadComponent: () => import('./Pages/public/doctors').then((m) => m.PublicDoctorsPage), title: 'Doctors | Life-Grid' },
 
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./Pages/auth/login').then((m) => m.LoginPage), title: 'Sign in | Life-Grid' },
   { path: 'register', canActivate: [guestGuard], loadComponent: () => import('./Pages/auth/register').then((m) => m.RegisterPage), title: 'Create account | Life-Grid' },

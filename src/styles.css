@@ -103,6 +103,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -112,6 +113,7 @@ body {
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -438,7 +440,11 @@ a { text-underline-offset: 3px; }
 /* ---------- Definition list ---------- */
 .facts { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 0.65rem 1.25rem; margin: 0; font-size: var(--text-secondary); }
 .facts dt { color: var(--ink-3); font-weight: 400; }
-.facts dd { margin: 0; color: var(--ink); }
+.facts dd { margin: 0; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .facts { grid-template-columns: 1fr; gap: 0.2rem; }
+  .facts dd { margin-bottom: 0.55rem; }
+}
 
 /* ---------- Modal ---------- */
 .lg-scrim { position: fixed; inset: 0; background: rgba(20, 20, 22, 0.5); z-index: 1050; display: grid; place-items: center; padding: 1rem; animation: fade-in var(--dur) var(--ease); }
@@ -512,7 +518,7 @@ a { text-underline-offset: 3px; }
 .price-list li { display: flex; align-items: center; gap: .6rem; }
 .price-card.dark .price-list i { color: var(--pink); }
 
-.trio-band { background: var(--lavender); padding: 4.5rem 0 3.75rem; border-radius: 36px; margin: 0 1rem; }
+.trio-band { background: var(--lavender); padding: 4.5rem 0 3.75rem; border-radius: 36px; margin: 0 1rem; overflow: hidden; }
 .trio-inner { text-align: center; }
 .trio-inner h2 { font-size: clamp(1.9rem, 3.6vw, 2.7rem); margin: 0 0 .7rem; }
 .trio-sub { color: var(--ink-2); max-width: 42rem; margin: 0 auto 2.25rem; }

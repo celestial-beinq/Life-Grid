@@ -1,52 +1,37 @@
-import { Component, inject, input, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LocationService } from '../../core/services/location.service';
-import { CarelyHubService } from '../../core/services/carely-hub.service';
-import { ToastService } from '../../core/services/toast.service';
 import { LogoComponent } from '../../shared/logo';
 
-/** Shared Carely curved pink newsletter + dark 4-column Life-Grid footer. */
+/** Shared Carely-styled curved pink CTA band + 4-column Life-Grid footer. */
 @Component({
   selector: 'app-footer',
-  imports: [RouterLink, FormsModule, LogoComponent],
+  imports: [RouterLink, LogoComponent],
   template: `
-    @if (showNewsletter()) {
-      <section class="nl-wrap" aria-labelledby="nl-heading">
-        <div class="nl-arch">
-          <div class="wrap nl-inner">
-            <span class="carely-pill">Stay Informed</span>
-            <h2 id="nl-heading">Subscribe to our Newsletter</h2>
-            <p class="nl-sub">
-              Get the latest health tips, vaccination reminders, and Life-Grid updates delivered straight to your inbox.
+    @if (showBanner()) {
+      <section class="cta-wrap" aria-labelledby="cta-heading">
+        <div class="cta-arch">
+          <div class="wrap cta-inner">
+            <span class="carely-pill">24/7 Care Network</span>
+            <h2 id="cta-heading">Skip the waiting room in {{ loc.city() }}</h2>
+            <p class="cta-sub">
+              Book an outpatient clinic slot, track your live queue token from your phone, or alert the nearest hospital with a free emergency bed.
             </p>
 
-            <form class="nl-form" (ngSubmit)="subscribe()" novalidate>
-              <i class="bi bi-envelope" aria-hidden="true"></i>
-              <label class="visually-hidden" for="nl-email">Email address</label>
-              <input
-                id="nl-email"
-                name="email"
-                type="email"
-                placeholder="Enter your email address"
-                [ngModel]="email()"
-                (ngModelChange)="email.set($event)"
-              />
-              <button type="submit" class="pill pill-dark">Subscribe</button>
-            </form>
+            <div class="cta-actions">
+              <a [routerLink]="auth.user() ? '/patient/book' : '/register'" class="pill pill-dark pill-lg">
+                <i class="bi bi-calendar-plus" aria-hidden="true"></i> Book an appointment
+              </a>
+              <a routerLink="/patient/emergency" class="pill pill-white pill-lg">
+                <i class="bi bi-heart-pulse" aria-hidden="true"></i> Emergency help (112)
+              </a>
+            </div>
 
-            @if (hub.newsletterEmail(); as saved) {
-              <p class="nl-confirm" role="status">
-                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                Subscribed with <strong>{{ saved }}</strong>
-              </p>
-            } @else {
-              <p class="nl-privacy">
-                <i class="bi bi-lock-fill" aria-hidden="true"></i>
-                We respect your privacy, <strong>unsubscribe anytime</strong>
-              </p>
-            }
+            <p class="cta-note">
+              <i class="bi bi-shield-check" aria-hidden="true"></i>
+              Free for patients · Real-time capacity across Lagos, Abuja &amp; Port Harcourt
+            </p>
           </div>
         </div>
       </section>
@@ -59,7 +44,7 @@ import { LogoComponent } from '../../shared/logo';
             <app-logo [onDark]="true" />
           </a>
           <p>
-            Medical records, immunization tracking, outpatient clinic bookings, live queues, and 24/7 emergency bed referrals for {{ loc.city() }}.
+            Outpatient clinic bookings, live queue tracking, and bed-verified emergency referrals for {{ loc.city() }}.
           </p>
           <p class="foot-service">
             <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
@@ -79,10 +64,10 @@ import { LogoComponent } from '../../shared/logo';
           <h3>Services</h3>
           <ul>
             <li><a routerLink="/hospitals">Registered hospitals</a></li>
-            <li><a routerLink="/doctors">Our doctors</a></li>
-            <li><a routerLink="/records">Medical records</a></li>
-            <li><a routerLink="/vaccinations">Vaccination tracker</a></li>
-            <li><a routerLink="/medications">Medication tracker</a></li>
+            <li><a routerLink="/doctors">Clinic doctors</a></li>
+            <li><a routerLink="/" fragment="departments">Departments A–Z</a></li>
+            <li><a routerLink="/" fragment="how">How booking works</a></li>
+            <li><a routerLink="/" fragment="faq">Common questions</a></li>
           </ul>
         </div>
 
@@ -96,7 +81,6 @@ import { LogoComponent } from '../../shared/logo';
               <li><a routerLink="/register">Book an appointment</a></li>
               <li><a routerLink="/login">Check your queue</a></li>
             }
-            <li><a routerLink="/consult">Video consultation</a></li>
             <li><a routerLink="/patient/emergency">Emergency help</a></li>
           </ul>
         </div>
@@ -104,10 +88,10 @@ import { LogoComponent } from '../../shared/logo';
         <div>
           <h3>Hospitals</h3>
           <ul>
-            <li><a routerLink="/" fragment="how">How it works</a></li>
-            <li><a routerLink="/" fragment="pricing">Care plans</a></li>
-            <li><a routerLink="/blog">Health blog</a></li>
+            <li><a routerLink="/" fragment="staff">For hospital staff</a></li>
             <li><a routerLink="/login">Staff sign in</a></li>
+            <li><a routerLink="/hospitals">Hospital directory</a></li>
+            <li><a routerLink="/display/h-rivers-crest">Waiting room screen</a></li>
           </ul>
         </div>
 
@@ -150,89 +134,50 @@ import { LogoComponent } from '../../shared/logo';
   styles: `
     .wrap { max-width: 1240px; margin: 0 auto; padding: 0 1.5rem; }
 
-    /* Curved Orchid-Pink Newsletter */
-    .nl-wrap {
-      background: transparent;
-      padding-top: 3.5rem;
-      overflow: hidden;
-    }
-    .nl-arch {
+    .cta-wrap { background: transparent; padding-top: 3rem; overflow: hidden; }
+    .cta-arch {
       background: linear-gradient(180deg, #fa9cff 0%, #f486fb 100%);
-      border-top-left-radius: 50% 68px;
-      border-top-right-radius: 50% 68px;
-      padding: 4.75rem 0 4.5rem;
+      border-top-left-radius: 50% 60px;
+      border-top-right-radius: 50% 60px;
+      padding: 4.5rem 0 4rem;
       text-align: center;
       color: var(--ink);
     }
-    .nl-inner {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .nl-inner h2 {
-      font-size: clamp(2rem, 4vw, 3rem);
+    .cta-inner { display: flex; flex-direction: column; align-items: center; }
+    .cta-inner h2 {
+      font-size: clamp(1.85rem, 4vw, 2.95rem);
       font-weight: 600;
-      margin: 1.25rem 0 0.75rem;
+      margin: 1.15rem 0 0.7rem;
       color: var(--ink);
       letter-spacing: -0.03em;
     }
-    .nl-sub {
-      color: rgba(20, 20, 22, 0.78);
-      font-size: 1.05rem;
-      max-width: 34rem;
+    .cta-sub {
+      color: rgba(20, 20, 22, 0.8);
+      font-size: 1.04rem;
+      max-width: 38rem;
       margin: 0 0 2rem;
     }
-    .nl-form {
-      width: 100%;
-      max-width: 640px;
-      background: #ffffff;
-      border-radius: 999px;
-      padding: 6px 6px 6px 22px;
+    .cta-actions {
       display: flex;
-      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
       gap: 0.75rem;
-      box-shadow: 0 12px 32px rgba(20, 20, 22, 0.1);
     }
-    .nl-form i {
-      color: var(--ink-3);
-      font-size: 1.1rem;
-      flex: none;
-    }
-    .nl-form input {
-      flex: 1;
-      min-width: 0;
-      border: 0;
-      background: transparent;
-      font: inherit;
-      color: var(--ink);
-      outline: none;
-      height: 44px;
-    }
-    .nl-form input::placeholder { color: var(--ink-3); }
-    .nl-form .pill {
-      height: 46px;
-      padding: 0 1.85rem;
-      flex: none;
-    }
-    .nl-privacy, .nl-confirm {
-      margin: 1.25rem 0 0;
+    .cta-note {
+      margin: 1.35rem 0 0;
       font-size: 0.875rem;
       color: rgba(20, 20, 22, 0.82);
       display: inline-flex;
       align-items: center;
       gap: 0.45rem;
+      flex-wrap: wrap;
+      justify-content: center;
     }
-    .nl-confirm { color: #064e3b; font-weight: 500; }
 
-    /* Dark Obsidian Footer */
-    .foot {
-      background: var(--surface-ink);
-      color: var(--ink-on-dark);
-      padding: 4.5rem 0 2.25rem;
-    }
+    .foot { background: var(--surface-ink); color: var(--ink-on-dark); padding: 4.25rem 0 2.25rem; }
     .foot-grid {
       display: grid;
-      grid-template-columns: 1.65fr repeat(3, minmax(0, 0.9fr)) minmax(0, 1.15fr);
+      grid-template-columns: 1.6fr repeat(3, minmax(0, 0.9fr)) minmax(0, 1.15fr);
       gap: 2.25rem;
     }
     .foot-logo { display: inline-flex; text-decoration: none; }
@@ -256,14 +201,13 @@ import { LogoComponent } from '../../shared/logo';
     .foot-locs button {
       border: 1px solid rgba(255, 255, 255, 0.18); background: transparent; color: var(--ink-on-dark-2);
       font-size: 0.8125rem; font-weight: 500; padding: 0.3rem 0.75rem; border-radius: 999px; cursor: pointer;
-      transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
     }
     .foot-locs button:hover:not([aria-pressed='true']) { color: #fff; border-color: rgba(255, 255, 255, 0.45); }
     .foot-locs button[aria-pressed='true'] { background: var(--pink); border-color: var(--pink); color: var(--ink); font-weight: 600; }
 
-    .foot h3 { color: #fff; font-size: 0.9375rem; font-weight: 600; margin: 0.25rem 0 1rem; letter-spacing: -0.01em; }
+    .foot h3 { color: #fff; font-size: 0.9375rem; font-weight: 600; margin: 0.25rem 0 1rem; }
     .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.65rem; }
-    .foot ul a { color: var(--ink-on-dark-2); text-decoration: none; font-size: 0.92rem; transition: color var(--dur-fast) var(--ease); }
+    .foot ul a { color: var(--ink-on-dark-2); text-decoration: none; font-size: 0.92rem; }
     .foot ul a:hover { color: var(--pink); }
     .foot-ico, .foot-meta { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; }
     .foot-meta { color: var(--ink-on-dark-2); }
@@ -272,7 +216,7 @@ import { LogoComponent } from '../../shared/logo';
     .foot-emg i { color: #fda4af; }
     .foot-bottom {
       display: flex; justify-content: space-between; align-items: center; gap: 1rem 2rem; flex-wrap: wrap;
-      margin-top: 3.25rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.12);
+      margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.12);
       font-size: 0.875rem; color: var(--ink-on-dark-2);
     }
     .foot-note { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
@@ -286,34 +230,17 @@ import { LogoComponent } from '../../shared/logo';
     }
     @media (max-width: 575.98px) {
       .wrap { padding: 0 1rem; }
-      .nl-arch { border-top-left-radius: 50% 34px; border-top-right-radius: 50% 34px; padding: 3.5rem 0 3rem; }
-      .nl-form { flex-direction: column; border-radius: 22px; padding: 0.875rem; align-items: stretch; }
-      .nl-form i { display: none; }
-      .nl-form input { text-align: center; }
-      .nl-form .pill { width: 100%; }
+      .cta-arch { border-top-left-radius: 50% 30px; border-top-right-radius: 50% 30px; padding: 3.25rem 0 2.75rem; }
+      .cta-actions { width: 100%; flex-direction: column; }
+      .cta-actions .pill { width: 100%; }
       .foot { padding: 3rem 0 1.75rem; }
       .foot-grid { grid-template-columns: 1fr; gap: 1.75rem; }
     }
   `,
 })
 export class FooterComponent {
-  readonly showNewsletter = input(true);
+  readonly showBanner = input(true);
   protected readonly auth = inject(AuthService);
   protected readonly loc = inject(LocationService);
-  protected readonly hub = inject(CarelyHubService);
-  private readonly toast = inject(ToastService);
-
   protected readonly year = new Date().getFullYear();
-  protected readonly email = signal('');
-
-  protected subscribe(): void {
-    const val = this.email().trim();
-    if (!val || !val.includes('@')) {
-      this.toast.show('Enter a valid email address to subscribe.', 'danger');
-      return;
-    }
-    this.hub.subscribeNewsletter(val);
-    this.email.set('');
-    this.toast.show('Subscribed to Life-Grid health updates.', 'success');
-  }
 }
