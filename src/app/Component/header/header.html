@@ -2,7 +2,7 @@
   <div class="wrap strip-row">
     <span class="strip-msg">
       <span class="strip-dot" aria-hidden="true"></span>
-      Life-threatening emergency? Call <a href="tel:112"><strong>112</strong></a> immediately.
+      If someone’s life is at risk, call <a href="tel:112"><strong>112</strong></a> now.
     </span>
     <div class="strip-right">
       <div class="loc-pill">
@@ -15,7 +15,7 @@
         </select>
       </div>
       <a routerLink="/patient/emergency" class="strip-emg-link">
-        Find an emergency bed <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+        Find a hospital with a free bed <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
       </a>
     </div>
   </div>
@@ -29,25 +29,21 @@
 
     <nav class="main-nav" aria-label="Primary">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-      <a routerLink="/hospitals" routerLinkActive="active">Find a Hospital</a>
-      <a routerLink="/doctors" routerLinkActive="active">Our Doctors</a>
-      <a routerLink="/records" routerLinkActive="active">Medical Records</a>
-      <a routerLink="/vaccinations" routerLinkActive="active">Vaccination Tracker</a>
-      <a routerLink="/medications" routerLinkActive="active">Medications</a>
-      <a routerLink="/blog" routerLinkActive="active">Blog</a>
+      <a routerLink="/hospitals" routerLinkActive="active">Hospitals</a>
+      <a routerLink="/doctors" routerLinkActive="active">Doctors</a>
+      <a routerLink="/" fragment="how">How booking works</a>
+      <a routerLink="/patient/emergency" class="nav-emg">Emergency help</a>
+      <a routerLink="/" fragment="staff">For hospital staff</a>
     </nav>
 
     <div class="head-actions">
       @if (auth.user(); as u) {
-        <a routerLink="/patient/emergency" class="nav-emg-pill">
-          <i class="bi bi-heart-pulse" aria-hidden="true"></i> Emergency
-        </a>
         <a [routerLink]="auth.homeFor(u)" class="pill pill-dark">
-          My Dashboard
+          <i class="bi bi-person-circle" aria-hidden="true"></i> My dashboard
         </a>
       } @else {
-        <a routerLink="/login" class="sign-link">Sign In</a>
-        <a routerLink="/register" class="pill pill-dark">Get Started</a>
+        <a routerLink="/login" class="sign-link">Sign in</a>
+        <a routerLink="/register" class="pill pill-dark">Get started</a>
       }
     </div>
 
@@ -67,21 +63,18 @@
     <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation">
       <div class="wrap drawer-links">
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="open.set(false)">Home</a>
-        <a routerLink="/hospitals" routerLinkActive="active" (click)="open.set(false)">Find a Hospital</a>
-        <a routerLink="/doctors" routerLinkActive="active" (click)="open.set(false)">Our Doctors</a>
-        <a routerLink="/records" routerLinkActive="active" (click)="open.set(false)">Medical Records</a>
-        <a routerLink="/vaccinations" routerLinkActive="active" (click)="open.set(false)">Vaccination Tracker</a>
-        <a routerLink="/medications" routerLinkActive="active" (click)="open.set(false)">Medications</a>
-        <a routerLink="/blog" routerLinkActive="active" (click)="open.set(false)">Blog</a>
-        <a routerLink="/consult" routerLinkActive="active" (click)="open.set(false)">Video Consultation</a>
-        <a routerLink="/patient/emergency" class="drawer-emg" (click)="open.set(false)">Emergency Help (112)</a>
+        <a routerLink="/hospitals" routerLinkActive="active" (click)="open.set(false)">Hospitals in {{ loc.city() }}</a>
+        <a routerLink="/doctors" routerLinkActive="active" (click)="open.set(false)">Doctors</a>
+        <a routerLink="/" fragment="how" (click)="open.set(false)">How booking works</a>
+        <a routerLink="/" fragment="staff" (click)="open.set(false)">For hospital staff</a>
+        <a routerLink="/patient/emergency" class="drawer-emg" (click)="open.set(false)">Emergency help (112)</a>
 
         <div class="drawer-cta">
           @if (auth.user(); as u) {
-            <a [routerLink]="auth.homeFor(u)" class="pill pill-dark w-100" (click)="open.set(false)">My Dashboard</a>
+            <a [routerLink]="auth.homeFor(u)" class="pill pill-dark w-100" (click)="open.set(false)">My dashboard</a>
           } @else {
-            <a routerLink="/login" class="pill pill-light w-100" (click)="open.set(false)">Sign In</a>
-            <a routerLink="/register" class="pill pill-dark w-100" (click)="open.set(false)">Get Started</a>
+            <a routerLink="/login" class="pill pill-light w-100" (click)="open.set(false)">Sign in</a>
+            <a routerLink="/register" class="pill pill-dark w-100" (click)="open.set(false)">Get started</a>
           }
         </div>
       </div>
