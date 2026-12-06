@@ -134,13 +134,13 @@ import { Hospital } from '../../core/models';
     }
     .filter-chip.active, .filter-chip:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
 
-    .split-section { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 1.5rem; align-items: start; padding-bottom: 3rem; }
-    .list-col { display: flex; flex-direction: column; gap: 0.85rem; }
-    .list-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; color: var(--ink-2); padding: 0 0.25rem; }
+    .split-section { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 2rem; align-items: start; padding-bottom: 4rem; }
+    .list-col { display: flex; flex-direction: column; gap: 1.15rem; }
+    .list-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.92rem; color: var(--ink-2); padding: 0 0.25rem; }
     .clear-btn { background: none; border: 0; color: var(--teal); font-weight: 600; cursor: pointer; }
     .h-item {
-      background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 1rem;
-      display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 1rem; align-items: center; cursor: pointer;
+      background: #fff; border: 1px solid var(--border); border-radius: 22px; padding: 1.25rem 1.35rem;
+      display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 1.15rem; align-items: center; cursor: pointer;
     }
     .h-item:hover, .h-item.selected { border-color: var(--ink); box-shadow: 0 8px 24px rgba(20, 20, 22, 0.06); }
     .h-thumb { width: 92px; height: 82px; object-fit: cover; border-radius: 14px; }
