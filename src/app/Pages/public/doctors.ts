@@ -104,7 +104,7 @@ const PORTRAITS = [
     .head-sec { text-align: center; padding: 3.25rem 1.5rem 2.25rem; display: flex; flex-direction: column; align-items: center; }
     .head-sec h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 1rem 0 0.6rem; }
     .sub { color: var(--ink-2); max-width: 40rem; margin: 0 0 1.75rem; font-size: 1.04rem; }
-    .filter-bar { max-width: 100%; overflow-x: auto; }
+    .filter-bar { max-width: 100%; }
     .grid-sec { padding-bottom: 4rem; }
     .doc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.35rem; }
     .doc-img-wrap { position: relative; height: 290px; }
