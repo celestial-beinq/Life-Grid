@@ -2,7 +2,7 @@
   <div class="wrap strip-row">
     <span class="strip-msg">
       <span class="strip-dot" aria-hidden="true"></span>
-      If someone’s life is at risk, call <a href="tel:112"><strong>112</strong></a> now.
+      Life-threatening emergency? Call <a href="tel:112"><strong>112</strong></a>
     </span>
     <div class="strip-right">
       <div class="loc-pill">
@@ -14,9 +14,6 @@
           }
         </select>
       </div>
-      <a routerLink="/patient/emergency" class="strip-emg-link">
-        Find a hospital with a free bed <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-      </a>
     </div>
   </div>
 </div>
@@ -31,15 +28,13 @@
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
       <a routerLink="/hospitals" routerLinkActive="active">Hospitals</a>
       <a routerLink="/doctors" routerLinkActive="active">Doctors</a>
-      <a routerLink="/" fragment="how">How booking works</a>
-      <a routerLink="/patient/emergency" class="nav-emg">Emergency help</a>
-      <a routerLink="/" fragment="staff">For hospital staff</a>
+      <a routerLink="/patient/emergency" class="nav-emg">Emergency</a>
     </nav>
 
     <div class="head-actions">
       @if (auth.user(); as u) {
         <a [routerLink]="auth.homeFor(u)" class="pill pill-dark">
-          <i class="bi bi-person-circle" aria-hidden="true"></i> My dashboard
+          My dashboard
         </a>
       } @else {
         <a routerLink="/login" class="sign-link">Sign in</a>
@@ -65,8 +60,6 @@
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="open.set(false)">Home</a>
         <a routerLink="/hospitals" routerLinkActive="active" (click)="open.set(false)">Hospitals in {{ loc.city() }}</a>
         <a routerLink="/doctors" routerLinkActive="active" (click)="open.set(false)">Doctors</a>
-        <a routerLink="/" fragment="how" (click)="open.set(false)">How booking works</a>
-        <a routerLink="/" fragment="staff" (click)="open.set(false)">For hospital staff</a>
         <a routerLink="/patient/emergency" class="drawer-emg" (click)="open.set(false)">Emergency help (112)</a>
 
         <div class="drawer-cta">
