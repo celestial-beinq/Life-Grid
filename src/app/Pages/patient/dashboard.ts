@@ -5,13 +5,13 @@ import { AuthService } from '../../core/services/auth.service';
 import { AppointmentService } from '../../core/services/appointment.service';
 import { EmergencyService } from '../../core/services/emergency.service';
 import { HospitalService, fullName } from '../../core/services/hospital.service';
-import { CarelyHubService } from '../../core/services/carely-hub.service';
+import { LocationService } from '../../core/services/location.service';
 import { DbService } from '../../core/services/db.service';
 import { LiveTokenComponent } from '../../shared/live-token';
 import { prettyTime, relativeTime, todayISO } from '../../core/utils';
 import { categoryLabel } from '../../shared/labels';
 
-/** Patient Dashboard — Carely health hub metrics + live hospital queue & emergencies. */
+/** Patient Dashboard — live queue status, upcoming appointments, and emergency network. */
 @Component({
   selector: 'app-patient-dashboard',
   imports: [RouterLink, DatePipe, LiveTokenComponent],
@@ -23,7 +23,7 @@ export class PatientDashboard {
   private readonly appts = inject(AppointmentService);
   private readonly emergencies = inject(EmergencyService);
   protected readonly hospitals = inject(HospitalService);
-  protected readonly hub = inject(CarelyHubService);
+  protected readonly loc = inject(LocationService);
   private readonly db = inject(DbService);
 
   protected readonly user = this.auth.user;
@@ -51,6 +51,10 @@ export class PatientDashboard {
     this.mine()
       .filter((a) => a.appointment_date > todayISO() && ['scheduled', 'confirmed'].includes(a.status))
       .slice(0, 3),
+  );
+
+  protected readonly activeEmergencyHospitals = computed(() =>
+    this.hospitals.inCity(this.loc.city()).filter((h) => h.is_intake_active && h.beds_available > 0).length,
   );
 
   protected readonly openEmergency = computed(() => {
