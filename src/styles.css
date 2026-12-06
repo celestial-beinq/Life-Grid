@@ -396,7 +396,7 @@ a { text-underline-offset: 3px; }
 @media (max-width: 575.98px) { .search { max-width: none; } }
 
 /* ---------- Segmented control (Carely pill bar) ---------- */
-.seg { display: inline-flex; padding: 4px; background: var(--surface-sunk); border-radius: 999px; gap: 4px; flex-wrap: wrap; }
+.seg { display: inline-flex; padding: 4px; background: var(--surface-sunk); border-radius: 22px; gap: 4px; flex-wrap: wrap; max-width: 100%; justify-content: center; }
 .seg button {
   border: 0; background: transparent; color: var(--ink-2); font-weight: 500; font-size: var(--text-secondary);
   padding: 0.4rem 1rem; border-radius: 999px; min-height: 36px; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
@@ -463,11 +463,11 @@ a { text-underline-offset: 3px; }
 
 /* ---------- Pill buttons ---------- */
 .pill {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 44px; padding: 0 1.35rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .55rem 1.35rem;
   border-radius: 999px; border: 1px solid transparent; font-family: var(--font-ui); font-weight: 500; font-size: .9375rem;
-  text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  text-decoration: none; white-space: nowrap; max-width: 100%; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
-.pill-lg { height: 52px; padding: 0 1.75rem; font-size: 1rem; }
+.pill-lg { min-height: 50px; padding: .65rem 1.6rem; font-size: .98rem; }
 .pill-dark { background: var(--ink); color: #fff; }
 .pill-dark:hover { background: var(--pine-hover); color: #fff; }
 .pill-pink { background: var(--pink); color: var(--ink); border-color: var(--ink); }
