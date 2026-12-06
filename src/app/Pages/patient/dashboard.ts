@@ -5,12 +5,13 @@ import { AuthService } from '../../core/services/auth.service';
 import { AppointmentService } from '../../core/services/appointment.service';
 import { EmergencyService } from '../../core/services/emergency.service';
 import { HospitalService, fullName } from '../../core/services/hospital.service';
+import { CarelyHubService } from '../../core/services/carely-hub.service';
 import { DbService } from '../../core/services/db.service';
 import { LiveTokenComponent } from '../../shared/live-token';
 import { prettyTime, relativeTime, todayISO } from '../../core/utils';
 import { categoryLabel } from '../../shared/labels';
 
-/** Pattern 4 — Dashboard: today at a glance. */
+/** Patient Dashboard — Carely health hub metrics + live hospital queue & emergencies. */
 @Component({
   selector: 'app-patient-dashboard',
   imports: [RouterLink, DatePipe, LiveTokenComponent],
@@ -22,6 +23,7 @@ export class PatientDashboard {
   private readonly appts = inject(AppointmentService);
   private readonly emergencies = inject(EmergencyService);
   protected readonly hospitals = inject(HospitalService);
+  protected readonly hub = inject(CarelyHubService);
   private readonly db = inject(DbService);
 
   protected readonly user = this.auth.user;
