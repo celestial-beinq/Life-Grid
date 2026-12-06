@@ -121,14 +121,15 @@ import { Hospital } from '../core/models';
     }
     .map-top {
       position: absolute;
-      top: 14px;
-      left: 14px;
-      right: 14px;
+      top: 12px;
+      left: 12px;
+      right: 12px;
       z-index: 2;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 0.5rem;
+      flex-wrap: wrap;
+      gap: 0.45rem;
       pointer-events: none;
     }
     .map-city, .map-legend {
@@ -157,9 +158,9 @@ import { Hospital } from '../core/models';
     .pin-group:hover { filter: drop-shadow(0 4px 8px rgba(20, 20, 22, 0.25)); }
     .map-popup {
       position: absolute;
-      bottom: 14px;
-      left: 14px;
-      right: 14px;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
       background: rgba(255, 255, 255, 0.96);
       border: 1px solid var(--border-strong);
       border-radius: 16px;
@@ -167,7 +168,8 @@ import { Hospital } from '../core/models';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      flex-wrap: wrap;
+      gap: 0.75rem 1rem;
       box-shadow: 0 12px 28px rgba(20, 20, 22, 0.12);
     }
     .map-popup strong { display: block; font-size: 0.92rem; color: var(--ink); }
