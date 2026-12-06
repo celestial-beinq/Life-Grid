@@ -45,5 +45,11 @@
 .help p { font-size: var(--text-secondary); color: var(--ink-2); }
 
 @media (max-width: 991.98px) {
-  .hub-row, .grid { grid-template-columns: 1fr; }
+  .hub-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hub-row > :last-child { grid-column: 1 / -1; }
+  .grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 639.98px) {
+  .hub-row { grid-template-columns: 1fr; }
+  .hub-row > :last-child { grid-column: auto; }
 }
