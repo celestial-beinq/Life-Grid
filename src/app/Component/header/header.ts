@@ -1,14 +1,14 @@
 import { Component, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LocationService } from '../../core/services/location.service';
 import { LogoComponent } from '../../shared/logo';
 
-/** Public site header: emergency banner, blue service bar with location & search, section links. */
+/** Carely-styled public navigation header with Life-Grid city switcher and role actions. */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, FormsModule, LogoComponent],
+  imports: [RouterLink, RouterLinkActive, FormsModule, LogoComponent],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
@@ -17,7 +17,6 @@ export class Header {
   protected readonly loc = inject(LocationService);
   protected readonly open = signal(false);
   protected readonly term = signal('');
-  /** Emits the search term; the page filters its hospital directory with it. */
   readonly search = output<string>();
 
   protected submit(): void {
