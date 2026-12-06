@@ -1,9 +1,9 @@
 <a class="visually-hidden-focusable" href="#main">Skip to content</a>
 
-<!-- Blue service header -->
+<!-- Carely white-and-obsidian app header -->
 <header class="hdr">
   <div class="hdr-inner">
-    <a routerLink="/" class="hdr-brand" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
+    <a routerLink="/" class="hdr-brand" aria-label="Life-Grid home"><app-logo /></a>
 
     @if (facility(); as f) {
       <span class="hdr-facility">
@@ -65,7 +65,7 @@
   </div>
 </header>
 
-<!-- Section tabs -->
+<!-- Carely Pill Section Tabs -->
 <nav class="tabs" id="app-nav" [class.open]="navOpen()" aria-label="Main">
   <div class="tabs-inner">
     @for (item of nav(); track item.label) {
@@ -108,7 +108,11 @@
 
 <footer class="app-foot">
   <div class="app-foot-inner">
-    <span>Life-Grid. In a life-threatening emergency, call <a href="tel:112">112</a>.</span>
-    <a routerLink="/">Public site</a>
+    <span>Life-Grid · Carely Health Hub. In a life-threatening emergency, call <a href="tel:112">112</a>.</span>
+    <div class="d-flex gap-3">
+      <a routerLink="/records">Medical Records</a>
+      <a routerLink="/vaccinations">Vaccinations</a>
+      <a routerLink="/">Public site</a>
+    </div>
   </div>
 </footer>
