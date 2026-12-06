@@ -1,315 +1,610 @@
 <app-header (search)="onSearch($event)" />
 
 <main id="main">
-  <!-- ============ Hero ============ -->
+  <!-- ============ 1. Hero — Carely Medical Records & Live Care Hub ============ -->
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <h1>Book hospital appointments and skip the waiting room</h1>
-        <p>
-          Life-Grid connects patients with registered hospitals in {{ loc.city() }}. Book a doctor online,
-          check in from your phone and see your place in the queue as it moves.
+        <div class="tp-row">
+          <span class="tp-box"><i class="bi bi-star-fill" aria-hidden="true"></i></span>
+          <span><strong>4.9</strong> on TrustPilot</span>
+          <span class="tp-city">· {{ allHospitals().length }} Hospitals in {{ loc.city() }}</span>
+        </div>
+
+        <h1>Access your medical records, anywhere, anytime.</h1>
+        <p class="hero-sub">
+          Securely view vaccination history, medication records, hospital bookings, and live outpatient queues in {{ loc.city() }}—all in one centralized platform.
         </p>
-        <ul class="hero-ticks">
-          <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Free for patients</li>
-          <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ allHospitals().length }} registered {{ allHospitals().length === 1 ? 'hospital' : 'hospitals' }} in {{ loc.city() }}</li>
-          <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Emergency referrals 24/7</li>
-        </ul>
+
+        <div class="hero-actions">
+          <a routerLink="/records" class="pill pill-dark pill-lg">View Records</a>
+          <a routerLink="/patient/emergency" class="pill pill-pink pill-lg">
+            <i class="bi bi-heart-pulse" aria-hidden="true"></i> Emergency Bed Finder
+          </a>
+        </div>
+
+        <form class="quick-bar" (ngSubmit)="book()" aria-label="Quick appointment booking">
+          <div class="qb-field">
+            <label for="q-hosp">Hospital in {{ loc.city() }}</label>
+            <select id="q-hosp" name="hospital" [ngModel]="pickHospital()" (ngModelChange)="pickHospital.set($event); pickDept.set('')">
+              <option value="">Select hospital</option>
+              @for (h of allHospitals(); track h.id) { <option [value]="h.id">{{ h.name }}</option> }
+            </select>
+          </div>
+          <div class="qb-field">
+            <label for="q-dept">Department</label>
+            <select id="q-dept" name="dept" [ngModel]="pickDept()" (ngModelChange)="pickDept.set($event)" [disabled]="!pickHospital()">
+              <option value="">{{ pickHospital() ? 'Select department' : 'Pick hospital first' }}</option>
+              @for (d of pickDepts(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+            </select>
+          </div>
+          <button type="submit" class="pill pill-dark qb-btn">Book Slot</button>
+        </form>
       </div>
 
-      <form class="quick" (ngSubmit)="book()" aria-labelledby="quick-h">
-        <h2 id="quick-h">Book an appointment</h2>
-        <p class="quick-sub">Showing hospitals in {{ loc.city() }}. You’ll pick a doctor and time next.</p>
-        <label for="q-hosp">Hospital</label>
-        <select id="q-hosp" name="hospital" [ngModel]="pickHospital()" (ngModelChange)="pickHospital.set($event); pickDept.set('')">
-          <option value="">Select a hospital in {{ loc.city() }}</option>
-          @for (h of allHospitals(); track h.id) { <option [value]="h.id">{{ h.name }}</option> }
-        </select>
-        <label for="q-dept">Department</label>
-        <select id="q-dept" name="dept" [ngModel]="pickDept()" (ngModelChange)="pickDept.set($event)" [disabled]="!pickHospital()">
-          <option value="">{{ pickHospital() ? 'Select a department' : 'Choose a hospital first' }}</option>
-          @for (d of pickDepts(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
-        </select>
-        <button type="submit" class="btn btn-primary btn-lg w-100">Continue to booking</button>
-        <p class="quick-foot">Already booked? <a routerLink="/login">Check your queue</a></p>
-      </form>
+      <!-- Sky-blue framed portrait + floating Carely cards -->
+      <div class="hero-visual">
+        <div class="hero-card-blue">
+          <img src="/images/hero-woman.jpg" alt="Smiling patient managing her health records on Life-Grid" />
+        </div>
+
+        <div class="fl-stars" aria-hidden="true">
+          <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+        </div>
+
+        <div class="fl-vax-badge">
+          <span class="vax-ico"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+          <span>Vaccination <strong>Up to date</strong></span>
+          <i class="bi bi-check-circle-fill ok-check" aria-hidden="true"></i>
+        </div>
+
+        <div class="fl-summary">
+          <div class="fs-top"><span>Health Summary</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
+          <strong class="fs-num">789</strong>
+          <div class="fs-bars" aria-hidden="true">
+            <span style="height: 45%"></span>
+            <span style="height: 68%"></span>
+            <span style="height: 92%" class="on"></span>
+            <span style="height: 56%"></span>
+            <span style="height: 75%" class="pk"></span>
+            <span style="height: 62%"></span>
+          </div>
+        </div>
+
+        <div class="fl-imm">
+          <span class="fl-imm-title">Immunization Progress</span>
+          <div class="imm-row">
+            <span class="imm-dot on"><i class="bi bi-check" aria-hidden="true"></i></span>
+            <span class="imm-dot on"><i class="bi bi-check" aria-hidden="true"></i></span>
+            <span class="imm-dot on"><i class="bi bi-check" aria-hidden="true"></i></span>
+            <span class="imm-dot on"><i class="bi bi-check" aria-hidden="true"></i></span>
+            <span class="imm-dot"></span>
+          </div>
+          <div class="imm-labels"><span>BCG</span><span>OPV 1</span><span>PENTA</span><span>PCV 1</span><span>MMR</span></div>
+        </div>
+
+        <div class="fl-recent">
+          <small>Recent Record</small>
+          <strong>Paracetamol</strong>
+          <a routerLink="/records" class="pill pill-dark btn-xs">View Record</a>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- ============ Primary actions ============ -->
-  <section class="wrap actions" aria-label="What would you like to do?">
-    <a class="action" routerLink="/register">
-      <span class="action-ico"><i class="bi bi-calendar2-plus" aria-hidden="true"></i></span>
-      <span class="action-text"><strong>Book an appointment</strong><span>See a doctor at a registered hospital</span></span>
-      <i class="bi bi-chevron-right action-go" aria-hidden="true"></i>
-    </a>
-    <a class="action" routerLink="/login">
-      <span class="action-ico"><i class="bi bi-people" aria-hidden="true"></i></span>
-      <span class="action-text"><strong>Check your queue</strong><span>Live token position and waiting time</span></span>
-      <i class="bi bi-chevron-right action-go" aria-hidden="true"></i>
-    </a>
-    <a class="action action-emg" routerLink="/patient/emergency">
-      <span class="action-ico"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
-      <span class="action-text"><strong>Get emergency help</strong><span>Alert the nearest hospital with a free bed</span></span>
-      <i class="bi bi-chevron-right action-go" aria-hidden="true"></i>
-    </a>
+  <!-- ============ 2. Lavender Band — Everything You Need Trio ============ -->
+  <section class="trio-band" aria-labelledby="trio-h">
+    <div class="wrap trio-inner">
+      <h2 id="trio-h">Everything you need to stay on top of your health</h2>
+      <p class="trio-sub">
+        Track vaccinations and medications, access your medical records, chat with licensed doctors, and stay connected to live hospital queues—all in one place.
+      </p>
+
+      <div class="trio-grid">
+        @for (card of trioCards; track card.title; let i = $index) {
+          <a [routerLink]="card.link" class="trio-card" [class]="'trio-card trio-' + card.tone" [class.active]="activeTrio() === i">
+            <div class="tc-top">
+              <div>
+                <h3>{{ card.title }}</h3>
+                <p>{{ card.desc }}</p>
+              </div>
+              <span class="tc-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+            </div>
+            <div class="tc-media">
+              <img [src]="card.img" [alt]="card.title" />
+            </div>
+          </a>
+        }
+      </div>
+
+      <div class="trio-dots" role="tablist" aria-label="Feature highlights">
+        @for (card of trioCards; track card.title; let i = $index) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="activeTrio() === i"
+            [class.on]="activeTrio() === i"
+            [attr.aria-label]="'Highlight ' + card.title"
+            (click)="activeTrio.set(i)"
+          ></button>
+        }
+      </div>
+    </div>
   </section>
 
-  <!-- ============ Hospital directory ============ -->
+  <!-- ============ 3. Alternating Feature Deep-Dives ============ -->
+  <section class="sec sec-white">
+    <div class="wrap feat-rows">
+      <div class="feat-row">
+        <div class="feat-mockup">
+          <div class="mini-phone">
+            <div class="mp-head">
+              <strong>Vaccination Progress</strong>
+              <span>12 of 15</span>
+            </div>
+            <div class="mp-bar"><span style="width: 80%"></span></div>
+            <ul class="mp-list">
+              <li><i class="bi bi-check-circle-fill"></i><span>BCG Tuberculosis</span><small>Done</small></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>OPV 1 &amp; PENTA 1</span><small>Done</small></li>
+              <li><i class="bi bi-check-circle-fill"></i><span>Yellow Fever</span><small>Done</small></li>
+              <li class="next"><i class="bi bi-circle"></i><span>MMR Booster</span><small>Due</small></li>
+            </ul>
+          </div>
+          <div class="mp-float">
+            <span class="mp-f-ico"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+            <div><strong>Vaccination Progress</strong><span>12 of 15 milestones</span></div>
+          </div>
+        </div>
+
+        <div class="feat-copy">
+          <span class="carely-pill">Immune Protection</span>
+          <h2>Keep Every Vaccination on Track, From Birth Through Every Important Milestone</h2>
+          <p>
+            Automatically organize childhood and adult immunizations, view upcoming booster windows, and reserve outpatient slots in seconds.
+          </p>
+          <a routerLink="/vaccinations" class="pill pill-dark pill-lg">Track Now</a>
+        </div>
+      </div>
+
+      <div class="feat-row feat-row-rev">
+        <div class="feat-copy">
+          <span class="carely-pill">Medication Reminders</span>
+          <h2>Never miss a dose with timely reminders, dosage tracking, and refill alerts.</h2>
+          <p>
+            Keep antibiotics, inhalers, and daily wellness prescriptions right at hand with clear schedules and one-tap dose confirmation.
+          </p>
+          <a routerLink="/medications" class="pill pill-dark pill-lg">Track Now</a>
+        </div>
+
+        <div class="feat-mockup">
+          <div class="mini-phone mini-dark">
+            <div class="mp-head">
+              <strong>Medication Schedule</strong>
+              <span>Today</span>
+            </div>
+            <ul class="mp-list">
+              <li><i class="bi bi-check-circle-fill"></i><span>Amoxicillin 500mg</span><small>8:00 AM</small></li>
+              <li class="next"><i class="bi bi-bell-fill"></i><span>Arventin 200mg</span><small>12:00 PM</small></li>
+              <li class="next"><i class="bi bi-capsule"></i><span>Paracetamol 500mg</span><small>6:00 PM</small></li>
+            </ul>
+          </div>
+          <div class="mp-float mp-float-med">
+            <span class="mp-f-ico pink"><i class="bi bi-capsule" aria-hidden="true"></i></span>
+            <div><strong>Amoxcillin</strong><span>500mg Antibiotic · 8:00 AM</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. Family Lifestyle Banner ============ -->
+  <section class="family-banner" aria-label="Family immunization and medication tracking">
+    <img src="/images/family-sofa.jpg" alt="Happy family checking immunization milestones together" class="family-bg" />
+    <div class="wrap family-overlay">
+      <div class="fam-pill">
+        <span class="fam-pill-ico"><i class="bi bi-capsule" aria-hidden="true"></i></span>
+        <span>Medication on track</span>
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+      </div>
+
+      <div class="fam-card">
+        <h3>Immunization Progress</h3>
+        <div class="fam-steps">
+          <div><span class="f-dot on"><i class="bi bi-check"></i></span><small>BCG</small></div>
+          <div><span class="f-dot on"><i class="bi bi-check"></i></span><small>OPV 1</small></div>
+          <div><span class="f-dot on"><i class="bi bi-check"></i></span><small>PENTA 1</small></div>
+          <div><span class="f-dot on"><i class="bi bi-check"></i></span><small>PCV 1</small></div>
+          <div><span class="f-dot"></span><small>MMR</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. Telemedicine Video Consultation Showcase ============ -->
+  <section class="sec sec-white" aria-labelledby="tele-h">
+    <div class="wrap tele-grid">
+      <div>
+        <div class="tp-row">
+          <span class="tp-box"><i class="bi bi-star-fill" aria-hidden="true"></i></span>
+          <span><strong>4.9</strong> on TrustPilot</span>
+        </div>
+        <h2 id="tele-h" class="tele-title">Get Medical Advice Without Leaving Home</h2>
+        <p class="tele-sub">
+          Connect directly with licensed doctors via HD video consults or reserve a priority clinic slot across Lagos, Abuja, and Port Harcourt.
+        </p>
+        <div class="hero-actions">
+          <a routerLink="/consult" class="pill pill-dark pill-lg">Start Consultation</a>
+          <a routerLink="/patient/emergency" class="pill pill-light pill-lg">Emergency Triage (24/7)</a>
+        </div>
+        <ul class="trust-inline">
+          <li><i class="bi bi-shield-check" aria-hidden="true"></i> Secure</li>
+          <li><i class="bi bi-lock-fill" aria-hidden="true"></i> Private</li>
+          <li><i class="bi bi-person-check-fill" aria-hidden="true"></i> Licensed Professionals</li>
+        </ul>
+      </div>
+
+      <div class="tele-visual">
+        <div class="tele-avatars" aria-hidden="true">
+          <img src="/images/doc-1.jpg" alt="" />
+          <img src="/images/doc-2.jpg" alt="" />
+          <img src="/images/doc-3.jpg" alt="" />
+        </div>
+        <div class="tele-phone">
+          <img src="/images/video-doctor.jpg" alt="Doctor video consultation screen" class="tp-photo" />
+          <img src="/images/hero-woman.jpg" alt="" class="tp-pip" />
+          <div class="tp-bar">
+            <strong>Dr. Sarah Tancredi</strong>
+            <span>29:30</span>
+          </div>
+        </div>
+        <div class="tele-voice">
+          <img src="/images/doc-4.jpg" alt="" />
+          <span class="tv-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <small>0:07 / 17:12</small>
+        </div>
+        <div class="tele-doc-card">
+          <div class="tdc-row">
+            <img src="/images/doc-1.jpg" alt="Dr. Babatunde" />
+            <div><strong>Dr. Babatunde</strong><span>Medical Specialist · LASUTH</span></div>
+          </div>
+          <a routerLink="/consult" class="pill pill-dark btn-xs w-100">
+            <i class="bi bi-camera-video" aria-hidden="true"></i> Video Call
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. Our Doctors — 3x2 Studio Grid ============ -->
+  <section class="sec" id="doctors" aria-labelledby="doc-h">
+    <div class="wrap center-head">
+      <span class="carely-pill">Our Doctors</span>
+      <h2 id="doc-h">See Our Range of Doctors</h2>
+      <p>Browse verified specialists across our registered hospitals or schedule an online consultation in one tap.</p>
+
+      <div class="seg mt-3" role="group" aria-label="Filter doctors by specialty">
+        @for (sp of docSpecialties; track sp) {
+          <button type="button" [attr.aria-pressed]="docSpecialty() === sp" (click)="docSpecialty.set(sp)">{{ sp }}</button>
+        }
+      </div>
+    </div>
+
+    <div class="wrap doc-grid">
+      @for (doc of filteredDoctors(); track doc.id) {
+        <article class="doc-card">
+          <div class="doc-img-wrap">
+            <img [src]="doc.photo" [alt]="doc.name + ' - ' + doc.roleLabel" />
+          </div>
+          <div class="doc-foot">
+            <div>
+              <h3>{{ doc.name }}</h3>
+              <p>{{ doc.roleLabel }}</p>
+            </div>
+            <button type="button" class="doc-plus" [attr.aria-label]="'Open ' + doc.name + ' details'" (click)="selectedDoc.set(doc)">
+              <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+
+  <!-- ============ 7. How It Works — Simple Steps ============ -->
+  <section class="sec sec-white" id="how" aria-labelledby="how-h">
+    <div class="wrap how-grid">
+      <div class="how-left">
+        <span class="carely-pill">Simple Steps</span>
+        <h2 id="how-h">How it Works</h2>
+        <p class="how-sub">Four clear steps from creating your health profile to seeing your specialist or getting called in the queue.</p>
+
+        <div class="how-photo-card">
+          <img src="/images/how-doctor.jpg" alt="Friendly doctor waving" class="how-img" />
+          <div class="how-float">
+            <span class="hf-num">{{ howSteps[activeStep()].num }}</span>
+            <div class="hf-body">
+              <strong>{{ howSteps[activeStep()].cardTitle }}</strong>
+              <p>{{ howSteps[activeStep()].cardBody }}</p>
+            </div>
+            <img src="/images/hero-woman.jpg" alt="" class="hf-avatar" />
+          </div>
+        </div>
+      </div>
+
+      <div class="how-right">
+        <div class="how-progress" aria-hidden="true">
+          <span [style.width.%]="((activeStep() + 1) / howSteps.length) * 100"></span>
+        </div>
+
+        <div class="how-steps">
+          @for (s of howSteps; track s.num; let i = $index) {
+            <button type="button" class="how-step" [class.active]="activeStep() === i" (click)="activeStep.set(i)">
+              <span class="hs-ico"><i [class]="'bi ' + s.icon" aria-hidden="true"></i></span>
+              <h3>{{ s.title }}</h3>
+              <p>{{ s.body }}</p>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 8. Find a Hospital — Live Directory + Map ============ -->
   <section class="sec" id="hospitals" aria-labelledby="hosp-h">
     <div class="wrap">
-      <div class="sec-head">
+      <div class="hosp-header">
         <div>
+          <span class="carely-pill">Find a Hospital</span>
           <h2 id="hosp-h">Registered hospitals in {{ loc.city() }}</h2>
-          <p>Live emergency capacity, updated by each hospital’s triage team.</p>
+          <p>Live emergency bed availability, updated directly by each hospital’s triage desk.</p>
         </div>
+
         <div class="dir-tools">
-          <div class="loc-tabs" role="group" aria-label="Switch location">
+          <div class="loc-tabs seg" role="group" aria-label="Switch location">
             @for (opt of loc.options; track opt.city) {
               <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="loc.setCity(opt.city)">
                 {{ opt.city }}
               </button>
             }
           </div>
-          <div class="dir-search">
-            <label class="visually-hidden" for="dir-q">Filter hospitals</label>
-            <i class="bi bi-search" aria-hidden="true"></i>
-            <input id="dir-q" type="search" placeholder="Filter by name, area or department"
-                   [ngModel]="query()" (ngModelChange)="query.set($event)" />
+        </div>
+      </div>
+
+      <div class="hosp-toolbar">
+        <div class="hosp-search-pill">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <label class="visually-hidden" for="dir-q">Search hospitals</label>
+          <input id="dir-q" type="search" placeholder="Search hospitals, areas or departments"
+                 [ngModel]="query()" (ngModelChange)="query.set($event)" />
+          <button type="button" class="pill pill-dark btn-xs" (click)="query.set(query().trim())">Search</button>
+        </div>
+
+        <div class="hosp-filter-pills">
+          @for (f of hospFilters; track f) {
+            <button type="button" class="f-pill" [class.on]="hospFilter() === f" (click)="hospFilter.set(f)">{{ f }}</button>
+          }
+        </div>
+      </div>
+
+      <div class="hosp-split">
+        <div class="hosp-list">
+          @for (row of directory(); track row.h.id) {
+            @let st = bedStatus(row.h);
+            <article class="hcard" [class.active]="selectedHospitalId() === row.h.id" (click)="selectedHospitalId.set(row.h.id)">
+              <img src="/images/hospital-exterior.jpg" [alt]="row.h.name" class="hc-img" />
+              <div class="hc-main">
+                <div class="hc-top">
+                  <h3>{{ row.h.name }}</h3>
+                  <span class="bed" [class]="'bed bed-' + st.tone">{{ st.label }}</span>
+                </div>
+                <p class="hc-addr"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ row.h.address }}, {{ row.h.city }}</p>
+                <p class="hc-depts">{{ row.depts.map(d => d.name).join(' · ') }}</p>
+              </div>
+              <div class="hc-acts" (click)="$event.stopPropagation()">
+                <button type="button" class="pill pill-dark btn-xs" (click)="book(row.h.id)">Book Slot</button>
+                <a [href]="'tel:' + row.h.emergency_phone" class="pill pill-light btn-xs">
+                  <i class="bi bi-telephone" aria-hidden="true"></i> Call
+                </a>
+              </div>
+            </article>
+          } @empty {
+            <div class="panel empty">
+              <p><strong>No hospitals in {{ loc.city() }} match “{{ query() }}”.</strong></p>
+              <button type="button" class="pill pill-dark" (click)="query.set(''); hospFilter.set('All')">Show all hospitals in {{ loc.city() }}</button>
+            </div>
+          }
+        </div>
+
+        <div class="hosp-map">
+          <app-hospital-map
+            [hospitals]="directory().map(r => r.h)"
+            [city]="loc.city()"
+            [selectedId]="selectedHospitalId()"
+            (selectHospital)="selectedHospitalId.set($event)"
+            (bookHospital)="book($event)"
+          />
+        </div>
+      </div>
+
+      <div class="text-center mt-4">
+        <a routerLink="/hospitals" class="see-all-link">See all hospitals <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9. Pricing — Affordable Pricing for Every Budget ============ -->
+  <section class="sec sec-white" id="pricing" aria-labelledby="price-h">
+    <div class="wrap center-head">
+      <span class="carely-pill">Pricing</span>
+      <h2 id="price-h">Affordable Pricing for Every Budget</h2>
+      <p>Start free for hospital queue tracking, bookings, and emergency referrals, or upgrade for unlimited priority specialist guidance.</p>
+    </div>
+
+    <div class="wrap price-grid">
+      @for (p of plans; track p.name) {
+        <article class="price-card" [class.dark]="p.dark">
+          <h3>{{ p.name }}</h3>
+          <div class="price-val">
+            <strong>{{ p.price }}</strong>
+            @if (p.period) { <span>{{ p.period }}</span> }
+          </div>
+          <p class="price-sub">{{ p.sub }}</p>
+          <span class="price-lbl">Features:</span>
+          <ul class="price-list">
+            @for (feat of p.features; track feat) {
+              <li><i class="bi bi-check-circle" aria-hidden="true"></i><span>{{ feat }}</span></li>
+            }
+          </ul>
+          <a [routerLink]="auth.isSignedIn() ? '/patient/book' : '/register'" class="pill w-100" [class.pill-white]="p.dark" [class.pill-dark]="!p.dark">
+            Get Started
+          </a>
+        </article>
+      }
+    </div>
+  </section>
+
+  <!-- ============ 10. Health Blog — Better Health Starts With Better Knowledge ============ -->
+  <section class="sec" id="blog" aria-labelledby="blog-h">
+    <div class="wrap center-head">
+      <span class="carely-pill">Health Blog</span>
+      <h2 id="blog-h">Better Health Starts With Better Knowledge</h2>
+      <p>Stay informed with trusted health articles, vaccination guides, and medication tips.</p>
+    </div>
+
+    <div class="wrap blog-grid">
+      @for (post of hub.blogPosts.slice(0, 4); track post.id) {
+        <a routerLink="/blog" class="blog-card">
+          <div class="bc-top">
+            <div class="bc-head">
+              <h3>{{ post.title }}</h3>
+              <span class="bc-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+            </div>
+            <p>{{ post.excerpt }}</p>
+            <div class="bc-author">
+              <img [src]="post.authorAvatar" [alt]="post.author" />
+              <span>{{ post.author }} · {{ post.readTime }}</span>
+            </div>
+          </div>
+          <div class="bc-img">
+            <img [src]="post.image" [alt]="post.title" />
+          </div>
+        </a>
+      }
+    </div>
+
+    <div class="text-center mt-4">
+      <a routerLink="/blog" class="see-all-link">View all posts <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+  </section>
+
+  <!-- ============ 11. Mobile App Trio & Download Showcase ============ -->
+  <section class="sec sec-white" aria-labelledby="app-h">
+    <div class="wrap center-head">
+      <span class="carely-pill">Life-Grid App</span>
+      <h2 id="app-h">Keep Your Medical Records Organized with the Life-Grid App</h2>
+    </div>
+
+    <div class="wrap trio-phones">
+      <article class="tp-card">
+        <h3>Access Health Blogs And Tips</h3>
+        <div class="tp-screen">
+          <img src="/images/family-sofa.jpg" alt="Health blogs preview" />
+          <div class="tp-caption"><strong>Health Blog</strong><span>Trusted articles daily</span></div>
+        </div>
+      </article>
+      <article class="tp-card">
+        <h3>Chat with Licensed Doctors</h3>
+        <div class="tp-screen">
+          <img src="/images/video-doctor.jpg" alt="Doctor video consultation preview" />
+          <div class="tp-caption"><strong>Dr. Sarah Tancredi</strong><span>Video &amp; voice consults</span></div>
+        </div>
+      </article>
+      <article class="tp-card">
+        <h3>Track Your Medication Conveniently</h3>
+        <div class="tp-screen">
+          <img src="/images/feat-meds.jpg" alt="Medication schedule preview" />
+          <div class="tp-caption"><strong>Amoxicillin 500mg</strong><span>Next dose 8:00 AM</span></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="wrap get-app-grid">
+      <div class="ga-copy">
+        <span class="carely-pill">Get the App</span>
+        <h2>Download the Life-Grid app for Better Health</h2>
+        <p>
+          Your health, your way. Access your medical records, track vaccinations, manage medications, and skip waiting rooms—all from the Life-Grid app.
+        </p>
+        <div class="store-badges">
+          <a routerLink="/register" class="store-btn">
+            <i class="bi bi-apple" aria-hidden="true"></i>
+            <span><small>Download on the</small><strong>App Store</strong></span>
+          </a>
+          <a routerLink="/register" class="store-btn">
+            <i class="bi bi-google-play" aria-hidden="true"></i>
+            <span><small>ANDROID APP ON</small><strong>Google Play</strong></span>
+          </a>
+        </div>
+      </div>
+
+      <div class="ga-visual">
+        <span class="ga-bell" aria-hidden="true"><i class="bi bi-bell-fill"></i></span>
+
+        <div class="ga-dash-card">
+          <div class="gdc-head">
+            <strong>Dashboard</strong>
+            <div class="gdc-tabs"><span class="on">Today</span><span>This Week</span><span>This Month</span></div>
+          </div>
+          <div class="gdc-stats">
+            <div><small>Total doctors</small><strong>120</strong></div>
+            <div><small>Appointments</small><strong>260</strong></div>
           </div>
         </div>
-      </div>
 
-      <div class="dir">
-        @for (row of directory(); track row.h.id) {
-          @let st = bedStatus(row.h);
-          <article class="hcard">
-            <div class="hcard-top">
-              <h3>{{ row.h.name }}</h3>
-              <span class="bed" [class]="'bed bed-' + st.tone">{{ st.label }}</span>
-            </div>
-            <p class="hcard-addr"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ row.h.address }}, {{ row.h.city }}</p>
-            <p class="hcard-depts">{{ row.depts.map(d => d.name).join(', ') }}</p>
-            <div class="hcard-foot">
-              <a [href]="'tel:' + row.h.emergency_phone" class="hcard-phone"><i class="bi bi-telephone" aria-hidden="true"></i> {{ row.h.emergency_phone }}</a>
-              <button type="button" class="link-btn" (click)="book(row.h.id)">Book here <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-            </div>
-          </article>
-        } @empty {
-          <div class="dir-empty">
-            <p><strong>No hospitals in {{ loc.city() }} match “{{ query() }}”.</strong> Try another area or department, or switch location above.</p>
-            <button type="button" class="btn btn-quiet" (click)="query.set('')">Show all hospitals in {{ loc.city() }}</button>
+        <div class="ga-chart-card">
+          <div class="gcc-head">
+            <div><strong>Patients</strong><small>Recovery &amp; care overview</small></div>
+            <span class="gcc-pill">Vaccination Up to date ✓</span>
           </div>
-        }
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ How it works ============ -->
-  <section class="sec sec-white" id="how" aria-labelledby="how-h">
-    <div class="wrap">
-      <div class="sec-head"><div><h2 id="how-h">How booking works</h2><p>Four steps from booking to being seen.</p></div></div>
-      <ol class="steps">
-        @for (s of steps; track s.title; let i = $index) {
-          <li>
-            <span class="step-n">{{ i + 1 }}</span>
-            <h3>{{ s.title }}</h3>
-            <p>{{ s.body }}</p>
-          </li>
-        }
-      </ol>
-    </div>
-  </section>
-
-  <!-- ============ Emergency ============ -->
-  <section class="sec" id="emergency" aria-labelledby="emg-h">
-    <div class="wrap emg-grid">
-      <div class="care care-urgent">
-        <div class="care-head">
-          <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i>
-          <h2 id="emg-h">Call 112 immediately if someone:</h2>
+          <div class="gcc-nums">
+            <div><strong>86</strong><span>Under treatment</span></div>
+            <div><strong class="teal">54</strong><span>Recovered</span></div>
+          </div>
+          <svg viewBox="0 0 280 76" class="gcc-svg" aria-hidden="true">
+            <path d="M6 56 L58 44 L112 52 L168 24 L224 34 L274 14" stroke="#0a4d3c" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M6 64 L58 58 L112 46 L168 42 L224 26 L274 28" stroke="#12b886" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </svg>
         </div>
-        <ul>
-          <li>is unconscious or not breathing</li>
-          <li>has chest pain that spreads to the arm or jaw</li>
-          <li>shows signs of a stroke: face drooping, arm weakness, slurred speech</li>
-          <li>is bleeding heavily or has a serious head injury</li>
-        </ul>
-        <a href="tel:112" class="btn btn-light btn-lg">Call 112</a>
-      </div>
 
-      <div class="care">
-        <div class="care-head care-head-blue">
-          <i class="bi bi-hospital" aria-hidden="true"></i>
-          <h2>Use Life-Grid to find a hospital that can take you</h2>
+        <div class="ga-med-float">
+          <span class="gmf-ico"><i class="bi bi-capsule" aria-hidden="true"></i></span>
+          <div><strong>Amoxcillin</strong><small>500mg Antibiotic · 8:00 AM</small></div>
         </div>
-        <ol class="care-steps">
-          <li>Choose what’s happening and how serious it is.</li>
-          <li>Your GPS location goes to the nearest hospital’s triage desk.</li>
-          <li>If they accept, you get a priority token and directions.</li>
-          <li>If they can’t, you see the closest hospitals with free beds.</li>
-        </ol>
-        <a routerLink="/patient/emergency" class="btn btn-emergency btn-lg"><i class="bi bi-heart-pulse" aria-hidden="true"></i> Send an emergency request</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ Figures ============ -->
-  <section class="figures" aria-labelledby="fig-h">
-    <div class="wrap">
-      <h2 id="fig-h" class="visually-hidden">Why it matters</h2>
-      <dl>
-        <div><dt>Average time for one outpatient visit in a Nigerian teaching hospital</dt><dd>274 min</dd></div>
-        <div><dt>Hospitals registered in {{ loc.city() }} for bookings and emergency referrals</dt><dd>{{ allHospitals().length }}</dd></div>
-        <div><dt>Emergency requests and referrals</dt><dd>24/7</dd></div>
-      </dl>
-      <p class="fig-cite">Visit time: Ogaji &amp; Mezie-Okoye (2017), study of 422 adult outpatients.</p>
-    </div>
-  </section>
-
-  <!-- ============ Departments ============ -->
-  <section class="sec sec-white" id="departments" aria-labelledby="dept-h">
-    <div class="wrap">
-      <div class="sec-head"><div><h2 id="dept-h">Departments</h2><p>Clinics you can book across registered hospitals in {{ loc.city() }}.</p></div></div>
-      <ul class="depts">
-        @for (d of departments(); track d.name) {
-          <li>
-            <button type="button" (click)="onSearch(d.name)">
-              <span class="dept-ico"><i class="bi" [class]="'bi ' + d.icon" aria-hidden="true"></i></span>
-              <span class="dept-text"><strong>{{ d.name }}</strong><span>At {{ d.count }} {{ d.count === 1 ? 'hospital' : 'hospitals' }}</span></span>
-              <i class="bi bi-chevron-right" aria-hidden="true"></i>
-            </button>
-          </li>
-        }
-      </ul>
-    </div>
-  </section>
-
-  <!-- ============ Staff ============ -->
-  <section class="sec" id="staff" aria-labelledby="staff-h">
-    <div class="wrap staff">
-      <div>
-        <h2 id="staff-h">For hospital staff</h2>
-        <p class="lede">One system for the triage desk, consulting rooms and hospital management.</p>
-        <a routerLink="/login" class="btn btn-primary btn-lg">Staff sign in</a>
-      </div>
-      <ul class="staff-list">
-        <li>
-          <i class="bi bi-broadcast" aria-hidden="true"></i>
-          <span><strong>Triage desk</strong>Incoming emergencies sound an alarm. Accept in one click or decline with a reason, and the patient is referred on.</span>
-        </li>
-        <li>
-          <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
-          <span><strong>Consult desk</strong>Call the next patient, start and finish consultations and keep notes. Emergencies are seen first.</span>
-        </li>
-        <li>
-          <i class="bi bi-display" aria-hidden="true"></i>
-          <span><strong>Waiting room screen</strong>A display for the hall showing which token is being called and to which room.</span>
-        </li>
-        <li>
-          <i class="bi bi-bar-chart-line" aria-hidden="true"></i>
-          <span><strong>Reports</strong>Waiting times, busiest hours, department load and emergency acceptance.</span>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- ============ FAQ ============ -->
-  <section class="sec sec-white" id="faq" aria-labelledby="faq-h">
-    <div class="wrap faq">
-      <h2 id="faq-h">Common questions</h2>
-      <div class="faq-list">
-        @for (f of faqs; track f.q) {
-          <details>
-            <summary>{{ f.q }}</summary>
-            <p>{{ f.a }}</p>
-          </details>
-        }
       </div>
     </div>
   </section>
 </main>
 
-<footer class="foot">
-  <div class="wrap foot-grid">
-    <div class="foot-brand">
-      <a routerLink="/" class="foot-logo" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
-      <p>Outpatient clinic bookings, live queue tracking, and bed-verified emergency referrals for {{ loc.city() }}.</p>
-      <p class="foot-service">
-        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-        <span>{{ loc.city() }} · 24/7 emergency triage</span>
-      </p>
-      <div class="foot-locs" role="group" aria-label="Switch city">
-        <span class="foot-locs-lbl">Location:</span>
-        @for (opt of loc.options; track opt.city) {
-          <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="loc.setCity(opt.city)">
-            {{ opt.city }}
-          </button>
-        }
+@if (selectedDoc(); as doc) {
+  <div class="lg-scrim" (click)="selectedDoc.set(null)">
+    <div class="lg-dialog doc-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="dm-top">
+        <img [src]="doc.photo" [alt]="doc.name" />
+        <div>
+          <span class="carely-pill">{{ doc.specialty }}</span>
+          <h3>{{ doc.name }}</h3>
+          <p>{{ doc.roleLabel }} · {{ doc.hospitalName }}</p>
+        </div>
+        <button type="button" class="btn btn-icon btn-ghost ms-auto" aria-label="Close" (click)="selectedDoc.set(null)">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p class="dm-bio">{{ doc.bio }}</p>
+      <div class="dm-foot">
+        <a routerLink="/consult" class="pill pill-light">Video Consult</a>
+        <button type="button" class="pill pill-dark" (click)="bookDoctor(doc)">Book Appointment</button>
       </div>
     </div>
-    <div>
-      <h3>Services</h3>
-      <ul>
-        <li><a routerLink="/" fragment="hospitals">Registered hospitals</a></li>
-        <li><a routerLink="/" fragment="departments">Departments A–Z</a></li>
-        <li><a routerLink="/" fragment="how">How booking works</a></li>
-        <li><a routerLink="/" fragment="emergency">Emergency referrals</a></li>
-        <li><a routerLink="/" fragment="faq">Common questions</a></li>
-      </ul>
-    </div>
-    <div>
-      <h3>Patients</h3>
-      <ul>
-        @if (auth.user(); as u) {
-          <li><a [routerLink]="auth.homeFor(u)">My dashboard</a></li>
-          <li><a routerLink="/patient/book">Book an appointment</a></li>
-        } @else {
-          <li><a routerLink="/register">Book an appointment</a></li>
-          <li><a routerLink="/login">Check your queue</a></li>
-        }
-        <li><a routerLink="/patient/emergency">Emergency help</a></li>
-      </ul>
-    </div>
-    <div>
-      <h3>Hospitals</h3>
-      <ul>
-        <li><a routerLink="/" fragment="staff">For hospital staff</a></li>
-        <li><a routerLink="/login">Staff sign in</a></li>
-        <li><a routerLink="/" fragment="hospitals">Hospital directory</a></li>
-      </ul>
-    </div>
-    <div>
-      <h3>Contact</h3>
-      <ul>
-        <li>
-          <a href="mailto:hello@lifegrid.ng" class="foot-ico">
-            <i class="bi bi-envelope" aria-hidden="true"></i>
-            <span>hello&#64;lifegrid.ng</span>
-          </a>
-        </li>
-        <li>
-          <a href="tel:112" class="foot-ico foot-emg">
-            <i class="bi bi-telephone-fill" aria-hidden="true"></i>
-            <span>Emergency: 112</span>
-          </a>
-        </li>
-        <li class="foot-meta">
-          <i class="bi bi-geo-alt" aria-hidden="true"></i>
-          <span>{{ loc.meta().addressLabel }}</span>
-        </li>
-        <li class="foot-meta">
-          <i class="bi bi-clock" aria-hidden="true"></i>
-          <span>Emergency triage: 24/7</span>
-        </li>
-      </ul>
-    </div>
   </div>
-  <div class="wrap foot-bottom">
-    <span>© {{ year }} Life-Grid. All rights reserved.</span>
-    <span class="foot-note">
-      <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
-      Not a substitute for ambulance dispatch. For life-threatening emergencies, call <a href="tel:112">112</a>.
-    </span>
-  </div>
-</footer>
+}
+
+<app-footer />
