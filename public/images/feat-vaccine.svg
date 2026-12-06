@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none">
+  <rect width="640" height="420" fill="#FCEBFF"/>
+  <circle cx="510" cy="85" r="140" fill="#F69DFF" opacity="0.45"/>
+  <circle cx="130" cy="340" r="110" fill="#EAE1FC" opacity="0.8"/>
+  <!-- Vaccine Vial -->
+  <g transform="translate(215, 115)">
+    <rect x="28" y="36" width="84" height="156" rx="18" fill="#FFFFFF" stroke="#141416" stroke-width="5"/>
+    <rect x="44" y="8" width="52" height="28" rx="6" fill="#141416"/>
+    <rect x="38" y="28" width="64" height="14" rx="5" fill="#F69DFF" stroke="#141416" stroke-width="4"/>
+    <rect x="36" y="76" width="68" height="72" rx="8" fill="#EAE1FC" stroke="#141416" stroke-width="3.5"/>
+    <path d="M70 96V128M54 112H86" stroke="#141416" stroke-width="6" stroke-linecap="round"/>
+    <rect x="44" y="160" width="52" height="18" rx="6" fill="#0A4D3C" opacity="0.18"/>
+  </g>
+  <!-- Shield Badge -->
+  <g transform="translate(360, 150)">
+    <rect width="128" height="128" rx="28" fill="#141416"/>
+    <path d="M64 28L96 42V67C96 86 82 101 64 108C46 101 32 86 32 67V42L64 28Z" fill="#F69DFF"/>
+    <path d="M51 67L60 76L79 56" stroke="#141416" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
