@@ -101,7 +101,7 @@ p { max-width: none; }
 
 /* Responsive */
 @media (max-width: 991.98px) {
-  .hero-grid, .how-grid, .finder, .emg-cards, .faq { grid-template-columns: 1fr; gap: 2.5rem; }
+  .hero-grid, .how-grid, .emg-cards, .faq { grid-template-columns: 1fr; gap: 2.5rem; }
   .hero-visual { flex-direction: column; align-items: center; padding-bottom: 0; }
   .fl-token { position: static; width: min(360px, 100%); margin-top: 1rem; }
   .trio-grid { grid-template-columns: 1fr; }
