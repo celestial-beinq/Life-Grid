@@ -1,38 +1,17 @@
-<div class="page">
-  <div class="page-head">
+<div class="page dash">
+  <header class="dash-head">
     <div>
-      <span class="carely-pill mb-2">Patient Overview</span>
+      <p class="dash-date">{{ now() | date: 'EEEE d MMMM' }}</p>
       <h1>{{ greeting() }}, {{ user()?.first_name }}</h1>
-      <p>{{ now() | date: 'EEEE d MMMM' }}</p>
     </div>
     <div class="page-actions">
-      <a routerLink="/patient/emergency" class="btn btn-outline-emergency"><i class="bi bi-heart-pulse" aria-hidden="true"></i> Emergency help</a>
-      <a routerLink="/patient/book" class="btn btn-primary"><i class="bi bi-calendar-plus" aria-hidden="true"></i> Book appointment</a>
+      <a routerLink="/patient/book" class="btn btn-primary btn-lg"><i class="bi bi-calendar-plus" aria-hidden="true"></i> Book appointment</a>
     </div>
-  </div>
-
-  <!-- Life-Grid Patient Bento Row -->
-  <section class="hub-row mb-4" aria-label="Visit summary">
-    <a routerLink="/patient/appointments" class="hub-card hub-lavender">
-      <div class="hc-top"><span>Today’s visits</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
-      <strong class="hc-big">{{ today().length }}</strong>
-      <span class="hc-sub">{{ today().length === 1 ? 'Appointment scheduled today' : 'Appointments scheduled today' }}</span>
-    </a>
-    <a routerLink="/patient/appointments" class="hub-card hub-pink">
-      <div class="hc-top"><span>Upcoming bookings</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
-      <strong class="hc-big">{{ upcoming().length }}</strong>
-      <span class="hc-sub">View full visit history</span>
-    </a>
-    <a routerLink="/patient/emergency" class="hub-card hub-dark">
-      <div class="hc-top"><span>Hospitals open in {{ loc.city() }}</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></div>
-      <strong class="hc-big">{{ activeEmergencyHospitals() }}</strong>
-      <span class="hc-sub">With verified free emergency beds</span>
-    </a>
-  </section>
+  </header>
 
   @if (openEmergency(); as em) {
     <a class="emg-strip" [routerLink]="['/patient/emergency', em.id]" [class.ok]="em.status === 'accepted'">
-      <i class="bi bi-heart-pulse" aria-hidden="true"></i>
+      <span class="emg-ico"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
       <span>
         <strong>Emergency {{ em.reference }}</strong>
         @switch (em.status) {
@@ -41,67 +20,95 @@
           @case ('declined') { was declined. See nearby hospitals with space. }
         }
       </span>
-      <span class="ms-auto emg-open">Open request</span>
+      <span class="ms-auto emg-open">Open request <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
     </a>
   }
 
-  <div class="grid">
-    <section class="col-today" aria-labelledby="today-h">
-      <h2 id="today-h" class="sec-h">Today</h2>
+  <div class="bento">
+    <!-- Today -->
+    <section class="card card-today" aria-labelledby="today-h">
+      <div class="card-head">
+        <h2 id="today-h">Today</h2>
+        <span class="chip">{{ today().length }} {{ today().length === 1 ? 'visit' : 'visits' }}</span>
+      </div>
       @for (a of today(); track a.id) {
         <div class="today-item">
           <p class="today-meta">
             <span class="code">{{ a.booking_reference }}</span>
             <span>{{ prettyTime(a.appointment_time) }} with {{ fullName(hospitals.profile(a.doctor_id)) }}</span>
-            <a [routerLink]="['/patient/appointments', a.id]">Details</a>
+            <a [routerLink]="['/patient/appointments', a.id]">Details <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
           </p>
           <app-live-token [appointment]="a" />
         </div>
       } @empty {
-        <div class="panel empty">
-          <i class="bi bi-calendar2" aria-hidden="true"></i>
-          <h3>No appointments today</h3>
-          <p>Book a slot and you’ll get a queue token when you check in on the day.</p>
+        <div class="today-empty">
+          <span class="today-empty-ico"><i class="bi bi-calendar2-heart" aria-hidden="true"></i></span>
+          <div>
+            <h3>No visits today</h3>
+            <p>Book a slot and you’ll get a queue token when you check in on the day.</p>
+          </div>
           <a routerLink="/patient/book" class="btn btn-primary">Book appointment</a>
         </div>
       }
     </section>
 
-    <aside class="col-side">
-      <section class="panel" aria-labelledby="up-h">
-        <div class="panel-head">
-          <h2 id="up-h">Coming up</h2>
-          <a routerLink="/patient/appointments" class="text-small">All appointments</a>
-        </div>
-        <ul class="up-list">
-          @for (a of upcoming(); track a.id) {
-            <li>
-              <a [routerLink]="['/patient/appointments', a.id]">
-                <span class="up-date">
-                  <span class="up-day">{{ a.appointment_date | date: 'd' }}</span>
-                  <span class="text-meta">{{ a.appointment_date | date: 'MMM' }}</span>
-                </span>
-                <span class="up-body">
-                  <span class="up-title">{{ hospitals.department(a.department_id)?.name }}</span>
-                  <span class="up-sub">{{ prettyTime(a.appointment_time) }}, {{ fullName(hospitals.profile(a.doctor_id)) }}</span>
-                </span>
-                <i class="bi bi-chevron-right" aria-hidden="true"></i>
-              </a>
-            </li>
-          } @empty {
-            <li class="up-empty">Nothing booked after today.</li>
-          }
-        </ul>
-      </section>
+    <!-- Quick actions -->
+    <nav class="card card-actions" aria-label="Quick actions">
+      <h2 class="card-title">Quick actions</h2>
+      <div class="actions">
+        <a routerLink="/patient/book" class="act act-pink"><i class="bi bi-calendar-plus" aria-hidden="true"></i><span>Book a visit</span></a>
+        <a routerLink="/patient/appointments" class="act"><i class="bi bi-calendar3" aria-hidden="true"></i><span>My appointments</span></a>
+        <a routerLink="/hospitals" class="act"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>Hospital map</span></a>
+        <a routerLink="/patient/profile" class="act"><i class="bi bi-person" aria-hidden="true"></i><span>Profile</span></a>
+      </div>
+    </nav>
 
-      <section class="help panel panel-pad" aria-labelledby="help-h">
-        <h2 id="help-h">Need urgent care?</h2>
-        <p>Send your symptoms and location to the nearest hospital with a free bed.</p>
-        <a routerLink="/patient/emergency" class="btn btn-emergency w-100">
-          <i class="bi bi-heart-pulse" aria-hidden="true"></i> Get emergency help
-        </a>
-        <p class="text-meta mt-2 mb-0">If someone isn’t breathing or is unconscious, call <a href="tel:112">112</a> first.</p>
-      </section>
-    </aside>
+    <!-- Coming up -->
+    <section class="card card-upcoming" aria-labelledby="up-h">
+      <div class="card-head">
+        <h2 id="up-h">Coming up</h2>
+        <a routerLink="/patient/appointments" class="card-link">All appointments <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+      <ol class="timeline">
+        @for (a of upcoming(); track a.id) {
+          <li>
+            <a [routerLink]="['/patient/appointments', a.id]">
+              <span class="tl-date">
+                <span class="tl-day">{{ a.appointment_date | date: 'd' }}</span>
+                <span class="tl-mon">{{ a.appointment_date | date: 'MMM' }}</span>
+              </span>
+              <span class="tl-body">
+                <span class="tl-title">{{ hospitals.department(a.department_id)?.name }}</span>
+                <span class="tl-sub">{{ prettyTime(a.appointment_time) }} with {{ fullName(hospitals.profile(a.doctor_id)) }}</span>
+                <span class="tl-sub">{{ hospitals.hospital(a.hospital_id)?.name }}</span>
+              </span>
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+          </li>
+        } @empty {
+          <li class="tl-empty">Nothing booked after today. <a routerLink="/patient/book">Book a visit</a></li>
+        }
+      </ol>
+    </section>
+
+    <!-- Free beds near you -->
+    <section class="card card-near" aria-labelledby="near-h">
+      <div class="card-head">
+        <h2 id="near-h">Free beds in {{ loc.city() }}</h2>
+        <span class="live"><span class="live-dot" aria-hidden="true"></span>Live</span>
+      </div>
+      <ul class="near-list">
+        @for (h of nearby(); track h.id) {
+          <li>
+            <span class="near-name">{{ h.name }}</span>
+            <span class="near-beds">{{ h.beds_available }} beds</span>
+          </li>
+        } @empty {
+          <li class="near-none">No hospital in {{ loc.city() }} has a free bed right now. Call 112.</li>
+        }
+      </ul>
+      <a routerLink="/patient/emergency" class="btn btn-emergency w-100"><i class="bi bi-heart-pulse" aria-hidden="true"></i> Get emergency help</a>
+      <p class="near-note">Unconscious or not breathing? Call <a href="tel:112">112</a> first.</p>
+    </section>
   </div>
 </div>

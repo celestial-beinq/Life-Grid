@@ -50,11 +50,20 @@ export class PatientDashboard {
   protected readonly upcoming = computed(() =>
     this.mine()
       .filter((a) => a.appointment_date > todayISO() && ['scheduled', 'confirmed'].includes(a.status))
-      .slice(0, 3),
+      .slice(0, 4),
   );
 
   protected readonly activeEmergencyHospitals = computed(() =>
     this.hospitals.inCity(this.loc.city()).filter((h) => h.is_intake_active && h.beds_available > 0).length,
+  );
+
+  /** Hospitals in the patient’s city with free beds, most beds first. */
+  protected readonly nearby = computed(() =>
+    this.hospitals
+      .inCity(this.loc.city())
+      .filter((h) => h.is_intake_active && h.beds_available > 0)
+      .sort((a, b) => b.beds_available - a.beds_available)
+      .slice(0, 3),
   );
 
   protected readonly openEmergency = computed(() => {
