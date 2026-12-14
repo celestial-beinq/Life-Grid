@@ -123,6 +123,7 @@ type Lookup =
     .finder select:focus, .finder input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(246,157,255,.35); }
     .token-row { display: flex; gap: .5rem; }
     .token-row input { margin: 0; text-transform: uppercase; font-weight: 600; letter-spacing: .02em; }
+    .token-row input::placeholder { text-transform: none; font-weight: 400; letter-spacing: 0; }
     .token-row .pill { height: 50px; padding: 0 1.4rem; }
     .result { min-height: 0; }
     .r { margin: 1rem 0 0; border-radius: 16px; padding: .85rem 1rem; font-size: .9rem; }
