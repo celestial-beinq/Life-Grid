@@ -149,7 +149,7 @@ import { LogoComponent } from '../../shared/logo';
       font-weight: 600;
       margin: 1.15rem 0 0.7rem;
       color: var(--ink);
-      letter-spacing: -0.03em;
+      letter-spacing: -0.005em;
     }
     .cta-sub {
       color: rgba(20, 20, 22, 0.8);
