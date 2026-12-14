@@ -135,12 +135,14 @@
               @let on = selectedHospitalId() === row.h.id;
               <li class="rail-item" [class.on]="on">
                 <button type="button" class="rail-row" [attr.aria-pressed]="on" (click)="selectedHospitalId.set(on ? null : row.h.id)">
-                  <span class="rail-dot" [class]="'rail-dot dot-' + st.tone" aria-hidden="true"></span>
                   <span class="rail-text">
                     <strong>{{ row.h.name }}</strong>
-                    <span>{{ row.h.address }}</span>
+                    <span class="rail-meta">
+                      <span class="bed" [class]="'bed bed-' + st.tone">{{ st.label }}</span>
+                      <span class="rail-addr">{{ row.h.address }}</span>
+                    </span>
                   </span>
-                  <span class="bed" [class]="'bed bed-' + st.tone">{{ st.label }}</span>
+                  <i class="bi bi-chevron-right rail-chev" aria-hidden="true"></i>
                 </button>
                 @if (on) {
                   <div class="rail-actions">
