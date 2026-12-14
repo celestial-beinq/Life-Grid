@@ -1,7 +1,11 @@
-/* Public Sans (USWDS), self-hosted offline fallback */
-@font-face { font-family: 'Public Sans'; src: url('/fonts/public-sans-400.woff2') format('woff2'); font-weight: 400 500; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Public Sans'; src: url('/fonts/public-sans-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Public Sans'; src: url('/fonts/public-sans-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+/* Self-hosted type (Fontshare, ITF Free Font License). No CDN: fonts always load.
+   Clash Display — headings and display numbers. Satoshi — body and UI. */
+@font-face { font-family: 'Clash Display'; src: url('/fonts/clash-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Clash Display'; src: url('/fonts/clash-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Clash Display'; src: url('/fonts/clash-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Satoshi'; src: url('/fonts/satoshi-700.woff2') format('woff2'); font-weight: 600 700; font-style: normal; font-display: swap; }
 
 /* ==========================================================================
    Life-Grid — Carely Editorial Healthcare Design System
@@ -72,8 +76,9 @@
   --text-h1: 2.35rem;
   --text-display: 3.35rem;
 
-  --font-ui: 'Plus Jakarta Sans', 'Public Sans', system-ui, -apple-system, sans-serif;
-  --font-code: var(--font-ui);
+  --font-ui: 'Satoshi', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Clash Display', 'Satoshi', system-ui, sans-serif;
+  --font-code: var(--font-display);
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-fast: 140ms;
@@ -117,10 +122,11 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
   font-weight: 600;
   line-height: 1.15;
   color: var(--ink);
-  letter-spacing: -0.028em;
+  letter-spacing: -0.012em;
 }
 h1, .h1 { font-size: var(--text-h1); }
 h2, .h2 { font-size: var(--text-h2); }
@@ -364,7 +370,7 @@ a { text-underline-offset: 3px; }
   justify-content: center;
   text-align: center;
 }
-.ticket-code { white-space: nowrap; font-family: var(--font-code); font-weight: 600; font-size: 2rem; line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); }
+.ticket-code { white-space: nowrap; font-family: var(--font-code); font-weight: 600; font-size: 2rem; line-height: 1.05; letter-spacing: -0.005em; color: var(--ink); }
 .ticket-code-sm { font-size: 1.25rem; }
 .ticket-emg { --ticket-edge: var(--emergency); }
 .ticket-called { --ticket-edge: var(--amber); --ticket-bg: #fffcf5; }
@@ -509,7 +515,7 @@ a { text-underline-offset: 3px; }
 .price-card.dark { background: var(--surface-ink); color: #fff; border-color: var(--surface-ink); }
 .price-card h3 { font-size: 1.15rem; margin: 0 0 .7rem; color: inherit; }
 .price-val { display: flex; align-items: baseline; gap: .4rem; margin-bottom: .55rem; }
-.price-val strong { font-size: 2.3rem; letter-spacing: -.03em; }
+.price-val strong { font-size: 2.3rem; letter-spacing: -.01em; }
 .price-val span { font-size: .88rem; opacity: .75; }
 .price-sub { font-size: .88rem; color: var(--ink-2); margin: 0 0 1.2rem; min-height: 2.6rem; }
 .price-card.dark .price-sub { color: var(--ink-on-dark-2); }
