@@ -546,3 +546,27 @@ a { text-underline-offset: 3px; }
 .trio-dots { display: flex; justify-content: center; gap: .45rem; margin-top: 1.5rem; }
 .trio-dots button { width: 10px; height: 10px; border-radius: 999px; border: 0; background: rgba(20,20,22,.2); padding: 0; cursor: pointer; }
 .trio-dots button.on { width: 28px; background: var(--ink); }
+
+/* ==========================================================================
+   App dashboards — card system shared by every role's screens
+   ========================================================================== */
+.panel { border-radius: 24px; }
+.panel-head { padding: 1.1rem 1.5rem; }
+.panel-head h2, .panel-head h3 { font-size: 1.02rem; font-weight: 700; }
+
+/* Stat strip → separate stat cards; the first one is the dark anchor. */
+.panel.metric-grid { background: transparent; border: 0; box-shadow: none; gap: 1rem; }
+.metric-grid > .metric { background: var(--surface); border: 1px solid var(--border) !important; border-radius: 22px; padding: 1.2rem 1.35rem; }
+.metric-grid > .metric:first-child { background: var(--ink); border-color: var(--ink) !important; }
+.metric-grid > .metric:first-child .metric-label { color: rgba(255,255,255,.7); }
+.metric-grid > .metric:first-child .metric-value { color: #fff; }
+.metric-grid > .metric:first-child .metric-note { color: var(--pink); }
+.metric-value { font-family: var(--font-display); font-weight: 600; font-size: 2.1rem; letter-spacing: 0; }
+.metric-label { font-weight: 600; }
+@media (max-width: 575.98px) {
+  .metric-grid > .metric:nth-child(even), .metric-grid > .metric:nth-child(n + 3) { border-top: 1px solid var(--border) !important; }
+}
+
+/* Tables inside cards */
+.table-lg > thead th { background: var(--surface-sunk); font-weight: 600; color: var(--ink-2); }
+.table-lg > thead th:first-child { border-top-left-radius: 0; }
