@@ -28,7 +28,7 @@ function esc(s: string): string {
 }
 
 /**
- * Live, interactive hospital map (Leaflet + OpenStreetMap data, CARTO light tiles).
+ * Live, interactive hospital map (Leaflet + OpenStreetMap tiles, softened to match the UI).
  * Markers show free beds and are coloured by intake status. Leaflet is loaded
  * in the browser only, so the prerendered page stays SSR-safe.
  */
@@ -65,7 +65,7 @@ function esc(s: string): string {
   `,
   styles: `
     app-hospital-map { display: block; height: 100%; }
-    .lgm { position: relative; height: 100%; min-height: 360px; border-radius: inherit; overflow: hidden; background: #eef0ed; isolation: isolate; }
+    .lgm { position: relative; height: 100%; min-height: 360px; border-radius: var(--lgm-radius, 24px); border: var(--lgm-border, 1px solid var(--border)); overflow: hidden; background: #eef0ed; isolation: isolate; }
     .lgm-canvas { position: absolute; inset: 0; z-index: 0; font-family: var(--font-ui); }
     .lgm-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-2); font-size: .9rem; gap: .5rem; z-index: 1; }
 
@@ -87,6 +87,9 @@ function esc(s: string): string {
     .lgm-tool:hover { border-color: var(--ink); }
     .lgm-tool.on { background: var(--ink); color: #fff; }
     .lgm-toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 600; margin: 0; background: var(--ink); color: #fff; font-size: .82rem; padding: .45rem .9rem; border-radius: 999px; white-space: nowrap; }
+
+    /* Calm the colourful OSM style so markers stand out. */
+    .lgm .leaflet-tile-pane { filter: saturate(.35) brightness(1.04) contrast(.92); }
 
     /* Zoom control restyle */
     .lgm .leaflet-control-zoom { border: 0 !important; box-shadow: 0 4px 14px rgba(20,20,22,.08) !important; border-radius: 12px !important; overflow: hidden; margin: 0 14px 64px 0 !important; }
@@ -153,20 +156,28 @@ export class HospitalMapComponent {
   private markers = new Map<string, Leaflet.Marker>();
   private me?: Leaflet.Marker;
   private lastCity = '';
+  private userMoved = false;
 
   constructor() {
-    const destroyRef = inject(DestroyRef);
+    let ro: ResizeObserver | undefined;
+    let destroyed = false;
+    // Register cleanup synchronously: the view may be gone before the async import resolves.
+    inject(DestroyRef).onDestroy(() => {
+      destroyed = true;
+      ro?.disconnect();
+      this.map?.remove();
+    });
 
     afterNextRender(async () => {
       const mod = await import('leaflet');
+      if (destroyed) return;
       const L = ((mod as unknown as { default?: typeof Leaflet }).default ?? mod) as typeof Leaflet;
       this.L = L;
       const map = L.map(this.mapEl().nativeElement, { zoomControl: false, scrollWheelZoom: false, attributionControl: true });
       L.control.zoom({ position: 'bottomright' }).addTo(map);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        subdomains: 'abcd',
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(map);
       // Wheel zoom only after the user clicks into the map, so page scrolling isn't hijacked.
       map.on('click', () => map.scrollWheelZoom.enable());
@@ -175,12 +186,12 @@ export class HospitalMapComponent {
       this.map = map;
       this.ready.set(true);
 
-      const ro = new ResizeObserver(() => map.invalidateSize());
-      ro.observe(this.mapEl().nativeElement);
-      destroyRef.onDestroy(() => {
-        ro.disconnect();
-        map.remove();
+      map.on('dragstart', () => (this.userMoved = true));
+      ro = new ResizeObserver(() => {
+        map.invalidateSize();
+        if (!this.userMoved) this.fitAll(false);
       });
+      ro.observe(this.mapEl().nativeElement);
     });
 
     // Redraw markers when the hospital list (or city) changes.
@@ -191,6 +202,7 @@ export class HospitalMapComponent {
       this.drawMarkers(list);
       if (city !== this.lastCity) {
         this.lastCity = city;
+        this.userMoved = false;
         this.fitAll(false);
       }
     });
@@ -206,6 +218,7 @@ export class HospitalMapComponent {
       }
       const m = id ? this.markers.get(id) : undefined;
       if (m) {
+        this.userMoved = true;
         this.map.flyTo(m.getLatLng(), Math.max(this.map.getZoom(), 14), { duration: 0.6 });
         m.openPopup();
       }
