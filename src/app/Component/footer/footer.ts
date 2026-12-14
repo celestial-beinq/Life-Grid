@@ -51,7 +51,7 @@ import { LogoComponent } from '../../shared/logo';
             <span class="live-sep" aria-hidden="true"></span>
             <span class="live-paused">{{ stats().paused }} paused</span>
           }
-          <a routerLink="/hospitals" class="live-link">See the map <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          <a routerLink="/queue" class="live-link">See the live queue <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
 
         <div class="grid">
@@ -70,6 +70,7 @@ import { LogoComponent } from '../../shared/logo';
             <ul>
               <li><a routerLink="/hospitals">Hospitals</a></li>
               <li><a routerLink="/doctors">Doctors</a></li>
+              <li><a routerLink="/queue">Live queue</a></li>
               <li><a routerLink="/" fragment="how">How booking works</a></li>
               <li><a routerLink="/" fragment="faq">Questions</a></li>
             </ul>
