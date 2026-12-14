@@ -145,7 +145,7 @@ import { Hospital } from '../../core/models';
     .h-item:hover, .h-item.selected { border-color: var(--ink); box-shadow: 0 8px 24px rgba(20, 20, 22, 0.06); }
     .h-thumb { width: 92px; height: 82px; object-fit: cover; border-radius: 14px; }
     .h-top { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.25rem; }
-    .h-top h2 { font-size: 1.05rem; margin: 0; }
+    .h-top h2 { font-family: var(--font-ui); font-size: 1.0625rem; font-weight: 700; letter-spacing: 0; margin: 0; }
     .bed-tag { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; white-space: nowrap; }
     .bed-ok { background: #e6f6ef; color: var(--teal); }
     .bed-low { background: var(--amber-tint); color: var(--amber); }
