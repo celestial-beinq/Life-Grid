@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Header } from '../../Component/header/header';
+import { LiveQueueComponent } from './live-queue';
 import { FooterComponent } from '../../Component/footer/footer';
 import { HospitalMapComponent } from '../../shared/hospital-map';
 import { AuthService } from '../../core/services/auth.service';
@@ -12,7 +13,7 @@ import { Hospital } from '../../core/models';
 /** Airy Carely-styled marketing home for Life-Grid: 6 spacious sections without visual crowding. */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, FormsModule, Header, FooterComponent, HospitalMapComponent],
+  imports: [RouterLink, FormsModule, Header, FooterComponent, HospitalMapComponent, LiveQueueComponent],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
