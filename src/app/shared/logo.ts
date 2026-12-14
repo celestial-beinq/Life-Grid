@@ -32,7 +32,7 @@ import { Component, input } from '@angular/core';
     .logo-word {
       font-weight: 700;
       font-size: 1.25rem;
-      letter-spacing: -0.035em;
+      letter-spacing: -0.005em;
       line-height: 1;
     }
   `,
