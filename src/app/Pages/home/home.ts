@@ -34,7 +34,7 @@ export class Home {
     const list = this.allHospitals()
       .map((h) => ({ h, depts: this.hs.departmentsOf(h.id) }))
       .filter(({ h, depts }) => !q || [h.name, h.address, h.city, ...depts.map((d) => d.name)].join(' ').toLowerCase().includes(q));
-    return q ? list : list.slice(0, 3);
+    return list;
   });
 
   protected readonly trioCards = [
