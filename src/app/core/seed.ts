@@ -11,7 +11,7 @@ import {
 } from './models';
 import { addDays, pad, todayISO } from './utils';
 
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 export const DEMO_PASSWORD = 'demo1234';
 
 /** Deterministic PRNG so demo history looks the same on every reset. */
@@ -323,6 +323,58 @@ export function buildSeed(): DbState {
     id: 'e-live-1', reference: 'ER-20431', patient_id: 'u-pt-1', hospital_id: H1, triage_category: 'breathing',
     severity: 'critical', symptoms: 'Father (62) struggling to breathe, lips look bluish. Known asthmatic, inhaler not helping.',
     patient_lat: 4.871, patient_lng: 6.958, status: 'pending', created_at: iso(2),
+  });
+
+  // ---- Today's live queues at the other hospitals (one GP clinic each) ----
+  // Gives every city a realistic morning: some seen, one in the room, one being
+  // called, people waiting, the odd emergency token. Deterministic per reset.
+  const reasons = [
+    'Fever and body aches', 'Blood pressure check', 'Cough for a week', 'Follow-up on test results', 'Headache and dizziness',
+    'Stomach pain', 'Diabetes review', 'Skin rash', 'Back pain', 'Antenatal check', 'Sore throat', 'Joint pain',
+  ];
+  const others = hospitals.filter((h) => h.id !== H1 && h.is_intake_active);
+  others.forEach((h, hi) => {
+    const gen = departments.find((d) => d.hospital_id === h.id && d.code === 'GEN');
+    const doc = gen && doctors.find((d) => d.department_id === gen.id);
+    if (!gen || !doc) return;
+    const seen = 2 + Math.floor(rand() * 4);
+    const waiting = 2 + Math.floor(rand() * 5);
+    const calledNow = rand() < 0.45;
+    const plan: QueueEntry['status'][] = [
+      ...Array<QueueEntry['status']>(seen).fill('completed'),
+      'in_consultation',
+      ...(calledNow ? (['called'] as QueueEntry['status'][]) : []),
+      ...Array<QueueEntry['status']>(waiting).fill('waiting'),
+    ];
+    let minsAgo = 40 + plan.length * 14;
+    plan.forEach((status, i) => {
+      const pt = patients[(hi * 3 + i) % patients.length];
+      const n = i + 1;
+      const aptId = `a-live-${h.id}-${n}`;
+      minsAgo -= 8 + Math.floor(rand() * 8);
+      const checkIn = Math.max(4, minsAgo);
+      appointments.push({
+        id: aptId, patient_id: pt.id, hospital_id: h.id, department_id: gen.id, doctor_id: doc.id,
+        appointment_date: today, appointment_time: `${String(8 + Math.floor(i / 3)).padStart(2, '0')}:${String((i % 3) * 20).padStart(2, '0')}`,
+        status: status === 'completed' ? 'completed' : 'confirmed', booking_reference: ref(),
+        reason: reasons[(hi + i) % reasons.length], created_at: iso(60 * 24 * 2),
+      });
+      queues.push({
+        id: `q-live-${h.id}-${n}`, hospital_id: h.id, department_id: gen.id, doctor_id: doc.id, appointment_id: aptId,
+        patient_id: pt.id, token_code: `REG-${pad(n)}`, queue_type: 'regular', token_number: n, queue_date: today,
+        status, call_count: status === 'waiting' ? 0 : 1, checked_in_at: iso(checkIn),
+        called_at: status === 'called' ? iso(2) : status === 'in_consultation' ? iso(9) : status === 'completed' ? iso(checkIn - 12) : undefined,
+        started_at: status === 'in_consultation' ? iso(7) : status === 'completed' ? iso(checkIn - 13) : undefined,
+        completed_at: status === 'completed' ? iso(checkIn - 26) : undefined,
+      });
+    });
+    // Roughly one in three hospitals also has an emergency token waiting.
+    if (hi % 3 === 0) {
+      queues.push({
+        id: `q-live-emg-${h.id}`, hospital_id: h.id, patient_id: patients[(hi + 5) % patients.length].id, token_code: 'EMG-001',
+        queue_type: 'emergency', token_number: 1, queue_date: today, status: 'waiting', call_count: 0, checked_in_at: iso(11),
+      });
+    }
   });
 
   // ---- 14 days of history for analytics -------------------------------
