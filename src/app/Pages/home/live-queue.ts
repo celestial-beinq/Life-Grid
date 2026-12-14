@@ -32,7 +32,7 @@ interface Board {
   selector: 'app-live-queue',
   imports: [RouterLink],
   template: `
-    <section class="lq" id="live-queue" aria-labelledby="lq-h">
+    <section class="lq" [class.lq-compact]="!showIntro()" id="live-queue" aria-labelledby="lq-h">
       <div class="wrap">
         <div class="lq-head">
           @if (showIntro()) {
@@ -118,6 +118,8 @@ interface Board {
     :host { display: block; }
     .wrap { max-width: 1240px; margin: 0 auto; padding: 0 1.5rem; }
     .lq { background: var(--ink); color: #fff; padding: 5rem 0; margin: 2rem .75rem 0; border-radius: 36px; }
+    .lq-compact { padding-top: 2.75rem; }
+    .lq-compact .lq-head { align-items: center; margin-bottom: 1.5rem; }
     .lq-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; flex-wrap: wrap; margin-bottom: 2.25rem; }
     .lq-pill { display: inline-flex; align-items: center; gap: .55rem; padding: .35rem .85rem; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); font-size: .85rem; font-weight: 600; }
     .lq h2 { color: #fff; font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.05; margin: 1rem 0 .6rem; max-width: 16ch; }
