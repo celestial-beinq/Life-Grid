@@ -34,6 +34,8 @@ export class ShellComponent {
 
   protected readonly user = this.auth.user;
   protected readonly navOpen = signal(false);
+  /** Current URL, used to name the section in the top bar. */
+  private readonly url = signal('');
   protected readonly inboxOpen = signal(false);
   protected readonly fullName = fullName;
   protected readonly initials = initials;
@@ -95,8 +97,20 @@ export class ShellComponent {
     return byRole[u.role];
   });
 
+  /** Label of the nav item that matches the current page (longest match wins). */
+  protected readonly section = computed(() => {
+    const url = this.url().split(/[?#]/)[0];
+    const hit = this.nav()
+      .filter((n) => !n.external && (url === n.link || (!n.exact && url.startsWith(n.link + '/'))))
+      .sort((a, b) => b.link.length - a.link.length)[0];
+    return hit?.label ?? '';
+  });
+
+
   constructor() {
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+    this.url.set(this.router.url);
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => {
+      this.url.set((e as NavigationEnd).urlAfterRedirects);
       this.navOpen.set(false);
       this.inboxOpen.set(false);
     });
