@@ -29,7 +29,7 @@ describe('Home', () => {
   it('should default to Lagos and switch displayed hospitals and copy by location', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('#hosp-h')?.textContent).toContain('Registered hospitals in Lagos');
+    expect(el.querySelector('#hosp-h')?.textContent).toContain('Where you can book in Lagos');
     expect(el.textContent).toContain('Lagos Island General Hospital');
     expect(el.textContent).not.toContain('Wuse Central Teaching Hospital');
 
@@ -39,7 +39,7 @@ describe('Home', () => {
     tabs[1].click(); // Abuja
     fixture.detectChanges();
     expect(loc.city()).toBe('Abuja');
-    expect(el.querySelector('#hosp-h')?.textContent).toContain('Registered hospitals in Abuja');
+    expect(el.querySelector('#hosp-h')?.textContent).toContain('Where you can book in Abuja');
     expect(el.textContent).toContain('Wuse Central Teaching Hospital');
     expect(el.textContent).not.toContain('Lagos Island General Hospital');
     expect(el.querySelector('footer.foot')?.textContent).toContain('Abuja, FCT');
