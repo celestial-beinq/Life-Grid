@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DbService } from '../../core/services/db.service';
 import { QueueService } from '../../core/services/queue.service';
@@ -11,6 +11,7 @@ import { minutesSince, relativeTime, todayISO } from '../../core/utils';
 interface Board {
   id: string;
   hospital: string;
+  city: string;
   dept: string;
   doctor: string;
   now: QueueEntry | undefined;
@@ -34,11 +35,18 @@ interface Board {
     <section class="lq" id="live-queue" aria-labelledby="lq-h">
       <div class="wrap">
         <div class="lq-head">
-          <div>
-            <span class="lq-pill"><span class="pulse" aria-hidden="true"></span> Live queue</span>
-            <h2 id="lq-h">Who’s being seen right now in {{ loc.city() }}</h2>
-            <p>Tokens update the moment a doctor calls the next patient. No names, just numbers.</p>
-          </div>
+          @if (showIntro()) {
+            <div>
+              <span class="lq-pill"><span class="pulse" aria-hidden="true"></span> Live queue</span>
+              <h2 id="lq-h">Who’s being seen right now in {{ placeLabel() }}</h2>
+              <p>Tokens update the moment a doctor calls the next patient. No names, just numbers.</p>
+              @if (showMore()) {
+                <a routerLink="/queue" class="lq-more">See the full live queue for every hospital <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+              }
+            </div>
+          } @else {
+            <p class="lq-inline" id="lq-h"><span class="pulse" aria-hidden="true"></span> Live in {{ placeLabel() }}. Updates as doctors call patients.</p>
+          }
           <div class="lq-totals" aria-label="Queue totals">
             <div><strong>{{ totals().waiting }}</strong><span>waiting</span></div>
             <div><strong>{{ totals().seen }}</strong><span>seen today</span></div>
@@ -57,7 +65,7 @@ interface Board {
                   </span>
                 </header>
                 <p class="b-token" [attr.aria-label]="'Now serving ' + (b.now?.token_code ?? 'no one')">{{ b.now?.token_code ?? '—' }}</p>
-                <p class="b-dept">{{ b.dept }}, {{ b.doctor }}</p>
+                <p class="b-dept">{{ b.dept }}, {{ b.doctor }}@if (isAll()) { <span class="b-city">{{ b.city }}</span> }</p>
                 <dl class="b-stats">
                   <div><dt>Waiting</dt><dd>{{ b.waiting }}</dd></div>
                   <div><dt>Est. wait</dt><dd>~{{ b.waitMin }} min</dd></div>
@@ -73,7 +81,7 @@ interface Board {
               </article>
             } @empty {
               <div class="board board-empty">
-                <p class="b-hosp">No clinics are running in {{ loc.city() }} right now.</p>
+                <p class="b-hosp">No clinics are running in {{ placeLabel() }} right now.</p>
                 <p class="b-dept">Morning clinics usually open at 8:00 am. You can still book ahead.</p>
               </div>
             }
@@ -114,6 +122,13 @@ interface Board {
     .lq-pill { display: inline-flex; align-items: center; gap: .55rem; padding: .35rem .85rem; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); font-size: .85rem; font-weight: 600; }
     .lq h2 { color: #fff; font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.05; margin: 1rem 0 .6rem; max-width: 16ch; }
     .lq-head p { color: rgba(255,255,255,.68); margin: 0; max-width: 34rem; }
+    .lq-more { display: inline-flex; align-items: center; gap: .4rem; margin-top: 1.1rem; color: var(--pink); font-weight: 700; text-decoration: none; }
+    .lq-more:hover { color: #fff; }
+    .lq-more i { transition: transform 160ms ease; }
+    .lq-more:hover i { transform: translateX(3px); }
+    .lq-inline { display: inline-flex; align-items: center; gap: .6rem; margin: 0; color: rgba(255,255,255,.75); font-weight: 500; }
+    .b-city { display: inline-block; margin-left: .45rem; padding: .05rem .5rem; border-radius: 999px; background: rgba(255,255,255,.1); font-size: .72rem; font-weight: 700; }
+    .calling .b-city { background: rgba(20,20,22,.12); }
     .lq-totals { display: flex; gap: .6rem; }
     .lq-totals div { display: flex; flex-direction: column; min-width: 104px; padding: .85rem 1rem; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
     .lq-totals strong { font-family: var(--font-display); font-size: 1.9rem; font-weight: 600; line-height: 1; }
@@ -186,8 +201,22 @@ export class LiveQueueComponent {
   protected readonly auth = inject(AuthService);
   protected readonly relativeTime = relativeTime;
 
+  /** City to show: null follows the visitor's chosen city, 'all' shows every city. */
+  readonly scope = input<string | null>(null);
+  /** Maximum clinics on the board; 0 shows every clinic. */
+  readonly limit = input(6);
+  /** Show the section's own heading (off when a page already has one). */
+  readonly showIntro = input(true);
+  /** Link through to the full public /queue page. */
+  readonly showMore = input(false);
+
+  protected readonly isAll = computed(() => this.scope() === 'all');
+  private readonly city = computed(() => (this.scope() && this.scope() !== 'all' ? this.scope()! : this.loc.city()));
+  protected readonly placeLabel = computed(() => (this.isAll() ? 'every city' : this.city()));
+
   private readonly cityToday = computed(() => {
-    const ids = new Set(this.hs.inCity(this.loc.city()).map((h) => h.id));
+    const list = this.isAll() ? this.hs.hospitals() : this.hs.inCity(this.city());
+    const ids = new Set(list.map((h) => h.id));
     const today = todayISO();
     return this.db.queues().filter((q) => q.queue_date === today && ids.has(q.hospital_id));
   });
@@ -213,6 +242,7 @@ export class LiveQueueComponent {
       out.push({
         id: hid,
         hospital: this.hs.hospital(hid)?.name ?? '',
+        city: this.hs.hospital(hid)?.city ?? '',
         dept: this.hs.department(now?.department_id ?? list.find((q) => q.department_id)?.department_id)?.name ?? 'Emergency',
         doctor: fullName(this.hs.profile(doctorId)),
         now,
@@ -224,7 +254,8 @@ export class LiveQueueComponent {
       });
     }
     // Calling first, then busiest.
-    return out.sort((a, b) => Number(b.calling) - Number(a.calling) || b.waiting - a.waiting).slice(0, 6);
+    const sorted = out.sort((a, b) => Number(b.calling) - Number(a.calling) || b.waiting - a.waiting);
+    return this.limit() > 0 ? sorted.slice(0, this.limit()) : sorted;
   });
 
   protected readonly recent = computed(() =>
