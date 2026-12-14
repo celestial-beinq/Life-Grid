@@ -23,6 +23,7 @@
           Hospitals <span class="count" [attr.aria-label]="cityCount() + ' in ' + loc.city()">{{ cityCount() }}</span>
         </a>
         <a routerLink="/doctors" routerLinkActive="active" ariaCurrentWhenActive="page">Doctors</a>
+        <a routerLink="/queue" routerLinkActive="active" ariaCurrentWhenActive="page"><span class="live-dot" aria-hidden="true"></span> Live queue</a>
         <a routerLink="/patient/emergency" class="emg"><span class="pulse" aria-hidden="true"></span> Emergency</a>
       </nav>
 
@@ -66,6 +67,7 @@
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
       <a routerLink="/hospitals" routerLinkActive="active">Hospitals <span class="count">{{ cityCount() }}</span></a>
       <a routerLink="/doctors" routerLinkActive="active">Doctors</a>
+      <a routerLink="/queue" routerLinkActive="active"><span class="live-dot" aria-hidden="true"></span> Live queue</a>
       <a routerLink="/patient/emergency" class="emg"><span class="pulse" aria-hidden="true"></span> Emergency</a>
     </nav>
     <div class="sheet-foot wrap">
