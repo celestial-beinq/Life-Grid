@@ -103,63 +103,70 @@
     </div>
   </section>
 
-  <!-- ============ 4. Registered Hospitals + Map ============ -->
+  <!-- ============ 4. Hospital finder: list + live map ============ -->
   <section class="sec" id="hospitals" aria-labelledby="hosp-h">
     <div class="wrap">
       <div class="hosp-header">
         <div>
           <span class="carely-pill">Hospital Directory</span>
           <h2 id="hosp-h">Where you can book in {{ loc.city() }}</h2>
-          <p>Live emergency bed capacity updated by each hospital’s triage team.</p>
+          <p>Beds and emergency intake are updated live by each hospital’s triage team.</p>
         </div>
-
         <div class="loc-tabs seg" role="group" aria-label="Switch location">
           @for (opt of loc.options; track opt.city) {
-            <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="loc.setCity(opt.city)">
-              {{ opt.city }}
-            </button>
+            <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="loc.setCity(opt.city); selectedHospitalId.set(null)">{{ opt.city }}</button>
           }
         </div>
       </div>
 
-      <div class="hosp-toolbar">
-        <div class="hosp-search-pill">
-          <i class="bi bi-search" aria-hidden="true"></i>
-          <label class="visually-hidden" for="dir-q">Filter hospitals</label>
-          <input id="dir-q" type="search" placeholder="Search hospital or department..."
-                 [ngModel]="query()" (ngModelChange)="query.set($event)" />
-        </div>
-        <a routerLink="/hospitals" class="see-all-link">
-          See all {{ allHospitals().length }} hospitals <i class="bi bi-arrow-right" aria-hidden="true"></i>
-        </a>
-      </div>
+      <div class="finder">
+        <aside class="rail" aria-label="Hospitals in {{ loc.city() }}">
+          <div class="rail-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label class="visually-hidden" for="dir-q">Filter hospitals</label>
+            <input id="dir-q" type="search" placeholder="Search hospital, area or department" autocomplete="off"
+                   [ngModel]="query()" (ngModelChange)="query.set($event)" />
+          </div>
+          <p class="rail-count">{{ directory().length }} {{ directory().length === 1 ? 'hospital' : 'hospitals' }} in {{ loc.city() }}</p>
 
-      <div class="hosp-split">
-        <div class="hosp-list">
-          @for (row of directory(); track row.h.id) {
-            @let st = bedStatus(row.h);
-            <article class="hcard" [class.active]="selectedHospitalId() === row.h.id" (click)="selectedHospitalId.set(row.h.id)">
-              <div class="hc-top">
-                <h3>{{ row.h.name }}</h3>
-                <span class="bed" [class]="'bed bed-' + st.tone">{{ st.label }}</span>
-              </div>
-              <p class="hc-addr"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ row.h.address }}</p>
-              <div class="hc-foot" (click)="$event.stopPropagation()">
-                <a [href]="'tel:' + row.h.emergency_phone" class="hc-phone">{{ row.h.emergency_phone }}</a>
-                <button type="button" class="pill pill-dark btn-xs" (click)="book(row.h.id)">Book here</button>
-              </div>
-            </article>
-          } @empty {
-            <div class="panel empty">
-              <p>No hospitals in {{ loc.city() }} match “{{ query() }}”.</p>
-              <button type="button" class="pill pill-dark" (click)="query.set('')">Show hospitals</button>
-            </div>
-          }
-        </div>
+          <ul class="rail-list">
+            @for (row of directory(); track row.h.id) {
+              @let st = bedStatus(row.h);
+              @let on = selectedHospitalId() === row.h.id;
+              <li class="rail-item" [class.on]="on">
+                <button type="button" class="rail-row" [attr.aria-pressed]="on" (click)="selectedHospitalId.set(on ? null : row.h.id)">
+                  <span class="rail-dot" [class]="'rail-dot dot-' + st.tone" aria-hidden="true"></span>
+                  <span class="rail-text">
+                    <strong>{{ row.h.name }}</strong>
+                    <span>{{ row.h.address }}</span>
+                  </span>
+                  <span class="bed" [class]="'bed bed-' + st.tone">{{ st.label }}</span>
+                </button>
+                @if (on) {
+                  <div class="rail-actions">
+                    <button type="button" class="pill pill-dark btn-xs" (click)="book(row.h.id)">Book here</button>
+                    <a class="pill pill-light btn-xs" [href]="'tel:' + row.h.emergency_phone"><i class="bi bi-telephone" aria-hidden="true"></i> Call</a>
+                    <a class="pill pill-light btn-xs" target="_blank" rel="noopener"
+                       [href]="'https://www.google.com/maps/dir/?api=1&destination=' + row.h.latitude + ',' + row.h.longitude">
+                      <i class="bi bi-sign-turn-right" aria-hidden="true"></i> Directions
+                    </a>
+                  </div>
+                }
+              </li>
+            } @empty {
+              <li class="rail-empty">
+                <p>No hospitals in {{ loc.city() }} match “{{ query() }}”.</p>
+                <button type="button" class="pill pill-light btn-xs" (click)="query.set('')">Clear search</button>
+              </li>
+            }
+          </ul>
 
-        <div class="hosp-map">
+          <a routerLink="/hospitals" class="rail-all">See every hospital in detail <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </aside>
+
+        <div class="finder-map">
           <app-hospital-map
-            [hospitals]="allHospitals()"
+            [hospitals]="mapHospitals()"
             [city]="loc.city()"
             [selectedId]="selectedHospitalId()"
             (selectHospital)="selectedHospitalId.set($event)"

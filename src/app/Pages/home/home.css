@@ -75,24 +75,10 @@ p { max-width: none; }
 .hosp-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
 .hosp-header h2 { font-size: clamp(1.85rem, 3.5vw, 2.6rem); margin: .85rem 0 .35rem; }
 .hosp-header p { color: var(--ink-2); margin: 0; }
-.hosp-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem; }
-.hosp-search-pill { flex: 1 1 280px; max-width: 440px; display: flex; align-items: center; gap: .65rem; background: #fff; border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 1rem; height: 46px; }
-.hosp-search-pill input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: .92rem; }
-.hosp-split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; align-items: stretch; }
-.hosp-list { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
-.hcard { background: #fff; border: 1px solid var(--border); border-radius: 22px; padding: 1.35rem 1.5rem; cursor: pointer; display: flex; flex-direction: column; gap: .55rem; }
-.hcard.active, .hcard:hover { border-color: var(--ink); box-shadow: var(--shadow-soft); }
-.hc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; flex-wrap: wrap; }
-.hc-top h3 { font-size: 1.08rem; margin: 0; }
 .bed { font-size: .74rem; font-weight: 600; padding: .2rem .65rem; border-radius: 999px; white-space: nowrap; }
 .bed-ok { background: #e6f6ef; color: var(--teal); }
 .bed-low { background: var(--amber-tint); color: var(--amber); }
 .bed-none { background: var(--emergency-tint); color: var(--emergency); }
-.hc-addr { font-size: .88rem; color: var(--ink-2); margin: 0; }
-.hc-foot { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding-top: .75rem; border-top: 1px solid var(--border); margin-top: .25rem; }
-.hc-phone { font-size: .86rem; color: var(--ink-2); text-decoration: none; }
-.hc-phone:hover { text-decoration: underline; color: var(--ink); }
-.hosp-map { min-height: 410px; }
 
 /* 5. Emergency */
 .emg-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
@@ -115,11 +101,10 @@ p { max-width: none; }
 
 /* Responsive */
 @media (max-width: 991.98px) {
-  .hero-grid, .how-grid, .hosp-split, .emg-cards, .faq { grid-template-columns: 1fr; gap: 2.5rem; }
+  .hero-grid, .how-grid, .finder, .emg-cards, .faq { grid-template-columns: 1fr; gap: 2.5rem; }
   .hero-visual { flex-direction: column; align-items: center; padding-bottom: 0; }
   .fl-token { position: static; width: min(360px, 100%); margin-top: 1rem; }
   .trio-grid { grid-template-columns: 1fr; }
-  .hosp-map { order: -1; min-height: 360px; }
 }
 @media (max-width: 639.98px) {
   .wrap { padding: 0 1.15rem; }
@@ -131,4 +116,49 @@ p { max-width: none; }
   .how-steps { grid-template-columns: 1fr; }
   .how-badge { margin: -24px .5rem 0; }
   .emg-card { padding: 1.65rem; }
+}
+
+/* ---------- Hospital finder: one card, list rail + live map ---------- */
+.finder {
+  display: grid; grid-template-columns: 380px minmax(0, 1fr); height: 600px;
+  background: #fff; border: 1px solid var(--border); border-radius: 28px; overflow: hidden;
+  box-shadow: 0 24px 60px -30px rgba(20,20,22,.25);
+}
+.rail { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); }
+.rail-search { display: flex; align-items: center; gap: .6rem; margin: 1.1rem 1.1rem .5rem; height: 48px; padding: 0 1rem; background: var(--surface-sunk); border-radius: 999px; border: 1px solid transparent; }
+.rail-search:focus-within { background: #fff; border-color: var(--ink); }
+.rail-search i { color: var(--ink-3); }
+.rail-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: .92rem; color: var(--ink); }
+.rail-count { margin: .35rem 1.35rem .5rem; font-size: .8rem; color: var(--ink-3); font-weight: 500; }
+.rail-list { list-style: none; margin: 0; padding: 0 .6rem; overflow-y: auto; flex: 1; min-height: 0; }
+.rail-item { border-radius: 16px; margin-bottom: 2px; }
+.rail-item.on { background: var(--surface-sunk); }
+.rail-row { width: 100%; display: flex; align-items: center; gap: .75rem; text-align: left; background: none; border: 0; padding: .8rem .75rem; border-radius: 16px; color: var(--ink); }
+.rail-row:hover { background: var(--surface-sunk); }
+.rail-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--ink); box-shadow: 0 0 0 4px rgba(20,20,22,.08); }
+.rail-dot.dot-low { background: #d97706; box-shadow: 0 0 0 4px rgba(217,119,6,.14); }
+.rail-dot.dot-none { background: var(--emergency); box-shadow: 0 0 0 4px rgba(220,38,38,.14); }
+.rail-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.rail-text strong { font-weight: 700; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-text span { font-size: .8rem; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-item.on .rail-text strong { white-space: normal; }
+.bed { flex: none; font-size: .72rem; font-weight: 700; padding: .22rem .6rem; border-radius: 999px; white-space: nowrap; }
+.bed-ok { background: #e6f6ef; color: var(--teal); }
+.bed-low { background: var(--amber-tint); color: var(--amber); }
+.bed-none { background: var(--emergency-tint); color: var(--emergency); }
+.rail-actions { display: flex; gap: .4rem; flex-wrap: wrap; padding: 0 .75rem .85rem 2.2rem; }
+.rail-actions .pill { height: 36px; padding: 0 .9rem; font-size: .82rem; }
+.rail-empty { padding: 1.5rem .75rem; color: var(--ink-2); font-size: .9rem; }
+.rail-empty p { margin: 0 0 .75rem; }
+.rail-all { margin: .25rem 1.1rem 1.1rem; padding-top: .9rem; border-top: 1px solid var(--border); color: var(--ink); font-weight: 600; font-size: .9rem; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
+.rail-all:hover { color: var(--teal); }
+.rail-all i { transition: transform 160ms ease; }
+.rail-all:hover i { transform: translateX(3px); }
+.finder-map { min-width: 0; min-height: 0; border-radius: 0; }
+
+@media (max-width: 991.98px) {
+  .finder { grid-template-columns: 1fr; height: auto; }
+  .finder-map { order: -1; height: 380px; }
+  .rail { border-right: 0; border-top: 1px solid var(--border); }
+  .rail-list { max-height: 420px; }
 }

@@ -26,6 +26,9 @@ export class Home {
   protected readonly query = signal('');
   protected readonly selectedHospitalId = signal<string | null>(null);
 
+  /** Same set as the list, so searching filters the map markers too. */
+  protected readonly mapHospitals = computed(() => this.directory().map((r) => r.h));
+
   protected readonly directory = computed(() => {
     const q = this.query().trim().toLowerCase();
     const list = this.allHospitals()
