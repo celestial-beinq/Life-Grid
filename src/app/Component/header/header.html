@@ -30,7 +30,7 @@
         <label class="city">
           <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
           <span class="visually-hidden">Your city</span>
-          <select name="city" [ngModel]="loc.city()" (ngModelChange)="loc.setCity($event)">
+          <select id="site-loc" name="city" [ngModel]="loc.city()" (ngModelChange)="loc.setCity($event)">
             @for (opt of loc.options; track opt.city) { <option [value]="opt.city">{{ opt.city }}</option> }
           </select>
         </label>
