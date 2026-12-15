@@ -1,7 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { DbService } from './db.service';
 import { Appointment, QueueEntry } from '../models';
-import { hhmm, minutesOf, pad, prettyTime, todayISO, uid } from '../utils';
+import { addDays, hhmm, minutesOf, pad, prettyTime, todayISO, uid } from '../utils';
+import { NotAllowedError, actorIn, ownerOrDesk } from './policy';
+
+/** How far ahead patients can book. */
+export const BOOKING_WINDOW_DAYS = 60;
+/** Upcoming bookings one patient may hold at once (stops slot hoarding). */
+export const MAX_ACTIVE_BOOKINGS = 5;
+/** Earliest check-in before the appointment time. */
+export const CHECKIN_EARLY_MIN = 120;
+const ACTIVE = ['scheduled', 'confirmed'];
 import { pushNotification } from './notify';
 import { fullName } from './hospital.service';
 
@@ -68,7 +77,36 @@ export class AppointmentService {
    */
   book(input: BookingInput): Appointment {
     let created: Appointment | undefined;
+    // Validated against the live slot list before the write, so a past,
+    // off-schedule or made-up time can never be stored.
+    const today = todayISO();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.appointment_date) || input.appointment_date < today) {
+      throw new Error('Pick a date from today onwards.');
+    }
+    if (input.appointment_date > addDays(today, BOOKING_WINDOW_DAYS)) {
+      throw new Error(`Bookings open up to ${BOOKING_WINDOW_DAYS} days ahead. Pick an earlier date.`);
+    }
+    const slot = this.slotsFor(input.doctor_id, input.appointment_date).find((s) => s.time === input.appointment_time);
+    if (!slot) throw new Error('That time isn’t in the doctor’s schedule. Pick one of the listed slots.');
+    if (!slot.available) throw new SlotTakenError();
+    const reason = (input.reason ?? '').trim().slice(0, 500);
     this.db.mutate((d) => {
+      actorIn(d, input.patient_id, 'patient');
+      const doctor = d.profiles.find((p) => p.id === input.doctor_id && p.role === 'doctor');
+      const dept = d.departments.find((x) => x.id === input.department_id);
+      if (!doctor || !dept || doctor.department_id !== dept.id || doctor.hospital_id !== input.hospital_id || dept.hospital_id !== input.hospital_id) {
+        throw new Error('This doctor doesn’t work in that department. Start the booking again.');
+      }
+      const mine = d.appointments.filter((a) => a.patient_id === input.patient_id && ACTIVE.includes(a.status) && a.appointment_date >= today);
+      if (mine.some((a) => a.appointment_date === input.appointment_date && a.appointment_time === input.appointment_time)) {
+        throw new Error('You already have an appointment at this time. Pick another slot.');
+      }
+      if (mine.some((a) => a.doctor_id === input.doctor_id && a.appointment_date === input.appointment_date)) {
+        throw new Error('You already have a booking with this doctor on that day. Open it from My appointments.');
+      }
+      if (mine.length >= MAX_ACTIVE_BOOKINGS) {
+        throw new Error(`You can hold up to ${MAX_ACTIVE_BOOKINGS} upcoming appointments. Cancel one you no longer need, then book again.`);
+      }
       const clash = d.appointments.some(
         (a) =>
           a.doctor_id === input.doctor_id &&
@@ -83,7 +121,7 @@ export class AppointmentService {
       do ref = `APT-${1000 + Math.floor(Math.random() * 9000)}`;
       while (refs.has(ref));
 
-      created = { ...input, id: uid(), status: 'confirmed', booking_reference: ref, created_at: new Date().toISOString() };
+      created = { ...input, reason, id: uid(), status: 'confirmed', booking_reference: ref, created_at: new Date().toISOString() };
       d.appointments.push(created);
 
       const doc = d.profiles.find((p) => p.id === input.doctor_id);
@@ -101,7 +139,13 @@ export class AppointmentService {
   cancel(id: string, actorId: string): void {
     this.db.mutate((d) => {
       const a = d.appointments.find((x) => x.id === id);
-      if (!a || !['scheduled', 'confirmed'].includes(a.status)) return;
+      if (!a) throw new Error('This appointment no longer exists.');
+      ownerOrDesk(d, actorId, a.patient_id, a.hospital_id);
+      if (!ACTIVE.includes(a.status)) throw new Error('Only upcoming appointments can be cancelled.');
+      if (a.appointment_date < todayISO()) throw new Error('This appointment has already passed.');
+      if (d.queues.some((q) => q.appointment_id === a.id)) {
+        throw new Error('You’re already checked in. Speak to the front desk if you need to leave the queue.');
+      }
       a.status = 'cancelled';
       pushNotification(d, a.patient_id, 'Appointment cancelled', `${a.booking_reference} has been cancelled. The slot is free for someone else.`, ['in_app', 'email']);
       this.db.log(actorId, { action: 'Cancelled appointment', entity: 'appointment', entity_id: a.id, detail: a.booking_reference }, d);
@@ -114,12 +158,18 @@ export class AppointmentService {
     this.db.mutate((d) => {
       const a = d.appointments.find((x) => x.id === appointmentId);
       if (!a) throw new Error('This appointment no longer exists.');
-      const today = todayISO();
-      if (a.appointment_date !== today) throw new Error('Check-in opens on the day of your appointment.');
+      ownerOrDesk(d, actorId, a.patient_id, a.hospital_id);
       const existing = d.queues.find((q) => q.appointment_id === a.id);
       if (existing) {
         entry = existing;
         return;
+      }
+      if (!ACTIVE.includes(a.status)) throw new Error('This appointment was cancelled or has ended, so it can’t be checked in.');
+      const today = todayISO();
+      if (a.appointment_date !== today) throw new Error('Check-in opens on the day of your appointment.');
+      const now = new Date();
+      if (minutesOf(a.appointment_time) - (now.getHours() * 60 + now.getMinutes()) > CHECKIN_EARLY_MIN) {
+        throw new Error('Check-in opens 2 hours before your appointment time. Come back a little later.');
       }
       const n =
         Math.max(0, ...d.queues.filter((q) => q.hospital_id === a.hospital_id && q.queue_date === today && q.queue_type === 'regular').map((q) => q.token_number)) + 1;
