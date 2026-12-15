@@ -135,6 +135,7 @@ function toneFor(id: string): (typeof TONES)[number] {
     @media (max-width: 991.98px) { .doc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 575.98px) {
       .wrap { padding: 0 1rem; }
+      .head-sec { padding: 2rem 1rem 1.75rem; }
       .doc-grid, .dm-meta { grid-template-columns: minmax(0, 1fr); }
     }
   `,
