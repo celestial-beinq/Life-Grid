@@ -8,6 +8,12 @@ import { DbService } from './db.service';
 const H1 = 'h-rivers-crest';
 const BAKARE = 'u-dr-bakare';
 
+/** Doctors start a consultation before finishing it, as on the desk. */
+function finish(queue: QueueService, id: string): void {
+  if (queue.entry(id)!.status === 'called') queue.start(id, BAKARE);
+  finish(queue, id);
+}
+
 describe('Queue and booking rules', () => {
   let queue: QueueService;
   let appts: AppointmentService;
@@ -43,7 +49,7 @@ describe('Queue and booking rules', () => {
     queue.complete(queue.activeFor(H1, BAKARE)!.id, BAKARE, '');
     const emg = queue.callNext(H1, BAKARE)!;
     expect(emg.queue_type).toBe('emergency');
-    queue.complete(emg.id, BAKARE, '');
+    finish(queue, emg.id);
 
     const called = queue.callNext(H1, BAKARE)!;
     expect(called.queue_type).toBe('regular');
@@ -54,7 +60,7 @@ describe('Queue and booking rules', () => {
     // Next time they're called twice and still absent → no-show.
     while (queue.lineFor(H1, BAKARE)[0].id !== called.id) {
       const q = queue.callNext(H1, BAKARE)!;
-      queue.complete(q.id, BAKARE, '');
+      finish(queue, q.id);
     }
     queue.callNext(H1, BAKARE);
     expect(queue.flagAbsent(called.id, BAKARE)).toBe('no_show');
