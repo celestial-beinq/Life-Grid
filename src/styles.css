@@ -302,7 +302,9 @@ a { text-underline-offset: 3px; }
 .divider { height: 1px; background: var(--border); border: 0; margin: 1.25rem 0; opacity: 1; }
 
 /* ---------- Tables ---------- */
-.table-frame { overflow-x: auto; }
+.table-frame { position: relative; overflow-x: auto; }
+/* Codes (APT-8492, REG-004) and times must not break at the hyphen or space; the frame scrolls instead. */
+.table-lg th, .table-lg td:first-child, .table-lg .tabular, .table-lg time { white-space: nowrap; }
 .table-lg {
   --bs-table-bg: transparent;
   --bs-table-color: var(--ink);
@@ -407,7 +409,9 @@ a { text-underline-offset: 3px; }
 @media (max-width: 575.98px) { .search { max-width: none; } }
 
 /* ---------- Segmented control (Carely pill bar) ---------- */
-.seg { display: inline-flex; padding: 4px; background: var(--surface-sunk); border-radius: 22px; gap: 4px; flex-wrap: wrap; max-width: 100%; justify-content: center; }
+.seg { display: inline-flex; padding: 4px; background: var(--surface-sunk); border-radius: 22px; gap: 4px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: 0 0 auto; white-space: nowrap; }
 .seg button {
   border: 0; background: transparent; color: var(--ink-2); font-weight: 500; font-size: var(--text-secondary);
   padding: 0.4rem 1rem; border-radius: 999px; min-height: 36px; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
