@@ -144,7 +144,7 @@ type Lookup =
     @media (max-width: 991.98px) { .intro { grid-template-columns: minmax(0, 1fr); gap: 2rem; } }
     @media (max-width: 575.98px) {
       .wrap { padding: 0 1rem; }
-      .intro { padding-top: 1.5rem; }
+      .intro { padding-top: 1.5rem; padding-bottom: 2rem; }
       .finder { padding: 1.25rem; border-radius: 22px; }
     }
   `,
