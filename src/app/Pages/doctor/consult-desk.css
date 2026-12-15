@@ -46,7 +46,7 @@
 .done-list li:last-child { border-bottom: 0; }
 
 @media (max-width: 991.98px) {
-  .split { grid-template-columns: 1fr; }
+  .split { grid-template-columns: minmax(0, 1fr); }
   .line { position: static; max-height: none; order: 2; }
 }
 @media (max-width: 575.98px) {
