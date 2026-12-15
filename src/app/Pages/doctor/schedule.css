@@ -10,4 +10,4 @@
 .bk-when, .bk-who { display: flex; flex-direction: column; min-width: 0; }
 .bk-who .text-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-@media (max-width: 1199.98px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 1199.98px) { .grid { grid-template-columns: minmax(0, 1fr); } }
