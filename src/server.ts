@@ -12,17 +12,46 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 
+// Don't advertise the framework to scanners.
+app.disable('x-powered-by');
+
 /**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
+ * Security headers on every response.
  *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
+ * Script rules live in the <meta> CSP that Angular's `autoCsp` build option
+ * writes into index.html (hash-based, so injected inline scripts never run).
+ * This header adds what a <meta> CSP can't: frame-ancestors (clickjacking),
+ * plus tight limits on where images, frames and requests may go.
+ * When Supabase is wired in, add its project URL (https and wss) to connect-src.
  */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'", // narrowed further by the autoCsp hashes in index.html
+  "style-src 'self' 'unsafe-inline'", // Angular component styles and Leaflet positioning
+  "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
+  "font-src 'self'",
+  "connect-src 'self'",
+  'frame-src https://www.openstreetmap.org',
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  'upgrade-insecure-requests',
+].join('; ');
+
+app.use((_req, res, next) => {
+  res.setHeader('Content-Security-Policy', CSP);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(), payment=(), usb=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  if (process.env['NODE_ENV'] === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+  }
+  next();
+});
 
 /**
  * Serve static files from /browser
@@ -39,6 +68,11 @@ app.use(
  * Handle all other requests by rendering the Angular application.
  */
 app.use((req, res, next) => {
+  // Only pages are rendered; anything else is a 405, not a full SSR pass.
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.status(405).set('Allow', 'GET, HEAD').end();
+    return;
+  }
   angularApp
     .handle(req)
     .then((response) =>
