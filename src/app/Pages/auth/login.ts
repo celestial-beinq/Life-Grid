@@ -52,7 +52,11 @@ export class LoginPage {
   }
 
   protected useDemo(email: string): void {
-    this.go(this.auth.signInAs(email));
+    try {
+      this.go(this.auth.signInAs(email));
+    } catch (e) {
+      this.error.set((e as Error).message);
+    }
   }
 
   private go(profile: Profile): void {
