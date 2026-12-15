@@ -249,7 +249,8 @@ a { text-underline-offset: 3px; }
 .invalid-feedback { color: var(--emergency); font-size: var(--text-meta); }
 .form-check-input:checked { background-color: var(--ink); border-color: var(--ink); }
 .form-check-input:focus { box-shadow: 0 0 0 3px rgba(246, 157, 255, 0.35); border-color: var(--ink); }
-.form-switch .form-check-input { width: 2.5em; height: 1.35em; cursor: pointer; }
+.form-switch { padding-left: 3.25em; }
+.form-switch .form-check-input { width: 2.5em; height: 1.35em; margin-left: -3.25em; margin-top: 0.1em; cursor: pointer; }
 
 /* ---------- Page frame ---------- */
 .page {
@@ -291,7 +292,8 @@ a { text-underline-offset: 3px; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
   padding: 1.125rem 1.5rem;
   border-bottom: 1px solid var(--border);
 }
