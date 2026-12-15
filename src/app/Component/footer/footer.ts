@@ -184,14 +184,14 @@ import { LogoComponent } from '../../shared/logo';
     .foot :focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
 
     @media (max-width: 1099.98px) {
-      .close { grid-template-columns: 1fr; align-items: start; }
+      .close { grid-template-columns: minmax(0, 1fr); align-items: start; }
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .brand { grid-column: 1 / -1; }
     }
     @media (max-width: 575.98px) {
       .foot-outer { padding: 0 .5rem .5rem; margin-top: 3rem; }
       .foot { border-radius: 26px; padding-top: 2.5rem; }
-      .tiles { grid-template-columns: 1fr; }
+      .tiles { grid-template-columns: minmax(0, 1fr); }
       .tile { min-height: 150px; }
       .live-link { margin-left: 0; width: 100%; }
       .grid { gap: 2rem 1.5rem; }
