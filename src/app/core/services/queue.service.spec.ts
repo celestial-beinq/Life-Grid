@@ -11,7 +11,7 @@ const BAKARE = 'u-dr-bakare';
 /** Doctors start a consultation before finishing it, as on the desk. */
 function finish(queue: QueueService, id: string): void {
   if (queue.entry(id)!.status === 'called') queue.start(id, BAKARE);
-  finish(queue, id);
+  queue.complete(id, BAKARE, '');
 }
 
 describe('Queue and booking rules', () => {
