@@ -66,7 +66,11 @@ export class AdminHospitalsPage {
   }
 
   protected toggleIntake(id: string, active: boolean): void {
-    this.hs.setIntake(id, !active, this.auth.user()!.id);
+    try {
+      this.hs.setIntake(id, !active, this.auth.user()!.id);
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+    }
   }
 
   protected onCityChange(city: string): void {
@@ -80,10 +84,15 @@ export class AdminHospitalsPage {
     this.submitted.set(true);
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
-    this.hs.addHospital(
-      { id: uid(), ...v, is_intake_active: true, beds_available: v.beds_total, icu_available: 0, created_at: new Date().toISOString() },
-      this.auth.user()!.id,
-    );
+    try {
+      this.hs.addHospital(
+        { id: uid(), ...v, is_intake_active: true, beds_available: v.beds_total, icu_available: 0, created_at: new Date().toISOString() },
+        this.auth.user()!.id,
+      );
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    }
     this.toast.show(`Registered ${v.name}. It now appears in booking and referrals.`, 'success');
     const meta = this.loc.meta();
     this.form.reset({ name: '', address: '', city: meta.city, latitude: meta.lat, longitude: meta.lng, emergency_phone: '', beds_total: 20 });
