@@ -79,7 +79,8 @@ export class AuthService {
     const cred = profile ? this.db.credentials()[profile.id] : undefined;
     const ok = !!cred && safeEqual(hashPassword(password, cred.salt), cred.hash);
     if (!profile || !ok) {
-      const fails = (lock && lock.until <= Date.now() ? 0 : (lock?.fails ?? 0)) + 1;
+      const expired = !!lock && lock.until > 0 && lock.until <= Date.now();
+      const fails = (expired ? 0 : (lock?.fails ?? 0)) + 1;
       this.attempts.set(lockKey, { fails, until: fails >= MAX_ATTEMPTS ? Date.now() + LOCK_MS : 0 });
       this.saveLocks();
       throw new Error(
