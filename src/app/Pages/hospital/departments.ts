@@ -52,10 +52,15 @@ export class DepartmentsPage {
   protected add(): void {
     this.tried.set(true);
     if (!this.valid()) return;
-    this.hs.addDepartment(
-      { id: uid(), hospital_id: this.hospitalId(), name: this.name().trim(), code: this.code().trim().toUpperCase(), created_at: new Date().toISOString() },
-      this.auth.user()!.id,
-    );
+    try {
+      this.hs.addDepartment(
+        { id: uid(), hospital_id: this.hospitalId(), name: this.name().trim(), code: this.code().trim().toUpperCase(), created_at: new Date().toISOString() },
+        this.auth.user()!.id,
+      );
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    }
     this.toast.show(`Added ${this.name().trim()}. Patients can book it once a doctor is assigned.`, 'success');
     this.name.set('');
     this.code.set('');

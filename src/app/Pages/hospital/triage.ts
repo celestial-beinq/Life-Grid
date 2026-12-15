@@ -92,7 +92,12 @@ export class TriagePage {
   }
 
   protected accept(e: EmergencyRequest): void {
-    this.emergencies.accept(e.id, this.auth.user()!.id);
+    try {
+      this.emergencies.accept(e.id, this.auth.user()!.id);
+    } catch (err) {
+      this.toast.show((err as Error).message, 'danger');
+      return;
+    }
     const updated = this.emergencies.get(e.id);
     this.toast.show(`Accepted ${e.reference} as ${updated?.token_code}. The patient has been told to come in.`, 'success');
     this.selectedId.set(null);
@@ -101,7 +106,12 @@ export class TriagePage {
   protected confirmDecline(): void {
     const e = this.selected();
     if (!e || !this.finalReason()) return;
-    this.emergencies.decline(e.id, this.finalReason(), this.auth.user()!.id);
+    try {
+      this.emergencies.decline(e.id, this.finalReason(), this.auth.user()!.id);
+    } catch (err) {
+      this.toast.show((err as Error).message, 'danger');
+      return;
+    }
     this.declining.set(false);
     this.otherReason.set('');
     this.toast.show(`Declined ${e.reference}. The patient is seeing nearby hospitals with space.`);

@@ -46,8 +46,8 @@
 .step-foot { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
 
 @media (max-width: 991.98px) {
-  .layout { grid-template-columns: 1fr; }
-  .summary { position: static; order: -1; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .summary { position: static; }
   .stepper .name { display: none; }
   .stepper .current .name { display: inline; }
 }

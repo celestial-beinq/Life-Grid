@@ -75,7 +75,12 @@ export class ProfilePage {
   protected save(): void {
     this.submitted.set(true);
     if (this.form.invalid) return;
-    this.auth.updateProfile(this.form.getRawValue());
+    try {
+      this.auth.updateProfile(this.form.getRawValue());
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    }
     this.form.markAsPristine();
     this.toast.show('Changes saved.', 'success');
   }

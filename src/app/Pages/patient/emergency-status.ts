@@ -84,7 +84,9 @@ export class EmergencyStatusPage {
 
   protected reroute(hospitalId: string): void {
     const r = this.req()!;
-    const next = this.emergencies.submit({
+    let next;
+    try {
+      next = this.emergencies.submit({
       patient_id: r.patient_id,
       hospital_id: hospitalId,
       triage_category: r.triage_category,
@@ -93,14 +95,23 @@ export class EmergencyStatusPage {
       patient_lat: r.patient_lat,
       patient_lng: r.patient_lng,
       referred_from_id: r.id,
-    });
+      });
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    }
     this.toast.show(`Sent to ${this.hs.hospital(hospitalId)?.name}. Waiting for their answer.`, 'success');
     this.router.navigate(['/patient/emergency', next.id]);
   }
 
   protected cancel(): void {
-    this.emergencies.cancel(this.id(), this.auth.user()!.id);
     this.cancelling.set(false);
+    try {
+      this.emergencies.cancel(this.id(), this.auth.user()!.id);
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    }
     this.toast.show('Request cancelled.');
   }
 }

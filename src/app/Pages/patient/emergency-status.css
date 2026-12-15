@@ -35,7 +35,7 @@
 .chain-sub { display: block; color: var(--ink-2); }
 
 @media (max-width: 991.98px) {
-  .grid { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 575.98px) {
   .ref-actions { width: 100%; }

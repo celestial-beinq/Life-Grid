@@ -107,18 +107,28 @@ export class FacilitySettingsPage {
   }
 
   protected setIntake(on: boolean): void {
-    this.hs.setIntake(this.hospital()!.id, on, this.auth.user()!.id);
     this.confirmPause.set(false);
+    try {
+      this.hs.setIntake(this.hospital()!.id, on, this.auth.user()!.id);
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    }
     this.toast.show(on ? 'Emergency intake resumed.' : 'Emergency intake paused.', 'success');
   }
 
   protected saveCapacity(): void {
     if (this.free() > this.total()) return;
-    this.hs.updateCapacity(
-      this.hospital()!.id,
-      { beds_total: this.total(), beds_available: this.free(), icu_available: this.icu(), emergency_phone: this.phone().trim() },
-      this.auth.user()!.id,
-    );
+    try {
+      this.hs.updateCapacity(
+        this.hospital()!.id,
+        { beds_total: this.total(), beds_available: this.free(), icu_available: this.icu(), emergency_phone: this.phone().trim() },
+        this.auth.user()!.id,
+      );
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    }
     this.dirty.set(false);
     this.toast.show('Capacity saved.', 'success');
   }

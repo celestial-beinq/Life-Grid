@@ -41,7 +41,7 @@ div.loc > i { margin-right: .375rem; }
 @media (max-width: 575.98px) {
   .emg-band-inner { padding: 1.25rem 1rem; }
   .call { width: 100%; }
-  .sevs { grid-template-columns: 1fr; }
+  .sevs { grid-template-columns: minmax(0, 1fr); }
   .recent a { grid-template-columns: 1fr auto; gap: .25rem 1rem; }
   .recent .text-meta { display: none; }
 }

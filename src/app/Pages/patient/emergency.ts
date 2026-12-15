@@ -111,7 +111,9 @@ export class EmergencyPage {
     if (this.missing().length || this.sending()) return;
     this.sending.set(true);
     const { lat, lng } = this.coords();
-    const req = this.emergencies.submit({
+    let req;
+    try {
+      req = this.emergencies.submit({
       patient_id: this.auth.user()!.id,
       hospital_id: this.selected()!,
       triage_category: this.category()!,
@@ -119,7 +121,12 @@ export class EmergencyPage {
       symptoms: this.symptoms().trim(),
       patient_lat: lat,
       patient_lng: lng,
-    });
+      });
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      this.sending.set(false);
+      return;
+    }
     this.toast.show(`Request ${req.reference} sent. The triage team has been alerted.`, 'success');
     this.router.navigate(['/patient/emergency', req.id]);
   }

@@ -156,13 +156,13 @@ import { Hospital } from '../../core/models';
     .map-col { position: sticky; top: 120px; height: 520px; }
 
     @media (max-width: 991.98px) {
-      .split-section { grid-template-columns: 1fr; }
+      .split-section { grid-template-columns: minmax(0, 1fr); }
       .map-col { position: static; height: 380px; order: -1; }
     }
     @media (max-width: 639.98px) {
       .wrap { padding: 0 1rem; }
       .hero-band { padding: 2rem 1rem 1.5rem; }
-      .h-item { grid-template-columns: 1fr; }
+      .h-item { grid-template-columns: minmax(0, 1fr); }
       .h-thumb { width: 100%; height: 150px; }
       .h-actions { flex-direction: row; }
       .search-box { flex-wrap: wrap; border-radius: 18px; padding: 0.65rem; }

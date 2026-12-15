@@ -141,7 +141,7 @@ type Lookup =
 
     .scope-row { display: flex; justify-content: flex-start; margin-bottom: -.5rem; }
 
-    @media (max-width: 991.98px) { .intro { grid-template-columns: 1fr; gap: 2rem; } }
+    @media (max-width: 991.98px) { .intro { grid-template-columns: minmax(0, 1fr); gap: 2rem; } }
     @media (max-width: 575.98px) {
       .wrap { padding: 0 1rem; }
       .intro { padding-top: 1.5rem; }

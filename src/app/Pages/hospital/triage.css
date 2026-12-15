@@ -38,7 +38,7 @@ fieldset legend { font-size: var(--text-secondary); }
 .form-check { margin-bottom: .375rem; }
 
 @media (max-width: 991.98px) {
-  .split { grid-template-columns: 1fr; }
+  .split { grid-template-columns: minmax(0, 1fr); }
   .list { position: static; max-height: 360px; }
   .cap { gap: 1.25rem; }
 }
