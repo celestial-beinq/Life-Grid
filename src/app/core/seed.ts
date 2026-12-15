@@ -12,7 +12,7 @@ import {
 import { addDays, pad, todayISO } from './utils';
 import { hashPassword } from './crypto';
 
-export const DB_VERSION = 6;
+export const DB_VERSION = 7;
 export const DEMO_PASSWORD = 'demo1234';
 
 /** Deterministic PRNG so demo history looks the same on every reset. */
@@ -198,9 +198,12 @@ export function buildSeed(): DbState {
   for (const d of departments) {
     const count = d.id === 'd-rivers-crest-gen' ? 1 : d.hospital_id === 'h-rivers-crest' ? 2 : 1;
     for (let i = 0; i < count; i++) {
-      const [first, last] = doctorNames[nameIdx % doctorNames.length];
+      // Pair first and last names on a rotating offset so no two doctors share a full name.
+      const n = doctorNames.length;
+      const first = doctorNames[nameIdx % n][0];
+      const last = doctorNames[(nameIdx + Math.floor(nameIdx / n) * 7) % n][1];
       nameIdx++;
-      const suffix = nameIdx > doctorNames.length ? String(nameIdx) : '';
+      const suffix = nameIdx > n * n ? String(nameIdx) : '';
       profiles.push({
         id: `u-doc-${nameIdx}`, first_name: first, last_name: last,
         email: `${first.toLowerCase()}.${last.toLowerCase()}${suffix}@lifegrid.ng`,
