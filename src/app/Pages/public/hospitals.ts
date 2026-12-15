@@ -162,6 +162,7 @@ import { Hospital } from '../../core/models';
     @media (max-width: 639.98px) {
       .wrap { padding: 0 1rem; }
       .hero-band { padding: 2rem 1rem 1.5rem; }
+      .split-section { padding-bottom: 3rem; }
       .h-item { grid-template-columns: minmax(0, 1fr); }
       .h-thumb { width: 100%; height: 150px; }
       .h-actions { flex-direction: row; }
