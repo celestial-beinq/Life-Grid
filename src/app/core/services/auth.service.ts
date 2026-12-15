@@ -9,6 +9,9 @@ import { hashPassword, makeCredential, safeEqual } from '../crypto';
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 60_000;
+const LOCK_KEY = 'lifegrid.signin-locks';
+/** Upper bounds keep the 1,000-round hash and stored records from being abused with huge input. */
+export const LIMITS = { name: 60, email: 254, password: 128, identifier: 254 } as const;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^\+?[0-9\s-]{10,16}$/;
 
@@ -18,6 +21,14 @@ export function phoneKey(s: string): string {
 }
 
 const SESSION_KEY = 'lifegrid.session';
+
+/** The most common leaked passwords that still pass an 8-character minimum. */
+const WEAK_PASSWORDS = new Set([
+  'password', 'password1', 'password123', '12345678', '123456789', '1234567890', '87654321',
+  'qwertyuiop', 'qwerty123', 'iloveyou', 'abcd1234', '11111111', '00000000', 'letmein1',
+  'welcome1', 'admin123', 'passw0rd', 'football', 'baseball', 'sunshine', 'princess',
+  'lifegrid', 'demo1234',
+]);
 
 export interface RegisterInput {
   first_name: string;
@@ -42,13 +53,20 @@ export class AuthService {
   });
   readonly isSignedIn = computed(() => this.user() !== null);
 
-  /** Failed sign-in attempts per identifier (in memory; Supabase rate-limits server-side). */
-  private readonly attempts = new Map<string, { fails: number; until: number }>();
+  /**
+   * Failed sign-in attempts per identifier. Kept in storage so a page reload
+   * doesn't reset the lockout. (Supabase Auth also rate-limits server-side.)
+   */
+  private readonly attempts = this.readLocks();
 
   /** Sign in with an email address or a phone number. */
   signIn(identifier: string, password: string, remember = true): Profile {
+    if (identifier.length > LIMITS.identifier || password.length > LIMITS.password) {
+      throw new Error('Those details don’t match an account. Check them and try again.');
+    }
     const id = identifier.trim().toLowerCase();
-    const lockKey = id;
+    // Phone numbers can be typed many ways; lock on the normalised form so spacing can't dodge the limit.
+    const lockKey = EMAIL_RE.test(id) ? id : phoneKey(id) || id;
     const lock = this.attempts.get(lockKey);
     if (lock && lock.until > Date.now()) {
       const secs = Math.ceil((lock.until - Date.now()) / 1000);
@@ -63,6 +81,7 @@ export class AuthService {
     if (!profile || !ok) {
       const fails = (lock && lock.until <= Date.now() ? 0 : (lock?.fails ?? 0)) + 1;
       this.attempts.set(lockKey, { fails, until: fails >= MAX_ATTEMPTS ? Date.now() + LOCK_MS : 0 });
+      this.saveLocks();
       throw new Error(
         fails >= MAX_ATTEMPTS
           ? 'Too many attempts. Wait a minute, then try again.'
@@ -70,6 +89,7 @@ export class AuthService {
       );
     }
     this.attempts.delete(lockKey);
+    this.saveLocks();
     this.setSession(profile.id, remember);
     return profile;
   }
@@ -84,9 +104,18 @@ export class AuthService {
     const first = input.first_name.trim();
     const last = input.last_name.trim();
     if (!first || !last) throw new Error('Enter your first and last name.');
-    if (!EMAIL_RE.test(email)) throw new Error('Enter a valid email address.');
+    if (first.length > LIMITS.name || last.length > LIMITS.name) throw new Error(`Keep each name under ${LIMITS.name} characters.`);
+    if (email.length > LIMITS.email || !EMAIL_RE.test(email)) throw new Error('Enter a valid email address.');
     if (!PHONE_RE.test(input.phone_number.trim())) throw new Error('Enter a valid phone number, like 0803 123 4567.');
-    if ((input.password ?? '').length < 8) throw new Error('Use a password of at least 8 characters.');
+    const pw = input.password ?? '';
+    if (pw.length < 8) throw new Error('Use a password of at least 8 characters.');
+    if (pw.length > LIMITS.password) throw new Error(`Use a password of at most ${LIMITS.password} characters.`);
+    if (/^(.)\1+$/.test(pw) || WEAK_PASSWORDS.has(pw.toLowerCase())) {
+      throw new Error('That password is too easy to guess. Try a longer phrase or mix in numbers and symbols.');
+    }
+    if (pw.toLowerCase().includes(email.split('@')[0]) && email.split('@')[0].length >= 4) {
+      throw new Error('Don’t use your email name in your password. Pick something only you would know.');
+    }
     if (this.db.profiles().some((p) => p.email.trim().toLowerCase() === email)) {
       throw new Error('An account with this email already exists. Sign in instead.');
     }
@@ -118,10 +147,12 @@ export class AuthService {
     const clean: typeof patch = {};
     if (patch.first_name !== undefined) {
       if (!patch.first_name.trim()) throw new Error('Enter your first name.');
+      if (patch.first_name.trim().length > LIMITS.name) throw new Error(`Keep each name under ${LIMITS.name} characters.`);
       clean.first_name = patch.first_name.trim();
     }
     if (patch.last_name !== undefined) {
       if (!patch.last_name.trim()) throw new Error('Enter your last name.');
+      if (patch.last_name.trim().length > LIMITS.name) throw new Error(`Keep each name under ${LIMITS.name} characters.`);
       clean.last_name = patch.last_name.trim();
     }
     if (patch.phone_number !== undefined) {
@@ -160,9 +191,39 @@ export class AuthService {
   private readSession(): string | null {
     if (!this.browser) return null;
     try {
-      return localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY);
+      const id = localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY);
+      // Ignore anything that isn't a plain id (tampered or corrupted storage).
+      return id && /^[\w-]{1,64}$/.test(id) ? id : null;
     } catch {
       return null;
+    }
+  }
+
+  private readLocks(): Map<string, { fails: number; until: number }> {
+    const map = new Map<string, { fails: number; until: number }>();
+    if (!this.browser) return map;
+    try {
+      const raw = JSON.parse(localStorage.getItem(LOCK_KEY) ?? '{}') as Record<string, unknown>;
+      for (const [k, v] of Object.entries(raw)) {
+        const fails = Number((v as { fails?: unknown })?.fails);
+        const until = Number((v as { until?: unknown })?.until);
+        if (Number.isFinite(fails) && Number.isFinite(until)) map.set(k, { fails, until });
+      }
+    } catch {
+      /* start clean */
+    }
+    return map;
+  }
+
+  private saveLocks(): void {
+    if (!this.browser) return;
+    try {
+      // Drop expired entries so the record stays small.
+      const now = Date.now();
+      const live = [...this.attempts].filter(([, v]) => v.until > now || v.fails > 0).slice(-50);
+      localStorage.setItem(LOCK_KEY, JSON.stringify(Object.fromEntries(live)));
+    } catch {
+      /* lockout stays in memory */
     }
   }
 }
