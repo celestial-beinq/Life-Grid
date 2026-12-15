@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, LIMITS } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LocationService } from '../../core/services/location.service';
 import { AuthBrandComponent } from './auth-brand';
@@ -33,13 +33,13 @@ export class RegisterPage {
 
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly details = this.fb.group({
-    full_name: [[this.prefill.get('first'), this.prefill.get('last')].filter(Boolean).join(' '), [Validators.required, Validators.pattern(/\S+\s+\S+/)]],
+    full_name: [[this.prefill.get('first'), this.prefill.get('last')].filter(Boolean).join(' '), [Validators.required, Validators.pattern(/\S+\s+\S+/), Validators.maxLength(LIMITS.name * 2)]],
     phone_number: [this.prefill.get('phone') ?? '', [Validators.required, Validators.pattern(/^\+?[0-9\s-]{10,16}$/)]],
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(LIMITS.email)]],
   });
   protected readonly security = this.fb.group(
     {
-      password: ['', [Validators.required, Validators.minLength(8)]],
+      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(LIMITS.password)]],
       confirm: ['', Validators.required],
       agree: [false, Validators.requiredTrue],
     },
@@ -50,7 +50,7 @@ export class RegisterPage {
     full_name: 'Enter your first and last name.',
     phone_number: 'Enter a phone number like 0803 123 4567.',
     email: 'Enter an email address like name@example.com.',
-    password: 'Use at least 8 characters.',
+    password: `Use between 8 and ${LIMITS.password} characters.`,
     confirm: 'The two passwords don’t match.',
     agree: 'Tick this to continue.',
   };
