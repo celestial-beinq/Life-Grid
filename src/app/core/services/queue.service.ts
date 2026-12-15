@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { DbService } from './db.service';
-import { DbState, QueueEntry } from '../models';
+import { DbState, QueueEntry, QueueStatus } from '../models';
+import { NotAllowedError, actorIn } from './policy';
 import { minutesSince, todayISO } from '../utils';
 import { pushNotification } from './notify';
 
@@ -87,12 +88,14 @@ export class QueueService {
   }
 
   callNext(hospitalId: string, doctorId: string): QueueEntry | undefined {
+    const doc = this.db.profiles().find((p) => p.id === doctorId);
+    if (!doc || doc.role !== 'doctor' || doc.hospital_id !== hospitalId) throw new NotAllowedError();
     if (this.activeFor(hospitalId, doctorId)) {
       throw new Error('Finish or flag the current patient before calling the next one.');
     }
     const next = this.lineFor(hospitalId, doctorId)[0];
     if (!next) return undefined;
-    this.transition(next.id, doctorId, (q, d) => {
+    this.transition(next.id, doctorId, ['waiting'], (q, d) => {
       q.status = 'called';
       q.doctor_id = doctorId;
       q.call_count += 1;
@@ -105,7 +108,7 @@ export class QueueService {
   }
 
   recall(entryId: string, doctorId: string): void {
-    this.transition(entryId, doctorId, (q, d) => {
+    this.transition(entryId, doctorId, ['called'], (q, d) => {
       q.call_count += 1;
       q.called_at = new Date().toISOString();
       pushNotification(d, q.patient_id, `${q.token_code}, second call`, 'The doctor is waiting for you. Please come to the consulting room.');
@@ -114,7 +117,7 @@ export class QueueService {
   }
 
   start(entryId: string, doctorId: string): void {
-    this.transition(entryId, doctorId, (q) => {
+    this.transition(entryId, doctorId, ['called'], (q) => {
       q.status = 'in_consultation';
       q.started_at = new Date().toISOString();
       return 'Started consultation';
@@ -122,10 +125,10 @@ export class QueueService {
   }
 
   complete(entryId: string, doctorId: string, notes: string): void {
-    this.transition(entryId, doctorId, (q, d) => {
+    this.transition(entryId, doctorId, ['in_consultation'], (q, d) => {
       q.status = 'completed';
       q.completed_at = new Date().toISOString();
-      q.notes = notes.trim() || undefined;
+      q.notes = notes.trim().slice(0, 2000) || undefined;
       const apt = d.appointments.find((a) => a.id === q.appointment_id);
       if (apt) apt.status = 'completed';
       pushNotification(d, q.patient_id, 'Consultation complete', `Thanks for visiting. Your notes for ${q.token_code} are saved to your record.`, ['in_app', 'email']);
@@ -136,7 +139,7 @@ export class QueueService {
   /** 12a: after two calls, a no-show; otherwise move to the back of the line. */
   flagAbsent(entryId: string, doctorId: string): 'requeued' | 'no_show' {
     let outcome: 'requeued' | 'no_show' = 'requeued';
-    this.transition(entryId, doctorId, (q, d) => {
+    this.transition(entryId, doctorId, ['called'], (q, d) => {
       if (q.call_count >= 2) {
         q.status = 'no_show';
         outcome = 'no_show';
@@ -154,10 +157,20 @@ export class QueueService {
     return outcome;
   }
 
-  private transition(entryId: string, actorId: string, fn: (q: QueueEntry, d: DbState) => string): void {
+  /**
+   * Every queue move goes through here: only a doctor at this facility, only
+   * on their own patient (or an unassigned emergency when calling), and only
+   * from the states the move makes sense from.
+   */
+  private transition(entryId: string, actorId: string, from: QueueStatus[], fn: (q: QueueEntry, d: DbState) => string): void {
     this.db.mutate((d) => {
       const q = d.queues.find((x) => x.id === entryId);
-      if (!q) return;
+      if (!q) throw new Error('This token is no longer in the queue.');
+      const doc = actorIn(d, actorId, 'doctor');
+      if (doc.hospital_id !== q.hospital_id) throw new NotAllowedError();
+      const claimable = q.status === 'waiting' && !q.doctor_id && q.queue_type === 'emergency';
+      if (q.doctor_id !== doc.id && !claimable) throw new NotAllowedError('This patient is with another doctor.');
+      if (!from.includes(q.status)) throw new Error('This token has moved on already. The list will refresh.');
       const action = fn(q, d);
       this.db.log(actorId, { action, entity: 'queue', entity_id: q.id, detail: q.token_code }, d);
     });
