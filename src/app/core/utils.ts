@@ -32,7 +32,7 @@ export function hhmm(mins: number): string {
 /** 24h "14:30" → "2:30 pm" */
 export function prettyTime(t: string): string {
   const [h, m] = t.split(':').map(Number);
-  const suffix = h >= 12 ? 'pm' : 'am';
+  const suffix = h >= 12 ? 'PM' : 'AM';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
 }
