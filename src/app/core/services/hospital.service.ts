@@ -115,13 +115,17 @@ export class HospitalService {
     this.db.mutate((d) => {
       actorIn(d, actorId, 'system_admin');
       if (!h.name.trim() || !h.address.trim() || !h.city.trim()) throw new Error('Enter the hospital name, address and city.');
+      if (h.name.trim().length > 120 || h.address.trim().length > 200 || h.city.trim().length > 60) {
+        throw new Error('Shorten the hospital name (120), address (200) or city (60 characters).');
+      }
+      if (!/^\+?[0-9\s-]{7,16}$/.test((h.emergency_phone ?? '').trim())) throw new Error('Enter a valid emergency phone number.');
       if (d.hospitals.some((x) => x.name.trim().toLowerCase() === h.name.trim().toLowerCase())) {
         throw new Error('A hospital with this name is already registered.');
       }
       if (!Number.isFinite(h.latitude) || !Number.isFinite(h.longitude) || Math.abs(h.latitude) > 90 || Math.abs(h.longitude) > 180) {
         throw new Error('Enter a valid map location (latitude and longitude).');
       }
-      h = { ...h, name: h.name.trim(), beds_total: cleanInt(h.beds_total, 0, 5000) };
+      h = { ...h, name: h.name.trim(), address: h.address.trim(), city: h.city.trim(), emergency_phone: h.emergency_phone.trim(), beds_total: cleanInt(h.beds_total, 0, 5000) };
       h.beds_available = Math.min(cleanInt(h.beds_available, 0, 5000), h.beds_total);
       h.icu_available = Math.min(cleanInt(h.icu_available, 0, 5000), h.beds_total);
       d.hospitals.push(h);
@@ -135,6 +139,8 @@ export class HospitalService {
       const name = dept.name.trim();
       const code = dept.code.trim().toUpperCase();
       if (!name || !code) throw new Error('Enter a department name and short code.');
+      if (name.length > 80) throw new Error('Keep the department name under 80 characters.');
+      if (!/^[A-Z0-9]{1,5}$/.test(code)) throw new Error('Use 1 to 5 letters or numbers for the short code, like OPH.');
       const clash = d.departments.some(
         (x) => x.hospital_id === dept.hospital_id && (x.name.toLowerCase() === name.toLowerCase() || x.code === code),
       );
