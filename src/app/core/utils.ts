@@ -72,6 +72,13 @@ export function directionsUrl(fromLat: number, fromLng: number, toLat: number, t
 }
 
 export function osmEmbedUrl(lat: number, lng: number, span = 0.03): string {
+  // Callers mark this URL as trusted for an <iframe>, so only real coordinates may reach it.
+  lat = Number(lat);
+  lng = Number(lng);
+  span = Number(span);
+  if (![lat, lng, span].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || span <= 0 || span > 1) {
+    lat = 0; lng = 0; span = 0.03;
+  }
   const bbox = [lng - span, lat - span * 0.6, lng + span, lat + span * 0.6].join(',');
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`;
 }
