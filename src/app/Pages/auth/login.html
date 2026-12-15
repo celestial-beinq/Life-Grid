@@ -24,7 +24,7 @@
           <label for="identifier">Email address or phone number</label>
           <div class="input-ico">
             <i class="bi bi-envelope" aria-hidden="true"></i>
-            <input id="identifier" formControlName="identifier" autocomplete="username" placeholder="Enter your email or phone number"
+            <input id="identifier" formControlName="identifier" autocomplete="username" maxlength="254" placeholder="Enter your email or phone number"
                    [class.bad]="bad('identifier')" aria-describedby="id-err" (input)="error.set(null)" />
           </div>
           @if (bad('identifier')) { <p class="err" id="id-err">Enter your email address or phone number.</p> }
@@ -34,7 +34,7 @@
           <label for="password">Password</label>
           <div class="input-ico has-toggle">
             <i class="bi bi-lock" aria-hidden="true"></i>
-            <input id="password" [type]="showPw() ? 'text' : 'password'" formControlName="password" autocomplete="current-password"
+            <input id="password" [type]="showPw() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" maxlength="128"
                    placeholder="Enter your password" [class.bad]="bad('password')" aria-describedby="pw-err" (input)="error.set(null)" />
             <button type="button" class="toggle" (click)="showPw.set(!showPw())"
                     [attr.aria-label]="showPw() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showPw()">
