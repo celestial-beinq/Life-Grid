@@ -94,7 +94,7 @@ main { flex: 1; outline: none; }
 .scrim { display: none; }
 
 @media (max-width: 1099.98px) {
-  .app { grid-template-columns: 1fr; }
+  .app { grid-template-columns: minmax(0, 1fr); }
   .side { position: fixed; z-index: 1050; inset: 10px auto 10px 10px; width: 290px; height: auto; margin: 0; transform: translateX(calc(-100% - 20px)); transition: transform 220ms ease; }
   .nav-open .side { transform: none; }
   .side-close { display: grid; place-items: center; }
