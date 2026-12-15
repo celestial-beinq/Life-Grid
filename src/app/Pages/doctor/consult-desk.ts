@@ -77,23 +77,39 @@ export class ConsultDeskPage {
   }
 
   protected recall(q: QueueEntry): void {
-    this.queue.recall(q.id, this.me().id);
-    this.toast.show(`Called ${q.token_code} again.`);
+    this.run(() => {
+      this.queue.recall(q.id, this.me().id);
+      this.toast.show(`Called ${q.token_code} again.`);
+    });
   }
 
   protected start(q: QueueEntry): void {
-    this.queue.start(q.id, this.me().id);
-    this.notes.set('');
+    this.run(() => {
+      this.queue.start(q.id, this.me().id);
+      this.notes.set('');
+    });
   }
 
   protected finish(q: QueueEntry): void {
-    this.queue.complete(q.id, this.me().id, this.notes());
-    this.notes.set('');
-    this.toast.show(`Finished ${q.token_code}. Notes saved.`, 'success');
+    this.run(() => {
+      this.queue.complete(q.id, this.me().id, this.notes());
+      this.notes.set('');
+      this.toast.show(`Finished ${q.token_code}. Notes saved.`, 'success');
+    });
   }
 
   protected flag(q: QueueEntry): void {
-    const outcome = this.queue.flagAbsent(q.id, this.me().id);
-    this.toast.show(outcome === 'no_show' ? `${q.token_code} marked as no-show.` : `${q.token_code} moved to the back of the line.`);
+    this.run(() => {
+      const outcome = this.queue.flagAbsent(q.id, this.me().id);
+      this.toast.show(outcome === 'no_show' ? `${q.token_code} marked as no-show.` : `${q.token_code} moved to the back of the line.`);
+    });
+  }
+
+  private run(action: () => void): void {
+    try {
+      action();
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+    }
   }
 }
