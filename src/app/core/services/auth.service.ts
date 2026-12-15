@@ -5,6 +5,17 @@ import { DbService } from './db.service';
 import { Profile, ROLE_HOME } from '../models';
 import { DEMO_PASSWORD } from '../seed';
 import { uid } from '../utils';
+import { hashPassword, makeCredential, safeEqual } from '../crypto';
+
+const MAX_ATTEMPTS = 5;
+const LOCK_MS = 60_000;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_RE = /^\+?[0-9\s-]{10,16}$/;
+
+/** Comparable form of a Nigerian phone number: digits only, +234 → 0. */
+export function phoneKey(s: string): string {
+  return s.replace(/\D/g, '').replace(/^234/, '0');
+}
 
 const SESSION_KEY = 'lifegrid.session';
 
@@ -31,17 +42,34 @@ export class AuthService {
   });
   readonly isSignedIn = computed(() => this.user() !== null);
 
+  /** Failed sign-in attempts per identifier (in memory; Supabase rate-limits server-side). */
+  private readonly attempts = new Map<string, { fails: number; until: number }>();
+
   /** Sign in with an email address or a phone number. */
   signIn(identifier: string, password: string, remember = true): Profile {
     const id = identifier.trim().toLowerCase();
-    const digits = (s: string) => s.replace(/\D/g, '').replace(/^234/, '0');
-    const asPhone = digits(id);
+    const lockKey = id;
+    const lock = this.attempts.get(lockKey);
+    if (lock && lock.until > Date.now()) {
+      const secs = Math.ceil((lock.until - Date.now()) / 1000);
+      throw new Error(`Too many attempts. Wait ${secs} seconds, then try again.`);
+    }
+    const asPhone = phoneKey(id);
     const profile = this.db
       .profiles()
-      .find((p) => p.email.toLowerCase() === id || (asPhone.length >= 10 && digits(p.phone_number) === asPhone));
-    if (!profile || password !== DEMO_PASSWORD) {
-      throw new Error('Those details don’t match an account. Check them and try again.');
+      .find((p) => p.email.toLowerCase() === id || (asPhone.length >= 10 && phoneKey(p.phone_number) === asPhone));
+    const cred = profile ? this.db.credentials()[profile.id] : undefined;
+    const ok = !!cred && safeEqual(hashPassword(password, cred.salt), cred.hash);
+    if (!profile || !ok) {
+      const fails = (lock && lock.until <= Date.now() ? 0 : (lock?.fails ?? 0)) + 1;
+      this.attempts.set(lockKey, { fails, until: fails >= MAX_ATTEMPTS ? Date.now() + LOCK_MS : 0 });
+      throw new Error(
+        fails >= MAX_ATTEMPTS
+          ? 'Too many attempts. Wait a minute, then try again.'
+          : 'Those details don’t match an account. Check them and try again.',
+      );
     }
+    this.attempts.delete(lockKey);
     this.setSession(profile.id, remember);
     return profile;
   }
@@ -52,13 +80,24 @@ export class AuthService {
   }
 
   register(input: RegisterInput): Profile {
-    const exists = this.db.profiles().some((p) => p.email.toLowerCase() === input.email.toLowerCase());
-    if (exists) throw new Error('An account with this email already exists. Sign in instead.');
+    const email = input.email.trim().toLowerCase();
+    const first = input.first_name.trim();
+    const last = input.last_name.trim();
+    if (!first || !last) throw new Error('Enter your first and last name.');
+    if (!EMAIL_RE.test(email)) throw new Error('Enter a valid email address.');
+    if (!PHONE_RE.test(input.phone_number.trim())) throw new Error('Enter a valid phone number, like 0803 123 4567.');
+    if ((input.password ?? '').length < 8) throw new Error('Use a password of at least 8 characters.');
+    if (this.db.profiles().some((p) => p.email.trim().toLowerCase() === email)) {
+      throw new Error('An account with this email already exists. Sign in instead.');
+    }
+    if (this.db.profiles().some((p) => phoneKey(p.phone_number) === phoneKey(input.phone_number))) {
+      throw new Error('This phone number is already linked to an account. Sign in instead.');
+    }
     const profile: Profile = {
       id: uid(),
-      first_name: input.first_name.trim(),
-      last_name: input.last_name.trim(),
-      email: input.email.trim(),
+      first_name: first,
+      last_name: last,
+      email,
       phone_number: input.phone_number.trim(),
       role: 'patient',
       account_type: input.account_type ?? 'self',
@@ -66,6 +105,7 @@ export class AuthService {
     };
     this.db.mutate((d) => {
       d.profiles.push(profile);
+      d.credentials[profile.id] = makeCredential(input.password);
       this.db.log(profile.id, { action: 'Registered account', entity: 'profile', entity_id: profile.id, detail: profile.email }, d);
     });
     this.setSession(profile.id);
@@ -74,10 +114,25 @@ export class AuthService {
 
   updateProfile(patch: Partial<Pick<Profile, 'first_name' | 'last_name' | 'phone_number'>>): void {
     const id = this.sessionId();
-    if (!id) return;
+    if (!id) throw new Error('Sign in again to update your profile.');
+    const clean: typeof patch = {};
+    if (patch.first_name !== undefined) {
+      if (!patch.first_name.trim()) throw new Error('Enter your first name.');
+      clean.first_name = patch.first_name.trim();
+    }
+    if (patch.last_name !== undefined) {
+      if (!patch.last_name.trim()) throw new Error('Enter your last name.');
+      clean.last_name = patch.last_name.trim();
+    }
+    if (patch.phone_number !== undefined) {
+      if (!PHONE_RE.test(patch.phone_number.trim())) throw new Error('Enter a valid phone number, like 0803 123 4567.');
+      const taken = this.db.profiles().some((p) => p.id !== id && phoneKey(p.phone_number) === phoneKey(patch.phone_number!));
+      if (taken) throw new Error('That phone number belongs to another account.');
+      clean.phone_number = patch.phone_number.trim();
+    }
     this.db.mutate((d) => {
       const p = d.profiles.find((x) => x.id === id);
-      if (p) Object.assign(p, patch);
+      if (p) Object.assign(p, clean);
     });
   }
 
