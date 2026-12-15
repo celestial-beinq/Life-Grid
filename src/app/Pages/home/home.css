@@ -101,10 +101,10 @@ p { max-width: none; }
 
 /* Responsive */
 @media (max-width: 991.98px) {
-  .hero-grid, .how-grid, .emg-cards, .faq { grid-template-columns: 1fr; gap: 2.5rem; }
+  .hero-grid, .how-grid, .emg-cards, .faq { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
   .hero-visual { flex-direction: column; align-items: center; padding-bottom: 0; }
   .fl-token { position: static; width: min(360px, 100%); margin-top: 1rem; }
-  .trio-grid { grid-template-columns: 1fr; }
+  .trio-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 639.98px) {
   .wrap { padding: 0 1.15rem; }
@@ -113,7 +113,7 @@ p { max-width: none; }
   .hero-actions { flex-direction: column; }
   .hero-actions .pill { width: 100%; }
   .trio-band { padding: 2.25rem 1.25rem; border-radius: 24px; }
-  .how-steps { grid-template-columns: 1fr; }
+  .how-steps { grid-template-columns: minmax(0, 1fr); }
   .how-badge { margin: -24px .5rem 0; }
   .emg-card { padding: 1.65rem; }
 }
@@ -160,7 +160,7 @@ p { max-width: none; }
 .finder-map { min-width: 0; min-height: 0; --lgm-radius: 0; --lgm-border: 0; }
 
 @media (max-width: 991.98px) {
-  .finder { grid-template-columns: 1fr; height: auto; }
+  .finder { grid-template-columns: minmax(0, 1fr); height: auto; }
   .finder-map { order: -1; height: 380px; }
   .rail { border-right: 0; border-top: 1px solid var(--border); }
   .rail-list { max-height: 420px; }
