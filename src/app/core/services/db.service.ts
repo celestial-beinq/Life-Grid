@@ -6,6 +6,18 @@ import { todayISO, uid } from '../utils';
 
 const STORAGE_KEY = 'lifegrid.db';
 
+const TABLES = ['profiles', 'hospitals', 'departments', 'schedules', 'appointments', 'emergencies', 'queues', 'notifications', 'audit'] as const;
+
+/** Shape check for data read back from storage, which anyone with devtools can edit. */
+function isDbState(v: unknown): v is DbState {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const s = v as Record<string, unknown>;
+  if (s['version'] !== DB_VERSION) return false;
+  if (!TABLES.every((t) => Array.isArray(s[t]) && (s[t] as unknown[]).every((row) => !!row && typeof row === 'object'))) return false;
+  const creds = s['credentials'];
+  return creds === undefined || (typeof creds === 'object' && creds !== null && !Array.isArray(creds));
+}
+
 /**
  * In-browser stand-in for the Supabase backend.
  *
@@ -44,7 +56,9 @@ export class DbService {
     window.addEventListener('storage', (e) => {
       if (e.key !== STORAGE_KEY || !e.newValue) return;
       try {
-        this.state.set(JSON.parse(e.newValue));
+        const incoming = JSON.parse(e.newValue) as unknown;
+        if (!isDbState(incoming)) return; // ignore writes that don't look like our data
+        this.state.set(incoming);
         this.remoteWrites.update((n) => n + 1);
       } catch {
         /* ignore malformed writes */
@@ -76,10 +90,10 @@ export class DbService {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as DbState;
-        // Re-seed when the schema changes or the demo day has rolled over,
-        // so the live queue always has a realistic "today".
-        if (parsed.version === DB_VERSION && parsed.seeded_on === todayISO()) return parsed;
+        const parsed = JSON.parse(raw) as unknown;
+        // Re-seed when the data is malformed, the schema changes or the demo
+        // day has rolled over, so the live queue always has a realistic "today".
+        if (isDbState(parsed) && parsed.seeded_on === todayISO()) return parsed;
       }
     } catch {
       /* fall through to seed */
