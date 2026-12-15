@@ -57,6 +57,6 @@ export class LoginPage {
 
   private go(profile: Profile): void {
     const next = this.route.snapshot.queryParamMap.get('next');
-    this.router.navigateByUrl(next && next.startsWith('/') ? next : this.auth.homeFor(profile));
+    this.router.navigateByUrl(next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : this.auth.homeFor(profile));
   }
 }
