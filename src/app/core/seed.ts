@@ -10,8 +10,9 @@ import {
   QueueEntry,
 } from './models';
 import { addDays, pad, todayISO } from './utils';
+import { hashPassword } from './crypto';
 
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;
 export const DEMO_PASSWORD = 'demo1234';
 
 /** Deterministic PRNG so demo history looks the same on every reset. */
@@ -426,6 +427,12 @@ export function buildSeed(): DbState {
     { id: 'au-4', actor_id: 'u-ada', action: 'Booked appointment', entity: 'appointment', entity_id: 'a-ada-next', detail: 'Paediatrics, Rivers Crest', created_at: iso(60 * 5) },
   ];
 
+  // Demo accounts all use DEMO_PASSWORD; one shared salt keeps a reset fast.
+  // Accounts people register get their own random salt (see AuthService).
+  const demoCredential = { salt: 'lifegrid-demo-v1', hash: hashPassword(DEMO_PASSWORD, 'lifegrid-demo-v1') };
+  const credentials: Record<string, { salt: string; hash: string }> = {};
+  for (const p of profiles) credentials[p.id] = demoCredential;
+
   return {
     version: DB_VERSION,
     seeded_on: today,
@@ -444,5 +451,6 @@ export function buildSeed(): DbState {
       },
     ],
     audit,
+    credentials,
   };
 }
