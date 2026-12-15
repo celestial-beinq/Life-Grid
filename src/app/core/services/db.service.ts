@@ -36,6 +36,8 @@ export class DbService {
   readonly queues = computed(() => this.state().queues);
   readonly notifications = computed(() => this.state().notifications);
   readonly audit = computed(() => this.state().audit);
+  /** Salted password hashes (Supabase Auth keeps these server-side). */
+  readonly credentials = computed(() => this.state().credentials ?? {});
 
   constructor() {
     if (!this.browser) return;
