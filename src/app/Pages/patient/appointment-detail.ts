@@ -20,7 +20,7 @@ import { directionsUrl, prettyTime } from '../../core/utils';
     .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; align-items: start; }
     .side { display: flex; flex-direction: column; gap: 1.25rem; }
     .reason { margin: 0; white-space: pre-line; }
-    @media (max-width: 991.98px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 991.98px) { .grid { grid-template-columns: minmax(0, 1fr); } }
   `,
 })
 export class AppointmentDetailPage {
