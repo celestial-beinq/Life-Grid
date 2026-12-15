@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { DbService } from './db.service';
 import { Department, Hospital, Profile } from '../models';
 import { distanceKm, driveMinutes } from '../utils';
+import { actorIn, cleanInt, facilityManager } from './policy';
 
 export interface NearbyHospital {
   hospital: Hospital;
@@ -78,7 +79,8 @@ export class HospitalService {
   setIntake(hospitalId: string, active: boolean, actorId: string): void {
     this.db.mutate((d) => {
       const h = d.hospitals.find((x) => x.id === hospitalId);
-      if (!h) return;
+      if (!h) throw new Error('This hospital is no longer listed.');
+      facilityManager(d, actorId, h.id);
       h.is_intake_active = active;
       this.db.log(actorId, {
         action: active ? 'Resumed emergency intake' : 'Paused emergency intake',
@@ -90,10 +92,18 @@ export class HospitalService {
   updateCapacity(hospitalId: string, patch: Partial<Pick<Hospital, 'beds_available' | 'icu_available' | 'beds_total' | 'emergency_phone'>>, actorId: string): void {
     this.db.mutate((d) => {
       const h = d.hospitals.find((x) => x.id === hospitalId);
-      if (!h) return;
-      Object.assign(h, patch);
-      h.beds_available = Math.min(Math.max(0, h.beds_available), h.beds_total);
-      h.icu_available = Math.max(0, h.icu_available);
+      if (!h) throw new Error('This hospital is no longer listed.');
+      facilityManager(d, actorId, h.id);
+      if (patch.beds_total !== undefined) h.beds_total = cleanInt(patch.beds_total, 0, 5000);
+      if (patch.beds_available !== undefined) h.beds_available = cleanInt(patch.beds_available, 0, 5000);
+      if (patch.icu_available !== undefined) h.icu_available = cleanInt(patch.icu_available, 0, 5000);
+      if (patch.emergency_phone !== undefined) {
+        const phone = patch.emergency_phone.trim();
+        if (!/^\+?[0-9\s-]{7,16}$/.test(phone)) throw new Error('Enter a valid emergency phone number.');
+        h.emergency_phone = phone;
+      }
+      h.beds_available = Math.min(h.beds_available, h.beds_total);
+      h.icu_available = Math.min(h.icu_available, h.beds_total);
       this.db.log(actorId, {
         action: 'Updated capacity', entity: 'hospital', entity_id: h.id,
         detail: `${h.beds_available} beds, ${h.icu_available} ICU`,
@@ -103,6 +113,17 @@ export class HospitalService {
 
   addHospital(h: Hospital, actorId: string): void {
     this.db.mutate((d) => {
+      actorIn(d, actorId, 'system_admin');
+      if (!h.name.trim() || !h.address.trim() || !h.city.trim()) throw new Error('Enter the hospital name, address and city.');
+      if (d.hospitals.some((x) => x.name.trim().toLowerCase() === h.name.trim().toLowerCase())) {
+        throw new Error('A hospital with this name is already registered.');
+      }
+      if (!Number.isFinite(h.latitude) || !Number.isFinite(h.longitude) || Math.abs(h.latitude) > 90 || Math.abs(h.longitude) > 180) {
+        throw new Error('Enter a valid map location (latitude and longitude).');
+      }
+      h = { ...h, name: h.name.trim(), beds_total: cleanInt(h.beds_total, 0, 5000) };
+      h.beds_available = Math.min(cleanInt(h.beds_available, 0, 5000), h.beds_total);
+      h.icu_available = Math.min(cleanInt(h.icu_available, 0, 5000), h.beds_total);
       d.hospitals.push(h);
       this.db.log(actorId, { action: 'Registered hospital', entity: 'hospital', entity_id: h.id, detail: h.name }, d);
     });
@@ -110,6 +131,15 @@ export class HospitalService {
 
   addDepartment(dept: Department, actorId: string): void {
     this.db.mutate((d) => {
+      facilityManager(d, actorId, dept.hospital_id);
+      const name = dept.name.trim();
+      const code = dept.code.trim().toUpperCase();
+      if (!name || !code) throw new Error('Enter a department name and short code.');
+      const clash = d.departments.some(
+        (x) => x.hospital_id === dept.hospital_id && (x.name.toLowerCase() === name.toLowerCase() || x.code === code),
+      );
+      if (clash) throw new Error('This hospital already has a department with that name or code.');
+      dept = { ...dept, name, code };
       d.departments.push(dept);
       this.db.log(actorId, { action: 'Added department', entity: 'hospital', entity_id: dept.hospital_id, detail: dept.name }, d);
     });
