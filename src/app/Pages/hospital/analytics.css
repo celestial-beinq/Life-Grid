@@ -15,5 +15,5 @@
 .sw.acc { background: var(--teal); }
 .sw.dec { background: var(--pink); }
 
-@media (max-width: 991.98px) { .charts { grid-template-columns: 1fr; } }
+@media (max-width: 991.98px) { .charts { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 575.98px) { .dept { min-width: 0; width: 100%; } }
