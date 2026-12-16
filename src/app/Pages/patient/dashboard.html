@@ -29,7 +29,7 @@
     <section class="card card-today" aria-labelledby="today-h">
       <div class="card-head">
         <h2 id="today-h">Today</h2>
-        <span class="chip">{{ today().length }} {{ today().length === 1 ? 'visit' : 'visits' }}</span>
+        <span class="tag tag-quiet">{{ today().length }} {{ today().length === 1 ? 'visit' : 'visits' }}</span>
       </div>
       @for (a of today(); track a.id) {
         <div class="today-item">
@@ -42,8 +42,7 @@
         </div>
       } @empty {
         <div class="today-empty">
-          <span class="today-empty-ico"><i class="bi bi-calendar2-heart" aria-hidden="true"></i></span>
-          <div>
+                    <div>
             <h3>No visits today</h3>
             <p>Book a slot and you’ll get a queue token when you check in on the day.</p>
           </div>
@@ -55,12 +54,13 @@
     <!-- Quick actions -->
     <nav class="card card-actions" aria-label="Quick actions">
       <h2 class="card-title">Quick actions</h2>
-      <div class="actions">
-        <a routerLink="/patient/book" class="act act-pink"><i class="bi bi-calendar-plus" aria-hidden="true"></i><span>Book a visit</span></a>
-        <a routerLink="/patient/appointments" class="act"><i class="bi bi-calendar3" aria-hidden="true"></i><span>My appointments</span></a>
-        <a routerLink="/hospitals" class="act"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>Hospital map</span></a>
-        <a routerLink="/patient/profile" class="act"><i class="bi bi-person" aria-hidden="true"></i><span>Profile</span></a>
-      </div>
+      <ul class="actions">
+        <li><a routerLink="/patient/book"><i class="bi bi-calendar-plus" aria-hidden="true"></i><span>Book a visit</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+        <li><a routerLink="/patient/appointments"><i class="bi bi-calendar3" aria-hidden="true"></i><span>My appointments</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+        <li><a routerLink="/queue"><i class="bi bi-ticket-perforated" aria-hidden="true"></i><span>Live queue</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+        <li><a routerLink="/hospitals"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>Hospital map</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+        <li><a routerLink="/patient/profile"><i class="bi bi-person" aria-hidden="true"></i><span>Profile</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a></li>
+      </ul>
     </nav>
 
     <!-- Coming up -->
@@ -95,7 +95,7 @@
     <section class="card card-near" aria-labelledby="near-h">
       <div class="card-head">
         <h2 id="near-h">Free beds in {{ loc.city() }}</h2>
-        <span class="live"><span class="live-dot" aria-hidden="true"></span>Live</span>
+        <span class="live"><span class="live-dot" aria-hidden="true"></span> Live</span>
       </div>
       <ul class="near-list">
         @for (h of nearby(); track h.id) {
