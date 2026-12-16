@@ -1,69 +1,29 @@
 <app-header />
 
 <main id="main">
-  <!-- Hero: the promise on the left, a real token from today's queue on the right -->
+  <!-- Hero: the promise, then the live "Now serving" board itself -->
   <section class="hero" aria-labelledby="hero-h">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <h1 id="hero-h" class="display">Your place in line, not a seat in the corridor.</h1>
-        <p class="hero-sub">
-          Book a clinic slot at a hospital in {{ loc.city() }}, check in from your phone, and get called when the doctor is ready.
-          Wait at home, at work, anywhere.
+    <div class="wrap">
+      <h1 id="hero-h" class="display">Wait at home. <span>We’ll call your number.</span></h1>
+      <div class="lede">
+        <p>
+          Book a clinic slot at a hospital in {{ loc.city() }}, check in when you arrive, and follow your token on the board,
+          live, from anywhere.
         </p>
         <div class="hero-actions">
           <button type="button" class="btn btn-primary btn-lg" (click)="book()">Book an appointment</button>
-          <a routerLink="/queue" class="btn btn-quiet btn-lg">Check the live queue</a>
+          <a routerLink="/queue" class="btn btn-on-dark btn-lg">Find my token</a>
         </div>
-        <p class="hero-emg">
-          <i class="bi bi-heart-pulse" aria-hidden="true"></i>
-          Emergency? <a routerLink="/patient/emergency">Find a hospital with a free bed</a>, or call <a href="tel:112">112</a>.
-        </p>
       </div>
 
-      <aside class="now" aria-labelledby="now-h">
-        @if (heroBoard(); as hb) {
-          <div class="now-head">
-            <h2 id="now-h"><span class="live-dot" aria-hidden="true"></span> Now serving</h2>
-            <span class="now-place">{{ hb.hospital }}</span>
-          </div>
-          <p class="now-token token token-xl" [class.token-emg]="hb.emergency">{{ hb.token }}</p>
-          <p class="now-room">{{ hb.calling ? 'Called to' : 'With' }} {{ hb.doctor }}, {{ hb.dept }}</p>
-          <div class="now-next">
-            <span class="now-next-label">Next in line</span>
-            <ol>
-              @for (t of hb.next; track t.id) {
-                <li [class.emg]="t.queue_type === 'emergency'">{{ t.token_code }}</li>
-              } @empty {
-                <li class="none">No one waiting</li>
-              }
-            </ol>
-          </div>
-          <p class="now-foot">Live from today’s queue. Changes when the doctor calls the next token.</p>
-        } @else {
-          <div class="now-head"><h2 id="now-h">Now serving</h2></div>
-          <p class="now-token token token-xl">—</p>
-          <p class="now-room">No clinics are running in {{ loc.city() }} right now. You can still book for tomorrow.</p>
-        }
-      </aside>
+      <app-live-queue [showIntro]="false" [showMore]="true" [limit]="5" />
+
+      <p class="hero-emg">
+        <i class="bi bi-telephone-fill" aria-hidden="true"></i>
+        Emergency? Call <a href="tel:112">112</a> first, then <a routerLink="/patient/emergency">find a hospital with a free bed</a>.
+      </p>
     </div>
   </section>
-
-  <!-- What you can do -->
-  <section class="tasks" aria-label="What you can do">
-    <div class="wrap tasks-row">
-      @for (t of tasks; track t.title) {
-        <a [routerLink]="t.link" class="task" [class.task-emg]="t.emergency">
-          <i [class]="'bi ' + t.icon" aria-hidden="true"></i>
-          <span>
-            <strong>{{ t.title }}</strong>
-            <span>{{ t.desc }}</span>
-          </span>
-        </a>
-      }
-    </div>
-  </section>
-
-  <app-live-queue [showMore]="true" />
 
   <!-- How booking works: a real sequence, so it is numbered -->
   <section class="sec" id="how" aria-labelledby="how-h">
@@ -75,10 +35,10 @@
       <ol class="steps">
         @for (s of steps; track s.title; let i = $index) {
           <li class="step">
-            <span class="step-n" aria-hidden="true">{{ i + 1 }}</span>
+            <app-flap class="step-n" [code]="'' + (i + 1)" size="1.25rem" [flip]="false" aria-hidden="true" />
             <h3>{{ s.title }}</h3>
             <p>{{ s.body }}</p>
-            @if (s.token) { <span class="step-token token token-md">REG-014</span> }
+            @if (s.token) { <app-flap class="step-token" code="REG-014" size="1.05rem" [flip]="false" label="Example token REG-014" /> }
           </li>
         }
       </ol>
@@ -158,7 +118,7 @@
   </section>
 
   <!-- Emergency guidance -->
-  <section class="sec" id="emergency" aria-labelledby="emg-h">
+  <section class="sec sec-emg" id="emergency" aria-labelledby="emg-h">
     <div class="wrap emg">
       <div class="emg-call">
         <h2 id="emg-h">Call 112 first if someone:</h2>
@@ -177,7 +137,7 @@
           <li>Your request goes to the nearest triage desk with free beds.</li>
           <li>You get a priority token, or nearby hospitals that can take you.</li>
         </ol>
-        <a routerLink="/patient/emergency" class="btn btn-outline-emergency btn-lg">Send an emergency request</a>
+        <a routerLink="/patient/emergency" class="btn btn-alarm btn-lg">Send an emergency request</a>
       </div>
     </div>
   </section>
