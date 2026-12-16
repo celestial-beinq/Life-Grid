@@ -33,8 +33,7 @@
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {
-              "allowedHosts": [],
-              "autoCsp": true
+              "allowedHosts": []
             },
             "ssr": {
               "entry": "src/server.ts"
