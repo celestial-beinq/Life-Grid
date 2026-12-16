@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Header } from '../../Component/header/header';
 import { FooterComponent } from '../../Component/footer/footer';
@@ -8,136 +8,82 @@ import { HospitalService, fullName, initials } from '../../core/services/hospita
 import { LocationService } from '../../core/services/location.service';
 import { Profile } from '../../core/models';
 
-/**
- * Monogram tones. Picked from the doctor's id, not their list position, so a
- * doctor keeps the same tile when the filter changes. Stock portraits were
- * dropped: cycling six photos put the same face (and the wrong gender) on
- * different named doctors.
- */
-const TONES = ['tone-lav', 'tone-pink', 'tone-sunk'] as const;
-function toneFor(id: string): (typeof TONES)[number] {
-  let h = 0;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return TONES[h % TONES.length];
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+interface DoctorRow {
+  doc: Profile;
+  deptName: string;
+  hospitalName: string;
+  initials: string;
+  days: string;
+  slotMin: number;
 }
 
+/** Public doctor directory for the chosen city, filterable by department. */
 @Component({
   selector: 'app-public-doctors',
   imports: [Header, FooterComponent],
   template: `
     <app-header />
 
-    <main id="main" class="pg">
-      <section class="wrap head-sec">
-        <span class="carely-pill">Our Doctors</span>
-        <h1>Clinic doctors in {{ loc.city() }}</h1>
-        <p class="sub">
-          Book an outpatient appointment directly with any doctor on rota across our registered hospitals in {{ loc.city() }}.
-        </p>
-
-        <div class="seg filter-bar" role="group" aria-label="Filter doctors by department">
-          @for (dept of departments(); track dept) {
-            <button type="button" [attr.aria-pressed]="selectedDept() === dept" (click)="selectedDept.set(dept)">
-              {{ dept }}
-            </button>
-          }
+    <main id="main">
+      <section class="pub-head">
+        <div class="pub-wrap">
+          <h1>Clinic doctors in {{ loc.city() }}</h1>
+          <p class="sub">Every doctor on an outpatient rota at a registered hospital in {{ loc.city() }}. Pick one to see free times.</p>
+          <div class="chips mt-4" role="group" aria-label="Filter doctors by department">
+            @for (dept of departments(); track dept) {
+              <button type="button" class="chip" [attr.aria-pressed]="selectedDept() === dept" (click)="selectedDept.set(dept)">{{ dept }}</button>
+            }
+          </div>
         </div>
       </section>
 
-      <section class="wrap grid-sec">
-        <div class="doc-grid">
+      <section class="pub-wrap pub-body">
+        <p class="count">{{ filtered().length }} {{ filtered().length === 1 ? 'doctor' : 'doctors' }}</p>
+        <ul class="doc-grid">
           @for (row of filtered(); track row.doc.id) {
-            <article class="doc-card">
-              <div class="doc-img-wrap mono" [class]="row.tone" aria-hidden="true">
-                <span class="mono-txt">{{ row.initials }}</span>
-                <span class="doc-hosp-tag">{{ row.hospitalName }}</span>
-              </div>
-              <div class="doc-foot">
-                <div>
+            <li class="doc">
+              <div class="doc-top">
+                <span class="avatar avatar-lg" aria-hidden="true">{{ row.initials }}</span>
+                <div class="doc-id">
                   <h2>{{ fullName(row.doc) }}</h2>
                   <p>{{ row.deptName }}</p>
                 </div>
-                <button
-                  type="button"
-                  class="doc-plus"
-                  [attr.aria-label]="'View ' + fullName(row.doc) + ' schedule and book'"
-                  (click)="activeDoc.set(row)"
-                >
-                  <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                </button>
               </div>
-            </article>
+              <dl class="facts doc-facts">
+                <dt>Hospital</dt><dd>{{ row.hospitalName }}</dd>
+                <dt>Clinic days</dt><dd>{{ row.days || 'Not on rota yet' }}</dd>
+                <dt>Slot length</dt><dd>{{ row.slotMin ? row.slotMin + ' min' : 'Set by the clinic' }}</dd>
+              </dl>
+              <button type="button" class="btn btn-quiet w-100" [disabled]="!row.days" (click)="bookDoctor(row.doc)">
+                Book with {{ row.doc.title }} {{ row.doc.last_name }}
+              </button>
+            </li>
+          } @empty {
+            <li class="panel empty">
+              <i class="bi bi-person-badge" aria-hidden="true"></i>
+              <h3>No doctors listed in {{ loc.city() }} yet</h3>
+              <p>Pick another city from the menu at the top.</p>
+            </li>
           }
-        </div>
+        </ul>
       </section>
     </main>
 
-    @if (activeDoc(); as row) {
-      <div class="lg-scrim" (click)="activeDoc.set(null)">
-        <div class="lg-dialog doc-modal" role="dialog" aria-modal="true" aria-labelledby="dm-name" (click)="$event.stopPropagation()">
-          <div class="dm-top">
-            <span class="dm-mono" [class]="row.tone" aria-hidden="true">{{ row.initials }}</span>
-            <div>
-              <span class="carely-pill">{{ row.deptName }}</span>
-              <h2 id="dm-name">{{ fullName(row.doc) }}</h2>
-              <p><i class="bi bi-hospital" aria-hidden="true"></i> {{ row.hospitalName }}, {{ loc.city() }}</p>
-            </div>
-            <button type="button" class="btn btn-icon btn-ghost ms-auto" aria-label="Close" autofocus (click)="activeDoc.set(null)">
-              <i class="bi bi-x-lg" aria-hidden="true"></i>
-            </button>
-          </div>
-
-          <div class="dm-meta">
-            <div><small>Clinic days</small><strong>{{ row.daysCount ? row.daysCount + (row.daysCount === 1 ? ' day' : ' days') + ' a week' : 'Not on rota yet' }}</strong></div>
-            <div><small>Slot length</small><strong>{{ row.slotMin ? row.slotMin + ' min' : 'Set by the clinic' }}</strong></div>
-          </div>
-
-          <div class="dm-foot">
-            <button type="button" class="pill pill-light" (click)="activeDoc.set(null)">Close</button>
-            <button type="button" class="pill pill-dark" (click)="bookDoctor(row.doc)">Book appointment</button>
-          </div>
-        </div>
-      </div>
-    }
-
-    <app-footer />
+    <app-footer [showBanner]="false" />
   `,
   styles: `
-    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 1.5rem; }
-    .pg { background: #ffffff; }
-    .head-sec { text-align: center; padding: 3.25rem 1.5rem 2.25rem; display: flex; flex-direction: column; align-items: center; }
-    .head-sec h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 1rem 0 0.6rem; }
-    .sub { color: var(--ink-2); max-width: 40rem; margin: 0 0 1.75rem; font-size: 1.04rem; }
-    .filter-bar { max-width: 100%; }
-    .grid-sec { padding-bottom: 5rem; }
-    .doc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem; }
-    .doc-img-wrap { position: relative; height: 240px; }
-    .doc-hosp-tag {
-      position: absolute; top: 12px; left: 12px; right: 12px; width: fit-content; max-width: calc(100% - 24px);
-      background: rgba(255, 255, 255, 0.94); color: var(--ink); font-size: 0.74rem; font-weight: 600;
-      padding: 0.28rem 0.7rem; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-
-    .doc-modal { max-width: 500px; padding: 1.5rem; }
-    .dm-top { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1.15rem; }
-    .mono { display: grid; place-items: center; }
-    .mono-txt { font-family: var(--font-display); font-weight: 600; font-size: 5.5rem; letter-spacing: -0.02em; color: var(--ink); line-height: 1; }
-    .tone-lav { background: var(--lavender); }
-    .tone-pink { background: var(--pink); }
-    .tone-sunk { background: #e4e4ea; }
-    .dm-mono { flex: none; width: 76px; height: 76px; border-radius: 16px; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 1.75rem; color: var(--ink); }
-    .dm-top h2 { margin: 0.45rem 0 0.2rem; font-size: 1.3rem; }
-    .dm-top p { margin: 0; font-size: 0.85rem; color: var(--ink-2); }
-    .dm-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; background: var(--surface-sunk); border-radius: 16px; padding: 0.9rem 1rem; margin-bottom: 1.25rem; }
-    .dm-meta small { display: block; color: var(--ink-3); font-size: 0.74rem; }
-    .dm-foot { display: flex; justify-content: flex-end; gap: 0.65rem; flex-wrap: wrap; }
-
-    @media (max-width: 991.98px) { .doc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 575.98px) {
-      .wrap { padding: 0 1rem; }
-      .head-sec { padding: 2rem 1rem 1.75rem; }
-      .doc-grid, .dm-meta { grid-template-columns: minmax(0, 1fr); }
-    }
+    .count { font-size: 0.92rem; color: var(--ink-2); margin: 0 0 0.75rem; }
+    .doc-grid { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 1rem; }
+    .doc-grid > .empty { grid-column: 1 / -1; }
+    .doc { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+    .doc-top { display: flex; gap: 0.85rem; align-items: center; }
+    .doc-id { min-width: 0; }
+    .doc-id h2 { font-size: 1.05rem; margin: 0; letter-spacing: 0; }
+    .doc-id p { margin: 0.1rem 0 0; color: var(--teal); font-weight: 600; font-size: 0.9rem; }
+    .doc-facts { grid-template-columns: minmax(84px, auto) minmax(0, 1fr); flex: 1; }
+    .doc .btn:not(:disabled):hover { border-color: var(--teal); color: var(--teal); }
   `,
 })
 export class PublicDoctorsPage {
@@ -148,18 +94,9 @@ export class PublicDoctorsPage {
   private readonly router = inject(Router);
   protected readonly fullName = fullName;
 
-  protected readonly selectedDept = signal('View All');
-  protected readonly activeDoc = signal<{
-    doc: Profile;
-    deptName: string;
-    hospitalName: string;
-    initials: string;
-    tone: string;
-    daysCount: number;
-    slotMin: number;
-  } | null>(null);
+  protected readonly selectedDept = signal('All departments');
 
-  private readonly cityDoctors = computed(() => {
+  private readonly cityDoctors = computed<DoctorRow[]>(() => {
     const cityIds = new Set(this.hs.inCity(this.loc.city()).map((h) => h.id));
     return this.db
       .profiles()
@@ -169,29 +106,26 @@ export class PublicDoctorsPage {
         deptName: this.hs.department(doc.department_id)?.name ?? 'General Medicine',
         hospitalName: this.hs.hospital(doc.hospital_id)?.name ?? '',
         initials: initials(doc),
-        tone: toneFor(doc.id),
-        daysCount: this.hs.workingDays(doc.id).length,
+        days: [...new Set(this.hs.workingDays(doc.id))]
+          .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+          .map((d) => DAY[d])
+          .join(', '),
         slotMin: this.db.schedules().find((s) => s.doctor_id === doc.id)?.slot_duration_minutes ?? 0,
-      }));
+      }))
+      .sort((a, b) => a.deptName.localeCompare(b.deptName) || a.doc.last_name.localeCompare(b.doc.last_name));
   });
 
   protected readonly departments = computed(() => {
     const names = Array.from(new Set(this.cityDoctors().map((r) => r.deptName))).sort();
-    return ['View All', ...names];
+    return ['All departments', ...names];
   });
 
   protected readonly filtered = computed(() => {
     const d = this.selectedDept();
-    return d === 'View All' ? this.cityDoctors() : this.cityDoctors().filter((r) => r.deptName === d);
+    return d === 'All departments' ? this.cityDoctors() : this.cityDoctors().filter((r) => r.deptName === d);
   });
 
-  @HostListener('document:keydown.escape')
-  protected closeModal(): void {
-    this.activeDoc.set(null);
-  }
-
   protected bookDoctor(doc: Profile): void {
-    this.activeDoc.set(null);
     if (!this.auth.isSignedIn()) {
       this.router.navigate(['/register']);
       return;
