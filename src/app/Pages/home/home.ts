@@ -6,17 +6,15 @@ import { LiveQueueComponent } from './live-queue';
 import { FooterComponent } from '../../Component/footer/footer';
 import { HospitalMapComponent } from '../../shared/hospital-map';
 import { AuthService } from '../../core/services/auth.service';
-import { HospitalService, fullName } from '../../core/services/hospital.service';
-import { QueueService } from '../../core/services/queue.service';
-import { DbService } from '../../core/services/db.service';
+import { HospitalService } from '../../core/services/hospital.service';
 import { LocationService } from '../../core/services/location.service';
-import { Hospital, QueueEntry } from '../../core/models';
-import { todayISO } from '../../core/utils';
+import { Hospital } from '../../core/models';
+import { Flap } from '../../shared/flap';
 
-/** Public home: live now-serving hero, tasks, live queue, steps, hospital finder, emergency guidance, FAQ. */
+/** Public home: headline over the live "Now serving" board, steps, hospital finder, emergency guidance, FAQ. */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, FormsModule, Header, FooterComponent, HospitalMapComponent, LiveQueueComponent],
+  imports: [RouterLink, FormsModule, Header, FooterComponent, HospitalMapComponent, LiveQueueComponent, Flap],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -25,31 +23,6 @@ export class Home {
   protected readonly auth = inject(AuthService);
   private readonly hs = inject(HospitalService);
   protected readonly loc = inject(LocationService);
-  private readonly queue = inject(QueueService);
-  private readonly db = inject(DbService);
-
-  /** Hero panel: the token being called (or in with a doctor) right now in the chosen city. */
-  protected readonly heroBoard = computed(() => {
-    this.db.now();
-    const ids = new Set(this.allHospitals().map((h) => h.id));
-    const today = todayISO();
-    const active = this.db
-      .queues()
-      .filter((q) => ids.has(q.hospital_id) && q.queue_date === today && q.doctor_id && (q.status === 'called' || q.status === 'in_consultation'))
-      .sort((a, b) => Number(b.status === 'called') - Number(a.status === 'called') || (b.called_at ?? '').localeCompare(a.called_at ?? ''));
-    const q = active[0];
-    if (!q) return null;
-    const next: QueueEntry[] = this.queue.lineFor(q.hospital_id, q.doctor_id!).slice(0, 3);
-    return {
-      token: q.token_code,
-      emergency: q.queue_type === 'emergency',
-      calling: q.status === 'called',
-      hospital: this.hs.hospital(q.hospital_id)?.name ?? '',
-      doctor: fullName(this.hs.profile(q.doctor_id)),
-      dept: this.hs.department(q.department_id ?? this.hs.profile(q.doctor_id)?.department_id)?.name ?? 'Emergency',
-      next,
-    };
-  });
 
   protected readonly allHospitals = computed(() => this.hs.inCity(this.loc.city()));
   protected readonly query = signal('');
@@ -65,12 +38,6 @@ export class Home {
       .filter(({ h, depts }) => !q || [h.name, h.address, h.city, ...depts.map((d) => d.name)].join(' ').toLowerCase().includes(q));
     return list;
   });
-
-  protected readonly tasks = [
-    { title: 'Book an appointment', desc: 'Pick a hospital, a doctor and a free time.', icon: 'bi-calendar2-plus', link: '/patient/book', emergency: false },
-    { title: 'Follow your token', desc: 'Check in on arrival and watch your place move.', icon: 'bi-ticket-perforated', link: '/queue', emergency: false },
-    { title: 'Get emergency help', desc: 'Reach the nearest hospital with a free bed.', icon: 'bi-heart-pulse', link: '/patient/emergency', emergency: true },
-  ] as const;
 
   protected readonly steps = [
     { title: 'Book online', body: 'Choose a hospital, department, doctor and a free time slot.', token: false },
