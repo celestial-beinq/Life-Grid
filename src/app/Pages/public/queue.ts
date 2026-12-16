@@ -105,7 +105,7 @@ type Lookup =
         </div>
       </section>
 
-      <app-live-queue [scope]="scope()" [limit]="0" [showIntro]="false" />
+      <div class="pub-wrap"><app-live-queue [scope]="scope()" [limit]="0" [showIntro]="false" /></div>
     </main>
 
     <app-footer [showBanner]="false" />
