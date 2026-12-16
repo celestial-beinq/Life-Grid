@@ -5,10 +5,10 @@
 .load-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .load-track { height: 12px; background: var(--surface-sunk); border-radius: 999px; overflow: hidden; }
 .load-bar { display: flex; height: 100%; background: var(--lavender); border-radius: 999px; overflow: hidden; }
-.load-done { display: block; height: 100%; background: var(--ink); border-right: 2px solid var(--surface); }
+.load-done { display: block; height: 100%; background: var(--teal); border-right: 2px solid var(--surface); }
 .load-num { text-align: right; color: var(--ink-2); }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: .25rem; vertical-align: -1px; }
-.sw-done { background: var(--ink); }
+.sw-done { background: var(--teal); }
 .sw-wait { background: var(--lavender); }
 
 .ems { list-style: none; margin: 0; padding: 0; }
