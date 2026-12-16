@@ -4,7 +4,7 @@
   <!-- ============ Sidebar ============ -->
   <aside class="side" id="app-nav" aria-label="Main navigation">
     <div class="side-head">
-      <a routerLink="/" class="side-brand" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
+      <a routerLink="/" class="side-brand" aria-label="Life-Grid home"><app-logo /></a>
       <button type="button" class="side-close" aria-label="Close menu" (click)="navOpen.set(false)">
         <i class="bi bi-x-lg" aria-hidden="true"></i>
       </button>
@@ -23,7 +23,6 @@
     }
 
     <nav class="side-nav">
-      <span class="side-label">Menu</span>
       @for (item of nav(); track item.label) {
         @if (item.external) {
           <a class="side-link" [href]="item.link" target="_blank" rel="noopener">
