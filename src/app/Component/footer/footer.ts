@@ -55,7 +55,7 @@ import { LogoComponent } from '../../shared/logo';
             <ul>
               <li><a routerLink="/hospitals">Hospitals</a></li>
               <li><a routerLink="/doctors">Doctors</a></li>
-              <li><a routerLink="/queue">Live queue</a></li>
+              <li><a routerLink="/queue">Live board</a></li>
               <li><a routerLink="/" fragment="how">How booking works</a></li>
               <li><a routerLink="/" fragment="faq">Questions</a></li>
             </ul>
@@ -103,7 +103,7 @@ import { LogoComponent } from '../../shared/logo';
   `,
   styles: `
     :host { display: block; }
-    .foot { background: var(--bottle); color: var(--on-dark-2); margin-top: 4rem; --live: var(--mint); }
+    .foot { background: var(--bottle); color: var(--on-dark-2); --live: var(--mint); }
     .wrap { max-width: 1240px; margin: 0 auto; padding: 0 1.5rem; }
     .foot a:focus-visible, .foot button:focus-visible { outline-color: var(--amber-sign); }
 
