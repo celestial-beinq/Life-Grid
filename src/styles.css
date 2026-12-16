@@ -498,7 +498,7 @@ textarea.form-control { min-height: 96px; }
 .pub-head .chip[aria-pressed='true'] { background: var(--amber-sign); border-color: var(--amber-sign); color: var(--bottle); }
 .pub-tools { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem; }
 .pub-tools .search { max-width: 380px; }
-.pub-body { padding: 2rem 0 1rem; }
+.pub-body { padding: 2rem 0 4.5rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .chip {
   border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink-2);
