@@ -56,8 +56,8 @@ describe('Home', () => {
     const footer = fixture.nativeElement.querySelector('footer.foot') as HTMLElement | null;
     expect(footer).toBeTruthy();
     const headings = Array.from(footer!.querySelectorAll('h3')).map((h) => h.textContent?.trim());
-    expect(headings).toEqual(['Services', 'Patients', 'Hospitals', 'Contact']);
-    expect(footer!.textContent).toContain('All rights reserved.');
+    expect(headings).toEqual(['Find care', 'Patients', 'Hospitals', 'Contact']);
+    expect(footer!.textContent).toContain('not a substitute for emergency services');
     expect(footer!.textContent).toContain('Lagos, Lagos State');
     expect(footer!.querySelector('a[href="tel:112"]')).toBeTruthy();
     expect(footer!.querySelector('a[href="mailto:hello@lifegrid.ng"]')).toBeTruthy();
