@@ -9,9 +9,9 @@ import { HospitalService } from '../../core/services/hospital.service';
 import { LogoComponent } from '../../shared/logo';
 
 /**
- * Public navigation: a floating capsule over the page. Pill links with a solid
- * active state, live hospital count for the chosen city, a pulsing Emergency
- * link, and a full-screen menu on phones.
+ * Public navigation: a slim emergency line over a white bar. Underlined active
+ * link, live hospital count for the chosen city, Emergency as a red outline
+ * button, and a drop-down drawer on phones.
  */
 @Component({
   selector: 'app-header',
