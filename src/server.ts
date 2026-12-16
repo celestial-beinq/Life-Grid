@@ -18,15 +18,14 @@ app.disable('x-powered-by');
 /**
  * Security headers on every response.
  *
- * Script rules live in the <meta> CSP that Angular's `autoCsp` build option
- * writes into index.html (hash-based, so injected inline scripts never run).
- * This header adds what a <meta> CSP can't: frame-ancestors (clickjacking),
- * plus tight limits on where images, frames and requests may go.
+ * Angular's `autoCsp` build option can't be combined with SSR, so the whole
+ * policy lives here: frame-ancestors (clickjacking) plus tight limits on where
+ * scripts, images, frames and requests may come from.
  * When Supabase is wired in, add its project URL (https and wss) to connect-src.
  */
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'", // narrowed further by the autoCsp hashes in index.html
+  "script-src 'self' 'unsafe-inline'", // SSR event-replay and hydration scripts are inline
   "style-src 'self' 'unsafe-inline'", // Angular component styles and Leaflet positioning
   "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
   "font-src 'self'",
