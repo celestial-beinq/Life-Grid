@@ -1,15 +1,16 @@
 import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LocationService } from '../../core/services/location.service';
+import { Flap } from '../../shared/flap';
 import { LogoComponent } from '../../shared/logo';
 
 /** Brand panel on the sign-in and register screens, with a live-queue preview built in code. */
 @Component({
   selector: 'app-auth-brand',
-  imports: [RouterLink, LogoComponent],
+  imports: [RouterLink, LogoComponent, Flap],
   template: `
     <aside class="brand">
-      <a routerLink="/" class="brand-logo" aria-label="Life-Grid home"><app-logo /></a>
+      <a routerLink="/" class="brand-logo" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
       <div class="brand-copy">
         <h2>{{ heading() }}</h2>
         <p>{{ sub() }}</p>
@@ -17,7 +18,7 @@ import { LogoComponent } from '../../shared/logo';
       <div class="preview" aria-hidden="true">
         <div class="pv-card">
           <div class="pv-top"><span>Your token at a hospital in {{ loc.city() }}</span><span class="pv-live"><span class="live-dot"></span> Live</span></div>
-          <p class="pv-code">REG-014</p>
+          <p class="pv-code"><app-flap code="REG-014" size="2rem" /></p>
           <p class="pv-pos">2 ahead of you, about 14 min</p>
           <div class="pv-line"><span class="done"></span><span class="done"></span><span></span><span></span><span class="me"></span></div>
         </div>
