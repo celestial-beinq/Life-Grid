@@ -1,119 +1,97 @@
 <app-header />
 
 <main id="main">
-  <!-- ============ 1. Clean Hero ============ -->
-  <section class="hero">
+  <!-- Hero: the promise on the left, a real token from today's queue on the right -->
+  <section class="hero" aria-labelledby="hero-h">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <span class="carely-pill">Live across {{ loc.city() }} · 24/7</span>
-        <h1>Your place in line, not a seat in the corridor.</h1>
+        <h1 id="hero-h" class="display">Your place in line, not a seat in the corridor.</h1>
         <p class="hero-sub">
-          Book a clinic slot at a registered hospital in {{ loc.city() }}, check in from your phone, and get called when the doctor is ready. Wait at home, at work, anywhere.
+          Book a clinic slot at a hospital in {{ loc.city() }}, check in from your phone, and get called when the doctor is ready.
+          Wait at home, at work, anywhere.
         </p>
-
         <div class="hero-actions">
-          <button type="button" class="pill pill-dark pill-lg" (click)="book()">
-            Book an appointment
-          </button>
-          <a routerLink="/patient/emergency" class="pill pill-light pill-lg">
-            <i class="bi bi-heart-pulse text-danger" aria-hidden="true"></i> Emergency help
-          </a>
+          <button type="button" class="btn btn-primary btn-lg" (click)="book()">Book an appointment</button>
+          <a routerLink="/queue" class="btn btn-quiet btn-lg">Check the live queue</a>
         </div>
+        <p class="hero-emg">
+          <i class="bi bi-heart-pulse" aria-hidden="true"></i>
+          Emergency? <a routerLink="/patient/emergency">Find a hospital with a free bed</a>, or call <a href="tel:112">112</a>.
+        </p>
       </div>
 
-      <div class="hero-visual">
-        <div class="hero-card-blue">
-          <img src="/images/hero-woman.jpg" alt="Patient checking her live queue status on Life-Grid" />
-        </div>
-
-        <div class="fl-token">
-          <div class="ft-top">
-            <span>Live Queue Token</span>
-            <span class="ft-live">Active</span>
+      <aside class="now" aria-labelledby="now-h">
+        @if (heroBoard(); as hb) {
+          <div class="now-head">
+            <h2 id="now-h"><span class="live-dot" aria-hidden="true"></span> Now serving</h2>
+            <span class="now-place">{{ hb.hospital }}</span>
           </div>
-          <strong class="ft-code">REG-014</strong>
-          <small>2nd in line · ~14 min wait</small>
-        </div>
-      </div>
+          <p class="now-token token token-xl" [class.token-emg]="hb.emergency">{{ hb.token }}</p>
+          <p class="now-room">{{ hb.calling ? 'Called to' : 'With' }} {{ hb.doctor }}, {{ hb.dept }}</p>
+          <div class="now-next">
+            <span class="now-next-label">Next in line</span>
+            <ol>
+              @for (t of hb.next; track t.id) {
+                <li [class.emg]="t.queue_type === 'emergency'">{{ t.token_code }}</li>
+              } @empty {
+                <li class="none">No one waiting</li>
+              }
+            </ol>
+          </div>
+          <p class="now-foot">Live from today’s queue. Changes when the doctor calls the next token.</p>
+        } @else {
+          <div class="now-head"><h2 id="now-h">Now serving</h2></div>
+          <p class="now-token token token-xl">—</p>
+          <p class="now-room">No clinics are running in {{ loc.city() }} right now. You can still book for tomorrow.</p>
+        }
+      </aside>
     </div>
   </section>
 
-  <!-- ============ 2. Lavender Core Actions Band ============ -->
-  <section class="sec-band">
-    <div class="wrap">
-      <div class="trio-band">
-        <div class="trio-head">
-          <h2>Book it. Track it. Get help fast.</h2>
-          <p>Clinic bookings, a live queue on your phone, and emergency requests that only go to hospitals with free beds.</p>
-        </div>
-
-        <div class="trio-grid">
-          @for (card of trioCards; track card.title) {
-            <a [routerLink]="card.link" class="trio-card" [class]="'trio-card trio-' + card.tone">
-              <div class="tc-head">
-                <span class="tc-ico"><i [class]="'bi ' + card.icon" aria-hidden="true"></i></span>
-                <span class="tc-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
-              </div>
-              <h3>{{ card.title }}</h3>
-              <p>{{ card.desc }}</p>
-            </a>
-          }
-        </div>
-      </div>
+  <!-- What you can do -->
+  <section class="tasks" aria-label="What you can do">
+    <div class="wrap tasks-row">
+      @for (t of tasks; track t.title) {
+        <a [routerLink]="t.link" class="task" [class.task-emg]="t.emergency">
+          <i [class]="'bi ' + t.icon" aria-hidden="true"></i>
+          <span>
+            <strong>{{ t.title }}</strong>
+            <span>{{ t.desc }}</span>
+          </span>
+        </a>
+      }
     </div>
   </section>
 
-  <!-- ============ 2b. Live queue board ============ -->
   <app-live-queue [showMore]="true" />
 
-  <!-- ============ 3. How Booking Works ============ -->
-  <section class="sec sec-white" id="how" aria-labelledby="how-h">
-    <div class="wrap how-grid">
-      <div class="how-left">
-        <span class="carely-pill">How it works</span>
-        <h2 id="how-h">From booking to being seen, in four steps</h2>
-        <p class="how-sub">No paper card, no shouting names down the hallway. Your phone tells you when it’s your turn.</p>
-
-        <div class="how-photo">
-          <img src="/images/how-doctor.jpg" alt="Doctor welcoming an outpatient" />
-          <div class="how-badge">
-            <span class="hb-num">{{ steps[activeStep()].num }}</span>
-            <div>
-              <strong>{{ steps[activeStep()].title }}</strong>
-              <span>{{ steps[activeStep()].body }}</span>
-            </div>
-          </div>
-        </div>
+  <!-- How booking works: a real sequence, so it is numbered -->
+  <section class="sec" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="how-h">From booking to being seen</h2>
+        <p>No paper card, no names shouted down the hallway. Your phone tells you when it’s your turn.</p>
       </div>
-
-      <div class="how-right">
-        <div class="how-progress" aria-hidden="true">
-          <span [style.width.%]="((activeStep() + 1) / steps.length) * 100"></span>
-        </div>
-
-        <ol class="how-steps">
-          @for (s of steps; track s.num; let i = $index) {
-            <li>
-              <button type="button" class="how-step" [class.active]="activeStep() === i" (click)="activeStep.set(i)">
-                <span class="hs-ico"><i [class]="'bi ' + s.icon" aria-hidden="true"></i></span>
-                <h3>{{ s.title }}</h3>
-                <p>{{ s.body }}</p>
-              </button>
-            </li>
-          }
-        </ol>
-      </div>
+      <ol class="steps">
+        @for (s of steps; track s.title; let i = $index) {
+          <li class="step">
+            <span class="step-n" aria-hidden="true">{{ i + 1 }}</span>
+            <h3>{{ s.title }}</h3>
+            <p>{{ s.body }}</p>
+            @if (s.token) { <span class="step-token token token-md">REG-014</span> }
+          </li>
+        }
+      </ol>
     </div>
   </section>
 
-  <!-- ============ 4. Hospital finder: list + live map ============ -->
-  <section class="sec" id="hospitals" aria-labelledby="hosp-h">
+  <!-- Hospital finder: list + live map -->
+  <section class="sec sec-paper" id="hospitals" aria-labelledby="hosp-h">
     <div class="wrap">
-      <div class="hosp-header">
+      <div class="sec-head sec-head-row">
         <div>
-          <span class="carely-pill">Hospital Directory</span>
           <h2 id="hosp-h">Where you can book in {{ loc.city() }}</h2>
-          <p>Beds and emergency intake are updated live by each hospital’s triage team.</p>
+          <p>Each hospital’s triage team updates its free beds and emergency intake as they change.</p>
         </div>
         <div class="loc-tabs seg" role="group" aria-label="Switch location">
           @for (opt of loc.options; track opt.city) {
@@ -124,10 +102,10 @@
 
       <div class="finder">
         <aside class="rail" aria-label="Hospitals in {{ loc.city() }}">
-          <div class="rail-search">
+          <div class="rail-search search">
             <i class="bi bi-search" aria-hidden="true"></i>
             <label class="visually-hidden" for="dir-q">Filter hospitals</label>
-            <input id="dir-q" type="search" placeholder="Search hospital, area or department" autocomplete="off"
+            <input id="dir-q" type="search" class="form-control" placeholder="Hospital, area or department" autocomplete="off"
                    [ngModel]="query()" (ngModelChange)="query.set($event)" />
           </div>
           <p class="rail-count">{{ directory().length }} {{ directory().length === 1 ? 'hospital' : 'hospitals' }} in {{ loc.city() }}</p>
@@ -140,18 +118,15 @@
                 <button type="button" class="rail-row" [attr.aria-pressed]="on" (click)="selectedHospitalId.set(on ? null : row.h.id)">
                   <span class="rail-text">
                     <strong>{{ row.h.name }}</strong>
-                    <span class="rail-meta">
-                      <span class="bed" [class]="'bed bed-' + st.tone">{{ st.label }}</span>
-                      <span class="rail-addr">{{ row.h.address }}</span>
-                    </span>
+                    <span class="rail-addr">{{ row.h.address }}</span>
                   </span>
-                  <i class="bi bi-chevron-right rail-chev" aria-hidden="true"></i>
+                  <span [class]="'bed bed-' + st.tone">{{ st.label }}</span>
                 </button>
                 @if (on) {
                   <div class="rail-actions">
-                    <button type="button" class="pill pill-dark btn-xs" (click)="book(row.h.id)">Book here</button>
-                    <a class="pill pill-light btn-xs" [href]="'tel:' + row.h.emergency_phone"><i class="bi bi-telephone" aria-hidden="true"></i> Call</a>
-                    <a class="pill pill-light btn-xs" target="_blank" rel="noopener"
+                    <button type="button" class="btn btn-primary btn-sm" (click)="book(row.h.id)">Book here</button>
+                    <a class="btn btn-quiet btn-sm" [href]="'tel:' + row.h.emergency_phone"><i class="bi bi-telephone" aria-hidden="true"></i> Call</a>
+                    <a class="btn btn-quiet btn-sm" target="_blank" rel="noopener"
                        [href]="'https://www.google.com/maps/dir/?api=1&destination=' + row.h.latitude + ',' + row.h.longitude">
                       <i class="bi bi-sign-turn-right" aria-hidden="true"></i> Directions
                     </a>
@@ -161,12 +136,12 @@
             } @empty {
               <li class="rail-empty">
                 <p>No hospitals in {{ loc.city() }} match “{{ query() }}”.</p>
-                <button type="button" class="pill pill-light btn-xs" (click)="query.set('')">Clear search</button>
+                <button type="button" class="btn btn-quiet btn-sm" (click)="query.set('')">Clear search</button>
               </li>
             }
           </ul>
 
-          <a routerLink="/hospitals" class="rail-all">See every hospital in detail <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          <a routerLink="/hospitals" class="rail-all">See every hospital in detail</a>
         </aside>
 
         <div class="finder-map">
@@ -182,41 +157,37 @@
     </div>
   </section>
 
-  <!-- ============ 5. Emergency 112 Guidance ============ -->
-  <section class="sec sec-white" id="emergency" aria-labelledby="emg-h">
-    <div class="wrap emg-cards">
-      <article class="emg-card emg-card-urgent">
-        <h2 id="emg-h">Call 112 immediately if someone:</h2>
+  <!-- Emergency guidance -->
+  <section class="sec" id="emergency" aria-labelledby="emg-h">
+    <div class="wrap emg">
+      <div class="emg-call">
+        <h2 id="emg-h">Call 112 first if someone:</h2>
         <ul>
           <li>is unconscious or not breathing</li>
           <li>has chest pain spreading to the arm or jaw</li>
           <li>shows stroke signs: face drooping, arm weakness, slurred speech</li>
           <li>is bleeding heavily or has a serious head injury</li>
         </ul>
-        <a href="tel:112" class="pill pill-white pill-lg">Call 112 now</a>
-      </article>
-
-      <article class="emg-card emg-card-lg">
-        <h2>Use Life-Grid to find an open bed</h2>
+        <a href="tel:112" class="btn btn-emergency btn-lg"><i class="bi bi-telephone-fill" aria-hidden="true"></i> Call 112</a>
+      </div>
+      <div class="emg-bed">
+        <h2>Then find a hospital that’s ready for you</h2>
         <ol>
-          <li>Describe what’s happening and how serious it is.</li>
-          <li>Send your location to the nearest hospital’s triage desk.</li>
-          <li>Receive a priority token or instant nearby hospital referrals.</li>
+          <li>Say what’s happening and how serious it is.</li>
+          <li>Your request goes to the nearest triage desk with free beds.</li>
+          <li>You get a priority token, or nearby hospitals that can take you.</li>
         </ol>
-        <a routerLink="/patient/emergency" class="pill pill-dark pill-lg">
-          Send emergency request
-        </a>
-      </article>
+        <a routerLink="/patient/emergency" class="btn btn-outline-emergency btn-lg">Send an emergency request</a>
+      </div>
     </div>
   </section>
 
-  <!-- ============ 6. Common Questions ============ -->
-  <section class="sec" id="faq" aria-labelledby="faq-h">
+  <!-- Questions -->
+  <section class="sec sec-paper" id="faq" aria-labelledby="faq-h">
     <div class="wrap faq">
       <div>
-        <span class="carely-pill">FAQ</span>
-        <h2 id="faq-h" class="mt-3">Before you book</h2>
-        <p class="text-secondary-ink mt-2">Quick answers about bookings, live queues, and 24/7 emergency triage.</p>
+        <h2 id="faq-h">Before you book</h2>
+        <p class="text-secondary-ink">Bookings, live queues and emergency triage, in short.</p>
       </div>
       <div class="faq-list">
         @for (f of faqs; track f.q) {
