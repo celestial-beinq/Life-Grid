@@ -7,14 +7,14 @@
 
 <header class="bar" [class.scrolled]="scrolled()">
   <div class="wrap bar-row">
-    <a routerLink="/" class="brand" aria-label="Life-Grid home"><app-logo /></a>
+    <a routerLink="/" class="brand" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
 
     <nav class="links" aria-label="Primary">
       <a routerLink="/hospitals" routerLinkActive="active" ariaCurrentWhenActive="page">
         Hospitals <span class="count" [attr.aria-label]="cityCount() + ' in ' + loc.city()">{{ cityCount() }}</span>
       </a>
       <a routerLink="/doctors" routerLinkActive="active" ariaCurrentWhenActive="page">Doctors</a>
-      <a routerLink="/queue" routerLinkActive="active" ariaCurrentWhenActive="page"><span class="live-dot" aria-hidden="true"></span> Live queue</a>
+      <a routerLink="/queue" routerLinkActive="active" ariaCurrentWhenActive="page"><span class="live-dot" aria-hidden="true"></span> Live board</a>
     </nav>
 
     <div class="actions">
@@ -25,11 +25,11 @@
           @for (opt of loc.options; track opt.city) { <option [value]="opt.city">{{ opt.city }}</option> }
         </select>
       </label>
-      <a routerLink="/patient/emergency" class="btn btn-outline-emergency">Emergency</a>
+      <a routerLink="/patient/emergency" class="btn btn-alarm">Emergency</a>
       @if (auth.user(); as u) {
         <a [routerLink]="auth.homeFor(u)" class="btn btn-primary">My dashboard</a>
       } @else {
-        <a routerLink="/login" class="btn btn-ghost">Sign in</a>
+        <a routerLink="/login" class="btn btn-on-dark signin">Sign in</a>
         <a routerLink="/register" class="btn btn-primary">Book a visit</a>
       }
     </div>
@@ -46,7 +46,7 @@
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
         <a routerLink="/hospitals" routerLinkActive="active">Hospitals <span class="count">{{ cityCount() }}</span></a>
         <a routerLink="/doctors" routerLinkActive="active">Doctors</a>
-        <a routerLink="/queue" routerLinkActive="active"><span class="live-dot" aria-hidden="true"></span> Live queue</a>
+        <a routerLink="/queue" routerLinkActive="active"><span class="live-dot" aria-hidden="true"></span> Live board</a>
       </nav>
       <div class="wrap drawer-foot">
         <label class="city">
@@ -60,9 +60,9 @@
           <a [routerLink]="auth.homeFor(u)" class="btn btn-primary btn-lg">My dashboard</a>
         } @else {
           <a routerLink="/register" class="btn btn-primary btn-lg">Book a visit</a>
-          <a routerLink="/login" class="btn btn-quiet btn-lg">Sign in</a>
+          <a routerLink="/login" class="btn btn-on-dark btn-lg">Sign in</a>
         }
-        <a routerLink="/patient/emergency" class="btn btn-outline-emergency btn-lg">Find an emergency bed</a>
+        <a routerLink="/patient/emergency" class="btn btn-alarm btn-lg">Find an emergency bed</a>
       </div>
     </div>
   }
