@@ -36,116 +36,106 @@ type Lookup =
     <app-header />
 
     <main id="main">
-      <section class="wrap intro">
-        <div class="intro-copy">
-          <span class="carely-pill">Live queue · open to everyone</span>
-          <h1>See every hospital’s queue, live.</h1>
-          <p>Which token each clinic is serving, how many people are waiting and roughly how long it will take. No account needed, and no names are ever shown.</p>
-        </div>
-
-        <form class="finder" (ngSubmit)="check()" aria-labelledby="find-h">
-          <h2 id="find-h">Find my token</h2>
-          <p class="finder-sub">Got a token like REG-014 when you checked in? See where you are in line.</p>
-          <label for="f-hosp">Hospital</label>
-          <select id="f-hosp" name="hosp" [ngModel]="hospitalId()" (ngModelChange)="hospitalId.set($event); reset()">
-            @for (group of hospitalGroups(); track group.city) {
-              <optgroup [label]="group.city">
-                @for (h of group.list; track h.id) { <option [value]="h.id">{{ h.name }}</option> }
-              </optgroup>
-            }
-          </select>
-          <label for="f-token">Your token</label>
-          <div class="token-row">
-            <input id="f-token" name="token" placeholder="e.g. REG-014" autocomplete="off" [ngModel]="token()"
-                   (ngModelChange)="token.set($event); reset()" aria-describedby="f-result" />
-            <button type="submit" class="pill pill-dark">Check</button>
+      <section class="pub-head">
+        <div class="pub-wrap intro">
+          <div>
+            <h1>Every hospital’s queue, live</h1>
+            <p class="sub">Which token each clinic is serving, how many people are waiting and roughly how long it will take. No account needed, and no names are ever shown.</p>
           </div>
 
-          <div id="f-result" class="result" role="status" aria-live="polite">
-            @switch (view().kind) {
-              @case ('invalid') {
-                <p class="r r-warn">Enter a token like REG-014 or EMG-002. It’s on your check-in screen and SMS.</p>
+          <form class="finder" (ngSubmit)="check()" aria-labelledby="find-h">
+            <h2 id="find-h">Find my token</h2>
+            <p class="finder-sub">Got a token like REG-014 when you checked in? See where you are in line.</p>
+            <label class="form-label" for="f-hosp">Hospital</label>
+            <select id="f-hosp" name="hosp" class="form-select mb-3" [ngModel]="hospitalId()" (ngModelChange)="hospitalId.set($event); reset()">
+              @for (group of hospitalGroups(); track group.city) {
+                <optgroup [label]="group.city">
+                  @for (h of group.list; track h.id) { <option [value]="h.id">{{ h.name }}</option> }
+                </optgroup>
               }
-              @case ('missing') {
-                @let r = asMissing();
-                <p class="r r-warn"><strong>{{ r.token }}</strong> isn’t in today’s queue at {{ r.hospital }}. Check the hospital, or ask the front desk if you haven’t checked in yet.</p>
-              }
-              @case ('found') {
-                @let r = asFound();
-                <div class="r r-found" [class]="'r r-found st-' + r.entry.status">
-                  <span class="r-token">{{ r.entry.token_code }}</span>
-                  @switch (r.entry.status) {
-                    @case ('waiting') {
-                      <p><strong>{{ r.ahead === 0 ? 'You’re next' : r.ahead + ' ahead of you' }}</strong>
-                        <span>About {{ r.waitMin }} min at {{ r.hospital }}. This updates live.</span></p>
+            </select>
+            <label class="form-label" for="f-token">Your token</label>
+            <div class="token-row">
+              <input id="f-token" name="token" class="form-control" placeholder="e.g. REG-014" autocomplete="off" [ngModel]="token()"
+                     (ngModelChange)="token.set($event); reset()" aria-describedby="f-result" />
+              <button type="submit" class="btn btn-primary">Check my place</button>
+            </div>
+
+            <div id="f-result" role="status" aria-live="polite">
+              @switch (view().kind) {
+                @case ('invalid') {
+                  <p class="r r-warn">Enter a token like REG-014 or EMG-002. It’s on your check-in screen and in your SMS.</p>
+                }
+                @case ('missing') {
+                  @let r = asMissing();
+                  <p class="r r-warn"><strong>{{ r.token }}</strong> isn’t in today’s queue at {{ r.hospital }}. Check the hospital, or ask the front desk if you haven’t checked in yet.</p>
+                }
+                @case ('found') {
+                  @let r = asFound();
+                  <div [class]="'r r-found st-' + r.entry.status">
+                    <span class="r-token token token-lg" [class.token-emg]="r.entry.queue_type === 'emergency'">{{ r.entry.token_code }}</span>
+                    @switch (r.entry.status) {
+                      @case ('waiting') {
+                        <p><strong>{{ r.ahead === 0 ? 'You’re next' : r.ahead + ' ahead of you' }}</strong>
+                          <span>About {{ r.waitMin }} min at {{ r.hospital }}. This updates live.</span></p>
+                      }
+                      @case ('called') { <p><strong>It’s your turn</strong><span>Go to the consulting room now.</span></p> }
+                      @case ('in_consultation') { <p><strong>With the doctor</strong><span>This token is in consultation.</span></p> }
+                      @case ('completed') { <p><strong>Seen</strong><span>This consultation has finished.</span></p> }
+                      @case ('no_show') { <p><strong>Missed</strong><span>This token was called twice. Speak to the front desk.</span></p> }
                     }
-                    @case ('called') { <p><strong>It’s your turn</strong><span>Go to the consulting room now.</span></p> }
-                    @case ('in_consultation') { <p><strong>With the doctor</strong><span>This token is in consultation.</span></p> }
-                    @case ('completed') { <p><strong>Seen</strong><span>This consultation has finished.</span></p> }
-                    @case ('no_show') { <p><strong>Missed</strong><span>This token was called twice. Speak to the front desk.</span></p> }
-                  }
-                </div>
+                  </div>
+                }
               }
-            }
-          </div>
-          <p class="finder-foot">Booked with an account? <a routerLink="/login">Sign in</a> for SMS alerts.</p>
-        </form>
+            </div>
+            <p class="finder-foot">Booked with an account? <a routerLink="/login">Sign in</a> to get SMS alerts when you’re called.</p>
+          </form>
+        </div>
       </section>
 
-      <div class="wrap scope-row">
-        <div class="seg" role="group" aria-label="Choose city">
-          <button type="button" [attr.aria-pressed]="scope() === 'all'" (click)="scope.set('all')">All cities</button>
-          @for (opt of loc.options; track opt.city) {
-            <button type="button" [attr.aria-pressed]="scope() === opt.city" (click)="scope.set(opt.city)">{{ opt.city }}</button>
-          }
+      <section class="pub-wrap pub-body">
+        <div class="scope-row">
+          <div class="seg" role="group" aria-label="Choose city">
+            <button type="button" [attr.aria-pressed]="scope() === 'all'" (click)="scope.set('all')">All cities</button>
+            @for (opt of loc.options; track opt.city) {
+              <button type="button" [attr.aria-pressed]="scope() === opt.city" (click)="scope.set(opt.city)">{{ opt.city }}</button>
+            }
+          </div>
         </div>
-      </div>
+      </section>
 
       <app-live-queue [scope]="scope()" [limit]="0" [showIntro]="false" />
     </main>
 
-    <app-footer />
+    <app-footer [showBanner]="false" />
   `,
   styles: `
-    :host { display: block; background: var(--canvas); }
-    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 1.5rem; }
-    .intro { display: grid; grid-template-columns: 1.1fr .9fr; gap: 3rem; align-items: start; padding-top: 3rem; padding-bottom: 2.5rem; }
-    .intro h1 { font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.02; margin: 1.1rem 0 1rem; max-width: 14ch; }
-    .intro-copy p { color: var(--ink-2); font-size: 1.08rem; line-height: 1.6; max-width: 34rem; }
+    .intro { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 3rem; align-items: start; }
+    .intro h1 { max-width: 14ch; }
 
-    .finder { background: #fff; border: 1px solid var(--border); border-radius: 28px; padding: 1.6rem; box-shadow: 0 24px 60px -34px rgba(20,20,22,.3); }
-    .finder h2 { font-family: var(--font-ui); font-size: 1.25rem; font-weight: 700; letter-spacing: 0; margin: 0 0 .25rem; }
-    .finder-sub { color: var(--ink-2); font-size: .9rem; margin: 0 0 1.1rem; }
-    .finder label { display: block; font-weight: 600; font-size: .88rem; margin: 0 0 .4rem; }
-    .finder select, .finder input {
-      width: 100%; height: 50px; border: 1px solid var(--border-strong); border-radius: 14px; padding: 0 1rem; font: inherit; color: var(--ink); background: #fff; margin-bottom: 1rem;
-    }
-    .finder select:focus, .finder input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(246,157,255,.35); }
-    .token-row { display: flex; gap: .5rem; }
-    .token-row input { margin: 0; text-transform: uppercase; font-weight: 600; letter-spacing: .02em; }
+    .finder { background: var(--wash); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: 1.5rem; }
+    .finder h2 { font-size: 1.2rem; margin: 0 0 0.25rem; letter-spacing: 0; }
+    .finder-sub { color: var(--ink-2); font-size: 0.9rem; margin: 0 0 1.1rem; }
+    .token-row { display: flex; gap: 0.5rem; }
+    .token-row input { text-transform: uppercase; font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
     .token-row input::placeholder { text-transform: none; font-weight: 400; letter-spacing: 0; }
-    .token-row .pill { height: 50px; padding: 0 1.4rem; }
-    .result { min-height: 0; }
-    .r { margin: 1rem 0 0; border-radius: 16px; padding: .85rem 1rem; font-size: .9rem; }
-    .r-warn { background: var(--amber-tint); color: #7c4a03; }
-    .r-found { display: flex; align-items: center; gap: 1rem; background: var(--lavender); }
+    .token-row .btn { flex: none; }
+    .r { margin: 1rem 0 0; border-radius: var(--radius); padding: 0.85rem 1rem; font-size: 0.9rem; }
+    .r-warn { background: var(--amber-tint); color: #6b3d05; }
+    .r-found { display: flex; align-items: center; gap: 1.1rem; background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--teal); }
     .r-found p { margin: 0; display: flex; flex-direction: column; }
     .r-found p span { color: var(--ink-2); }
-    .r-token { font-family: var(--font-display); font-weight: 600; font-size: 1.6rem; white-space: nowrap; }
-    .st-called { background: var(--pink); }
-    .st-called p span { color: var(--ink); }
-    .st-completed { background: #e6f6ef; }
-    .st-no_show { background: var(--emergency-tint); }
-    .finder-foot { margin: 1rem 0 0; font-size: .85rem; color: var(--ink-2); }
-    .finder-foot a { color: var(--ink); font-weight: 700; }
+    .st-called { border-left-color: var(--amber); background: #fffcf6; }
+    .st-no_show { border-left-color: var(--alert); }
+    .finder-foot { margin: 1rem 0 0; font-size: 0.85rem; color: var(--ink-2); }
+    .finder-foot a { font-weight: 700; }
 
-    .scope-row { display: flex; justify-content: flex-start; margin-bottom: -.5rem; }
+    .pub-body { padding-bottom: 1.25rem; }
 
-    @media (max-width: 991.98px) { .intro { grid-template-columns: minmax(0, 1fr); gap: 2rem; } }
-    @media (max-width: 575.98px) {
-      .wrap { padding: 0 1rem; }
-      .intro { padding-top: 1.5rem; padding-bottom: 2rem; }
-      .finder { padding: 1.25rem; border-radius: 22px; }
+    @media (max-width: 991.98px) { .intro { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; } }
+    @media (max-width: 479.98px) {
+      .token-row { flex-direction: column; }
+      .r-found { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
     }
   `,
 })
