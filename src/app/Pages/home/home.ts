@@ -6,11 +6,14 @@ import { LiveQueueComponent } from './live-queue';
 import { FooterComponent } from '../../Component/footer/footer';
 import { HospitalMapComponent } from '../../shared/hospital-map';
 import { AuthService } from '../../core/services/auth.service';
-import { HospitalService } from '../../core/services/hospital.service';
+import { HospitalService, fullName } from '../../core/services/hospital.service';
+import { QueueService } from '../../core/services/queue.service';
+import { DbService } from '../../core/services/db.service';
 import { LocationService } from '../../core/services/location.service';
-import { Hospital } from '../../core/models';
+import { Hospital, QueueEntry } from '../../core/models';
+import { todayISO } from '../../core/utils';
 
-/** Airy Carely-styled marketing home for Life-Grid: 6 spacious sections without visual crowding. */
+/** Public home: live now-serving hero, tasks, live queue, steps, hospital finder, emergency guidance, FAQ. */
 @Component({
   selector: 'app-home',
   imports: [RouterLink, FormsModule, Header, FooterComponent, HospitalMapComponent, LiveQueueComponent],
@@ -22,6 +25,31 @@ export class Home {
   protected readonly auth = inject(AuthService);
   private readonly hs = inject(HospitalService);
   protected readonly loc = inject(LocationService);
+  private readonly queue = inject(QueueService);
+  private readonly db = inject(DbService);
+
+  /** Hero panel: the token being called (or in with a doctor) right now in the chosen city. */
+  protected readonly heroBoard = computed(() => {
+    this.db.now();
+    const ids = new Set(this.allHospitals().map((h) => h.id));
+    const today = todayISO();
+    const active = this.db
+      .queues()
+      .filter((q) => ids.has(q.hospital_id) && q.queue_date === today && q.doctor_id && (q.status === 'called' || q.status === 'in_consultation'))
+      .sort((a, b) => Number(b.status === 'called') - Number(a.status === 'called') || (b.called_at ?? '').localeCompare(a.called_at ?? ''));
+    const q = active[0];
+    if (!q) return null;
+    const next: QueueEntry[] = this.queue.lineFor(q.hospital_id, q.doctor_id!).slice(0, 3);
+    return {
+      token: q.token_code,
+      emergency: q.queue_type === 'emergency',
+      calling: q.status === 'called',
+      hospital: this.hs.hospital(q.hospital_id)?.name ?? '',
+      doctor: fullName(this.hs.profile(q.doctor_id)),
+      dept: this.hs.department(q.department_id ?? this.hs.profile(q.doctor_id)?.department_id)?.name ?? 'Emergency',
+      next,
+    };
+  });
 
   protected readonly allHospitals = computed(() => this.hs.inCity(this.loc.city()));
   protected readonly query = signal('');
@@ -38,56 +66,17 @@ export class Home {
     return list;
   });
 
-  protected readonly trioCards = [
-    {
-      title: 'Book an appointment',
-      desc: 'Choose a hospital, department, and doctor slot online.',
-      icon: 'bi-calendar2-plus',
-      tone: 'pink',
-      link: '/patient/book',
-    },
-    {
-      title: 'Check your queue',
-      desc: 'Check in on arrival and watch your token move live.',
-      icon: 'bi-people',
-      tone: 'dark',
-      link: '/login',
-    },
-    {
-      title: 'Get emergency help',
-      desc: 'Alert the nearest hospital with a verified free bed.',
-      icon: 'bi-heart-pulse',
-      tone: 'lavender',
-      link: '/patient/emergency',
-    },
+  protected readonly tasks = [
+    { title: 'Book an appointment', desc: 'Pick a hospital, a doctor and a free time.', icon: 'bi-calendar2-plus', link: '/patient/book', emergency: false },
+    { title: 'Follow your token', desc: 'Check in on arrival and watch your place move.', icon: 'bi-ticket-perforated', link: '/queue', emergency: false },
+    { title: 'Get emergency help', desc: 'Reach the nearest hospital with a free bed.', icon: 'bi-heart-pulse', link: '/patient/emergency', emergency: true },
   ] as const;
 
-  protected readonly activeStep = signal(0);
   protected readonly steps = [
-    {
-      num: '01',
-      icon: 'bi-calendar2-plus',
-      title: 'Book online',
-      body: 'Choose a hospital, department, doctor and a free time slot.',
-    },
-    {
-      num: '02',
-      icon: 'bi-chat-square-text',
-      title: 'Receive your code',
-      body: 'Your booking code is sent by SMS and email straight away.',
-    },
-    {
-      num: '03',
-      icon: 'bi-geo-alt',
-      title: 'Check in on arrival',
-      body: 'Tap “Check in” at the hospital to get a queue token such as REG-014.',
-    },
-    {
-      num: '04',
-      icon: 'bi-bell',
-      title: 'Get called',
-      body: 'Wait where you like. Your phone alerts you when the doctor is ready.',
-    },
+    { title: 'Book online', body: 'Choose a hospital, department, doctor and a free time slot.', token: false },
+    { title: 'Get your booking code', body: 'It arrives by SMS and email straight away.', token: false },
+    { title: 'Check in on arrival', body: 'Tap Check in at the hospital and you get a queue token.', token: true },
+    { title: 'Get called', body: 'Wait where you like. Your phone alerts you when the doctor is ready.', token: false },
   ];
 
   protected readonly faqs = [
