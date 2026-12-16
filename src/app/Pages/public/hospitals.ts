@@ -15,89 +15,74 @@ import { Hospital } from '../../core/models';
   template: `
     <app-header />
 
-    <main id="main" class="pg">
-      <section class="wrap hero-band">
-        <span class="carely-pill">Find a Hospital</span>
-        <h1>Registered hospitals in {{ loc.city() }}</h1>
-        <p class="sub">
-          Live outpatient booking availability and emergency bed capacity updated directly by each hospital’s triage team.
-        </p>
-
-        <div class="search-shell">
-          <div class="search-box">
-            <i class="bi bi-search" aria-hidden="true"></i>
-            <label class="visually-hidden" for="hosp-search">Search hospitals or departments</label>
-            <input
-              id="hosp-search"
-              type="search"
-              placeholder="Search hospital name, area, or department..."
-              [ngModel]="query()"
-              (ngModelChange)="query.set($event)"
-            />
-            <button type="button" class="pill pill-dark" (click)="query.set(query().trim())">Search</button>
-          </div>
-
-          <div class="filters-row">
+    <main id="main">
+      <section class="pub-head">
+        <div class="pub-wrap">
+          <h1>Registered hospitals in {{ loc.city() }}</h1>
+          <p class="sub">Book outpatient clinics and see emergency beds as each hospital’s triage team updates them.</p>
+          <div class="pub-tools">
+            <div class="search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <label class="visually-hidden" for="hosp-search">Search hospitals or departments</label>
+              <input id="hosp-search" type="search" class="form-control" placeholder="Hospital, area or department"
+                     [ngModel]="query()" (ngModelChange)="query.set($event)" />
+            </div>
             <div class="seg" role="group" aria-label="Switch city">
               @for (opt of loc.options; track opt.city) {
-                <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="switchCity(opt.city)">
-                  {{ opt.city }}
-                </button>
+                <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="switchCity(opt.city)">{{ opt.city }}</button>
               }
             </div>
-
-            <div class="chip-bar" role="group" aria-label="Filter hospitals">
-              @for (f of filters; track f) {
-                <button type="button" class="filter-chip" [class.active]="filter() === f" (click)="filter.set(f)">
-                  {{ f }}
-                </button>
-              }
-            </div>
+          </div>
+          <div class="chips mt-3" role="group" aria-label="Filter hospitals">
+            @for (f of filters; track f) {
+              <button type="button" class="chip" [attr.aria-pressed]="filter() === f" (click)="filter.set(f)">{{ f }}</button>
+            }
           </div>
         </div>
       </section>
 
-      <section class="wrap split-section">
+      <section class="pub-wrap pub-body split">
         <div class="list-col">
           <div class="list-head">
-            <span><strong>{{ rows().length }}</strong> registered {{ rows().length === 1 ? 'hospital' : 'hospitals' }} in {{ loc.city() }}</span>
+            <span><strong>{{ rows().length }}</strong> {{ rows().length === 1 ? 'hospital' : 'hospitals' }} in {{ loc.city() }}</span>
             @if (query() || filter() !== 'All') {
-              <button type="button" class="clear-btn" (click)="query.set(''); filter.set('All')">Reset filters</button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="query.set(''); filter.set('All')">Reset filters</button>
             }
           </div>
 
-          @for (row of rows(); track row.h.id) {
-            @let st = bedStatus(row.h);
-            <article class="h-item" [class.selected]="selectedHospitalId() === row.h.id" (click)="selectedHospitalId.set(row.h.id)">
-              <img src="/images/hospital-exterior.jpg" [alt]="row.h.name" class="h-thumb" />
-              <div class="h-body">
-                <div class="h-top">
-                  <h2>{{ row.h.name }}</h2>
-                  <span class="bed-tag" [class]="'bed-tag bed-' + st.tone">{{ st.label }}</span>
+          <ul class="h-list">
+            @for (row of rows(); track row.h.id) {
+              @let st = bedStatus(row.h);
+              <li class="h-item" [class.selected]="selectedHospitalId() === row.h.id">
+                <button type="button" class="h-main" [attr.aria-pressed]="selectedHospitalId() === row.h.id" (click)="selectedHospitalId.set(row.h.id)">
+                  <span class="h-name">{{ row.h.name }}</span>
+                  <span class="h-addr">{{ row.h.address }}, {{ row.h.city }}</span>
+                  <span class="h-depts">{{ row.depts.length }} {{ row.depts.length === 1 ? 'department' : 'departments' }}: {{ deptNames(row.depts) }}</span>
+                </button>
+                <dl class="h-beds" [class]="'h-beds tone-' + st.tone">
+                  <div><dt>Beds free</dt><dd>{{ row.h.is_intake_active ? row.h.beds_available : '—' }}</dd></div>
+                  <div><dt>ICU</dt><dd>{{ row.h.is_intake_active ? row.h.icu_available : '—' }}</dd></div>
+                  <p class="h-state">{{ st.label }}</p>
+                </dl>
+                <div class="h-actions">
+                  <button type="button" class="btn btn-primary btn-sm" (click)="book(row.h.id)">Book here</button>
+                  <a [href]="'tel:' + row.h.emergency_phone" class="btn btn-quiet btn-sm"><i class="bi bi-telephone" aria-hidden="true"></i> Call</a>
                 </div>
-                <p class="h-addr"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ row.h.address }}, {{ row.h.city }}</p>
-                <p class="h-depts">{{ row.depts.map((d) => d.name).join(' · ') }}</p>
-              </div>
-              <div class="h-actions" (click)="$event.stopPropagation()">
-                <button type="button" class="pill pill-dark btn-xs" (click)="book(row.h.id)">Book here</button>
-                <a [href]="'tel:' + row.h.emergency_phone" class="pill pill-light btn-xs">
-                  <i class="bi bi-telephone" aria-hidden="true"></i> Call
-                </a>
-              </div>
-            </article>
-          } @empty {
-            <div class="panel empty">
-              <i class="bi bi-hospital" aria-hidden="true"></i>
-              <h3>No hospitals match your filter</h3>
-              <p>Try clearing the search query or switching city above.</p>
-              <button type="button" class="pill pill-dark" (click)="query.set(''); filter.set('All')">Show all</button>
-            </div>
-          }
+              </li>
+            } @empty {
+              <li class="panel empty">
+                <i class="bi bi-hospital" aria-hidden="true"></i>
+                <h3>No hospitals match these filters</h3>
+                <p>Clear the search or pick another city.</p>
+                <button type="button" class="btn btn-primary" (click)="query.set(''); filter.set('All')">Show all hospitals</button>
+              </li>
+            }
+          </ul>
         </div>
 
         <div class="map-col">
           <app-hospital-map
-            [hospitals]="rows().map((r) => r.h)"
+            [hospitals]="mapRows()"
             [city]="loc.city()"
             [selectedId]="selectedHospitalId()"
             (selectHospital)="selectedHospitalId.set($event)"
@@ -107,67 +92,39 @@ import { Hospital } from '../../core/models';
       </section>
     </main>
 
-    <app-footer />
+    <app-footer [showBanner]="false" />
   `,
   styles: `
-    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 1.5rem; }
-    .pg { background: var(--canvas); padding-bottom: 2rem; }
-    .hero-band { padding: 3rem 1.5rem 2rem; }
-    .hero-band h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 1rem 0 0.6rem; }
-    .sub { color: var(--ink-2); font-size: 1.05rem; margin: 0 0 1.75rem; max-width: 44rem; }
-
-    .search-shell {
-      background: #ffffff; border: 1px solid var(--border); border-radius: 24px;
-      padding: 1.125rem; box-shadow: var(--shadow-soft); display: flex; flex-direction: column; gap: 1rem;
-    }
-    .search-box {
-      display: flex; align-items: center; gap: 0.75rem; background: var(--surface-sunk);
-      border-radius: 999px; padding: 5px 5px 5px 18px;
-    }
-    .search-box i { color: var(--ink-3); font-size: 1rem; }
-    .search-box input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: var(--ink); outline: none; height: 42px; }
-    .filters-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
-    .chip-bar { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-    .filter-chip {
-      border: 1px solid var(--border-strong); background: #fff; color: var(--ink-2);
-      border-radius: 999px; padding: 0.4rem 0.95rem; font-size: 0.84rem; font-weight: 500; cursor: pointer;
-    }
-    .filter-chip.active, .filter-chip:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
-
-    .split-section { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 2rem; align-items: start; padding-bottom: 4rem; }
-    .list-col { display: flex; flex-direction: column; gap: 1.15rem; }
-    .list-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.92rem; color: var(--ink-2); padding: 0 0.25rem; }
-    .clear-btn { background: none; border: 0; color: var(--teal); font-weight: 600; cursor: pointer; }
-    .h-item {
-      background: #fff; border: 1px solid var(--border); border-radius: 22px; padding: 1.25rem 1.35rem;
-      display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 1.15rem; align-items: center; cursor: pointer;
-    }
-    .h-item:hover, .h-item.selected { border-color: var(--ink); box-shadow: 0 8px 24px rgba(20, 20, 22, 0.06); }
-    .h-thumb { width: 92px; height: 82px; object-fit: cover; border-radius: 14px; }
-    .h-top { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.25rem; }
-    .h-top h2 { font-family: var(--font-ui); font-size: 1.0625rem; font-weight: 700; letter-spacing: 0; margin: 0; }
-    .bed-tag { font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; white-space: nowrap; }
-    .bed-ok { background: #e6f6ef; color: var(--teal); }
-    .bed-low { background: var(--amber-tint); color: var(--amber); }
-    .bed-none { background: var(--emergency-tint); color: var(--emergency); }
-    .h-addr { font-size: 0.84rem; color: var(--ink-2); margin: 0 0 0.25rem; }
-    .h-depts { font-size: 0.8rem; color: var(--ink-3); margin: 0; }
-    .h-actions { display: flex; flex-direction: column; gap: 0.4rem; }
-    .map-col { position: sticky; top: 120px; height: 520px; }
+    .split { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 1.5rem; align-items: start; padding-bottom: 2rem; }
+    .list-head { display: flex; justify-content: space-between; align-items: center; min-height: 34px; font-size: 0.92rem; color: var(--ink-2); margin-bottom: 0.75rem; }
+    .h-list { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-xl); overflow: hidden; }
+    .h-list > .empty { border: 0; border-radius: 0; }
+    .h-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'main beds' 'actions beds'; gap: 0.4rem 1.25rem; padding: 1.1rem 1.25rem; border-bottom: 1px solid var(--line); }
+    .h-item:last-child { border-bottom: 0; }
+    .h-item.selected { background: var(--teal-tint); box-shadow: inset 3px 0 0 var(--teal); }
+    .h-main { grid-area: main; display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); min-width: 0; }
+    .h-name { font-weight: 700; font-size: 1.05rem; line-height: 1.3; }
+    .h-main:hover .h-name { color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+    .h-addr { font-size: 0.88rem; color: var(--ink-2); }
+    .h-depts { font-size: var(--text-meta); color: var(--ink-3); }
+    .h-actions { grid-area: actions; display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .h-beds { grid-area: beds; display: grid; grid-template-columns: auto auto; gap: 0 1rem; margin: 0; align-content: start; text-align: right; }
+    .h-beds dt { font-size: 0.72rem; font-weight: 500; color: var(--ink-3); }
+    .h-beds dd { margin: 0; font-size: 1.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .tone-ok dd:first-of-type, .tone-ok div:first-child dd { color: var(--teal); }
+    .tone-low div:first-child dd { color: var(--amber); }
+    .tone-none dd { color: var(--ink-3); }
+    .h-state { grid-column: 1 / -1; margin: 0.35rem 0 0; font-size: 0.75rem; font-weight: 600; color: var(--ink-3); }
+    .tone-none .h-state { color: var(--alert); }
+    .map-col { position: sticky; top: 120px; height: 560px; }
 
     @media (max-width: 991.98px) {
-      .split-section { grid-template-columns: minmax(0, 1fr); }
-      .map-col { position: static; height: 380px; order: -1; }
+      .split { grid-template-columns: minmax(0, 1fr); }
+      .map-col { position: static; height: 360px; order: -1; }
     }
-    @media (max-width: 639.98px) {
-      .wrap { padding: 0 1rem; }
-      .hero-band { padding: 2rem 1rem 1.5rem; }
-      .split-section { padding-bottom: 3rem; }
-      .h-item { grid-template-columns: minmax(0, 1fr); }
-      .h-thumb { width: 100%; height: 150px; }
-      .h-actions { flex-direction: row; }
-      .search-box { flex-wrap: wrap; border-radius: 18px; padding: 0.65rem; }
-      .search-box .pill { width: 100%; }
+    @media (max-width: 479.98px) {
+      .h-item { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'main' 'beds' 'actions'; }
+      .h-beds { text-align: left; justify-content: start; }
     }
   `,
 })
@@ -180,7 +137,7 @@ export class PublicHospitalsPage {
   protected readonly query = signal('');
   protected readonly filter = signal('All');
   protected readonly selectedHospitalId = signal<string | null>(null);
-  protected readonly filters = ['All', 'Emergency Open', 'Paediatrics', 'Cardiology', 'General Medicine'];
+  protected readonly filters = ['All', 'Taking emergencies', 'Paediatrics', 'Cardiology', 'General Medicine'];
 
   protected readonly rows = computed(() => {
     const q = this.query().trim().toLowerCase();
@@ -189,14 +146,20 @@ export class PublicHospitalsPage {
       .inCity(this.loc.city())
       .map((h) => ({ h, depts: this.hs.departmentsOf(h.id) }))
       .filter(({ h, depts }) => {
-        if (f === 'Emergency Open' && (!h.is_intake_active || h.beds_available === 0)) return false;
-        if (f !== 'All' && f !== 'Emergency Open' && !depts.some((d) => d.name.toLowerCase().includes(f.toLowerCase()))) {
+        if (f === 'Taking emergencies' && (!h.is_intake_active || h.beds_available === 0)) return false;
+        if (f !== 'All' && f !== 'Taking emergencies' && !depts.some((d) => d.name.toLowerCase().includes(f.toLowerCase()))) {
           return false;
         }
         if (!q) return true;
         return [h.name, h.address, h.city, ...depts.map((d) => d.name)].join(' ').toLowerCase().includes(q);
       });
   });
+
+  protected readonly mapRows = computed(() => this.rows().map((r) => r.h));
+
+  protected deptNames(depts: { name: string }[]): string {
+    return depts.map((d) => d.name).join(', ');
+  }
 
   protected switchCity(city: string): void {
     this.loc.setCity(city);
