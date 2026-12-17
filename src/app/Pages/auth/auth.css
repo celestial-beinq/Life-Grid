@@ -1,6 +1,8 @@
 /* Auth screens: a small "Now serving" board on the left, a plain white form on the right. */
 :host { display: block; min-height: 100dvh; background: var(--paper); }
-.frame { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1/* Brand panel: the board */
+.frame { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+
+/* Brand panel: the board */
 .brand { background: var(--bottle); color: var(--on-dark); padding: 2.25rem 2.75rem; display: flex; flex-direction: column; --live: var(--mint); }
 .brand a:focus-visible { outline-color: var(--amber-sign); }
 .brand-logo { text-decoration: none; align-self: flex-start; }
@@ -24,7 +26,6 @@
 .preview-cap { margin: 1.5rem 0 0; color: var(--on-dark-3); font-size: 0.9rem; }
 .preview-cap strong { color: var(--on-dark); }
 
--ink); }
 
 /* Form side */
 .form-side { display: flex; flex-direction: column; padding: 2rem 2.5rem; }
