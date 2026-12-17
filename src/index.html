@@ -12,6 +12,17 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preload" href="fonts/geist-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/geist-medium.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    /* Scroll-reveal boot: hide page content until the app's first reveal pass (see shared/reveal.ts), never longer than 2.5s. */
+    (function (d) {
+      try {
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (!('IntersectionObserver' in window)) return;
+        d.classList.add('rv-boot');
+        setTimeout(function () { d.classList.remove('rv-boot'); }, 2500);
+      } catch (e) {}
+    })(document.documentElement);
+  </script>
 </head>
 <body>
   <app-root></app-root>

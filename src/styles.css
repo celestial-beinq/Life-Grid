@@ -216,8 +216,10 @@ a:hover { color: var(--teal-hover); }
   --bs-btn-focus-box-shadow: none;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   min-height: 42px;
-  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform 100ms var(--ease);
 }
+/* Press feedback: a 1px settle, no scale or bounce. */
+.btn:active:not(:disabled):not(.disabled) { transform: translateY(1px); }
 .btn-lg { --bs-btn-padding-y: 0.75rem; --bs-btn-padding-x: 1.4rem; --bs-btn-font-size: 1rem; min-height: 50px; }
 .btn-sm { --bs-btn-padding-y: 0.3rem; --bs-btn-padding-x: 0.75rem; --bs-btn-font-size: 0.84rem; min-height: 34px; }
 .btn-xs { --bs-btn-padding-y: 0.2rem; --bs-btn-padding-x: 0.65rem; --bs-btn-font-size: 0.8rem; min-height: 30px; }
@@ -606,3 +608,20 @@ app-shell .form-control, app-shell .form-select, app-shell .seg { border-radius:
 app-shell .btn { border-radius: var(--radius); }
 app-shell .seg button { border-radius: var(--radius-sm); }
 app-shell .table-lg td .form-control, app-shell .table-lg td .form-select { border-radius: var(--radius-sm); }
+
+/* ---------- Scroll reveal (shared/reveal.ts) ---------- */
+html.rv-boot main,
+html.rv-boot app-root > :not(router-outlet):not(app-toast-stack):not(app-shell) { opacity: 0; }
+.rv { opacity: 0; }
+.rv.rv-in { animation: rv-in 700ms cubic-bezier(0.16, 1, 0.3, 1) var(--rv-d, 0ms) both; }
+@keyframes rv-in {
+  from { opacity: 0; transform: translateY(28px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.rv-boot main, html.rv-boot app-root > * { opacity: 1; }
+  .rv { opacity: 1 !important; animation: none !important; }
+}
+@media print {
+  .rv { opacity: 1 !important; animation: none !important; }
+}
