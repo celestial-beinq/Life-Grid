@@ -14,17 +14,18 @@
   @if (adding()) {
     <form class="panel panel-pad add mb-4" (ngSubmit)="add()" novalidate>
       <h2>New department</h2>
-      <div class="row g-3 align-items-start">
-        <div class="col-md-6">
-          <label class="form-label" for="dn">Name</label>
-          <input id="dn" class="form-control" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="e.g. Ophthalmology"
-                 [class.is-invalid]="tried() && name().trim().length < 3" />
-          @if (tried() && name().trim().length < 3) { <div class="invalid-feedback d-block">Enter the department name.</div> }
+      <div class="add-grid">
+        <label class="form-label f-nl" for="dn">Name</label>
+        <input id="dn" class="form-control f-ni" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" placeholder="e.g. Ophthalmology"
+               [class.is-invalid]="tried() && name().trim().length < 3" [attr.aria-describedby]="tried() && name().trim().length < 3 ? 'dn-err' : null" />
+        <div class="f-nh">
+          @if (tried() && name().trim().length < 3) { <div class="invalid-feedback d-block" id="dn-err">Enter the department name.</div> }
         </div>
-        <div class="col-md-3">
-          <label class="form-label" for="dc">Short code</label>
-          <input id="dc" class="form-control code" name="code" maxlength="5" [ngModel]="code()" (ngModelChange)="code.set($event)" placeholder="OPH"
-                 [class.is-invalid]="tried() && !valid() && name().trim().length >= 3" aria-describedby="dc-help" />
+
+        <label class="form-label f-cl" for="dc">Short code</label>
+        <input id="dc" class="form-control code f-ci" name="code" maxlength="5" [ngModel]="code()" (ngModelChange)="code.set($event)" placeholder="OPH"
+               [class.is-invalid]="tried() && !valid() && name().trim().length >= 3" aria-describedby="dc-help" />
+        <div class="f-ch">
           @if (tried() && codeTaken()) {
             <div class="invalid-feedback d-block" id="dc-help">That code is already used here. Pick another.</div>
           } @else if (tried() && !valid() && name().trim().length >= 3) {
@@ -33,9 +34,10 @@
             <div class="form-text" id="dc-help">2 to 5 letters.</div>
           }
         </div>
-        <div class="col-md-3 d-flex gap-2 add-actions">
+
+        <div class="add-actions">
           <button type="button" class="btn btn-quiet" (click)="adding.set(false); tried.set(false)">Cancel</button>
-          <button type="submit" class="btn btn-primary">Add department</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add department</button>
         </div>
       </div>
     </form>
