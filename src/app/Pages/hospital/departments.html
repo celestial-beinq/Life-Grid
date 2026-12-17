@@ -50,7 +50,7 @@
           <tr><th scope="col">Department</th><th scope="col">Doctors</th><th scope="col" class="text-end">Waiting now</th></tr>
         </thead>
         <tbody>
-          @for (r of rows(); track r.dept.id) {
+          @for (r of pg.rows(); track r.dept.id) {
             <tr>
               <td class="dcol">
                 <span class="code dcode">{{ r.dept.code }}</span>
@@ -77,5 +77,6 @@
         </tbody>
       </table>
     </div>
+    <app-pager [pager]="pg" noun="departments" />
   </div>
 </div>

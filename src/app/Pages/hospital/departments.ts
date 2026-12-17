@@ -5,11 +5,12 @@ import { HospitalService, fullName, initials } from '../../core/services/hospita
 import { DbService } from '../../core/services/db.service';
 import { ToastService } from '../../core/services/toast.service';
 import { todayISO, uid } from '../../core/utils';
+import { Paged, PagerComponent } from '../../shared/pager';
 
 /** Pattern 1 — List / Index of departments and their doctors. */
 @Component({
   selector: 'app-departments',
-  imports: [FormsModule],
+  imports: [FormsModule, PagerComponent],
   templateUrl: './departments.html',
   styleUrl: './departments.css',
 })
@@ -27,6 +28,8 @@ export class DepartmentsPage {
   protected readonly tried = signal(false);
 
   protected readonly hospitalId = computed(() => this.auth.user()!.hospital_id!);
+  /** Ten rows per page. */
+  protected readonly pg = new Paged(() => this.rows(), 10);
   protected readonly rows = computed(() => {
     this.db.departments();
     this.db.profiles();
