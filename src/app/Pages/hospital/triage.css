@@ -49,19 +49,9 @@
 .log .reason { color: var(--ink); }
 
 /* Custom period */
-.custom-range { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .75rem; padding: .875rem 1.5rem 1rem; border-bottom: 1px solid var(--border); background: var(--surface-sunk); }
-.cr-field { display: flex; flex-direction: column; min-width: 0; }
-.cr-field .form-label { font-size: var(--text-meta); color: var(--ink-2); margin-bottom: .25rem; }
-.cr-field .form-control { width: 170px; min-height: 38px; }
-.cr-dash { padding-bottom: .55rem; color: var(--ink-3); }
-.cr-quick { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
-@media (max-width: 575.98px) {
-  .custom-range { padding: .875rem 1rem 1rem; }
-  .cr-field { flex: 1 1 130px; }
-  .cr-field .form-control { width: 100%; }
-  .cr-dash { display: none; }
-  .cr-quick { margin-left: 0; }
-}
+.period { position: relative; max-width: 100%; }
+.seg-custom { display: inline-flex; align-items: center; gap: .4rem; }
+.seg-custom .bi { font-size: .85em; }
 
 /* Patterns */
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }

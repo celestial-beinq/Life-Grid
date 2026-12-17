@@ -144,36 +144,28 @@
       <div>
         <h2 id="log-h">Request log</h2>
         <p class="text-meta mb-0 tabular">
-          @if (range() === 'custom') { {{ customLabel() }} · }
           {{ hs2.total }} {{ hs2.total === 1 ? 'request' : 'requests' }} · {{ hs2.accepted }} accepted · {{ hs2.declined }} declined
           @if (hs2.rate !== null) { · {{ hs2.rate }}% acceptance }
         </p>
       </div>
-      <div class="seg" role="group" aria-label="Period">
-        @for (r of ranges; track r.id) {
-          <button type="button" [attr.aria-pressed]="range() === r.id" (click)="range.set(r.id)">{{ r.label }}</button>
+      <div class="period">
+        <div class="seg" role="group" aria-label="Period">
+          @for (r of presetRanges; track r.id) {
+            <button type="button" [attr.aria-pressed]="range() === r.id" (click)="range.set(r.id); pickerOpen.set(false)">{{ r.label }}</button>
+          }
+          <button #customBtn type="button" class="seg-custom" [attr.aria-pressed]="range() === 'custom'"
+            aria-haspopup="dialog" [attr.aria-expanded]="pickerOpen()" (click)="pickerOpen.set(!pickerOpen())">
+            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            {{ range() === 'custom' ? customLabel() : 'Custom' }}
+          </button>
+        </div>
+        @if (pickerOpen()) {
+          @let cb = customBounds();
+          <app-date-range [from]="cb.from" [to]="cb.to" [max]="todayDate()" [anchor]="customBtn"
+            (apply)="applyCustom($event)" (closed)="closePicker()" />
         }
       </div>
     </div>
-    @if (range() === 'custom') {
-      @let cb = customBounds();
-      <div class="custom-range">
-        <div class="cr-field">
-          <label for="cr-from" class="form-label">From</label>
-          <input #fromEl id="cr-from" type="date" class="form-control" [value]="cb.from" [max]="cb.to" (change)="setCustom('from', $any($event.target).value)" />
-        </div>
-        <span class="cr-dash" aria-hidden="true">–</span>
-        <div class="cr-field">
-          <label for="cr-to" class="form-label">To</label>
-          <input #toEl id="cr-to" type="date" class="form-control" [value]="cb.to" [min]="cb.from" [max]="todayDate()" (change)="setCustom('to', $any($event.target).value)" />
-        </div>
-        <div class="cr-quick" role="group" aria-label="Quick periods">
-          <button type="button" class="btn btn-sm btn-quiet" (click)="quick(todayDate(), todayDate())">Today</button>
-          <button type="button" class="btn btn-sm btn-quiet" (click)="quick(addDays(todayDate(), -1), addDays(todayDate(), -1))">Yesterday</button>
-          <button type="button" class="btn btn-sm btn-quiet" (click)="quick(addDays(todayDate(), -13), todayDate())">Last 14 days</button>
-        </div>
-      </div>
-    }
     <div class="table-frame">
       <table class="table table-lg log">
         <thead>
