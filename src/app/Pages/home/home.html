@@ -1,44 +1,220 @@
 <app-header />
 
 <main id="main">
-  <!-- Hero: the promise, then the live "Now serving" board itself -->
+  <!-- Hero: headline left, promise and actions right -->
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap">
-      <h1 id="hero-h" class="display">Wait at home. <span>We’ll call your number.</span></h1>
-      <div class="lede">
-        <p>
-          Book a clinic slot at a hospital in {{ loc.city() }}, check in when you arrive, and follow your token on the board,
-          live, from anywhere.
-        </p>
-        <div class="hero-actions">
-          <button type="button" class="btn btn-primary btn-lg" (click)="book()">Book an appointment</button>
-          <a routerLink="/queue" class="btn btn-on-dark btn-lg">Find my token</a>
+      <a routerLink="/queue" class="badge-new"><b>New</b> Live queue board for every clinic <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      <div class="hero-grid">
+        <h1 id="hero-h" class="display">Every hospital visit on one calm system.</h1>
+        <div class="hero-side">
+          <p>
+            Life-Grid connects booking, check-in, the clinic queue and emergency beds across {{ pulse().hospitals }} hospitals in
+            {{ loc.city() }}, so you spend your time with the doctor, not on a bench.
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary btn-lg" (click)="book()">Book a visit <span class="arrow-tile"><i class="bi bi-arrow-right" aria-hidden="true"></i></span></button>
+            <a routerLink="/queue" class="btn btn-quiet btn-lg"><i class="bi bi-play-circle-fill play" aria-hidden="true"></i> Watch the live queue</a>
+          </div>
         </div>
       </div>
+    </div>
 
-      <app-live-queue [showIntro]="false" [showMore]="true" [limit]="5" />
+    <!-- The stage: live product views on a dotted backdrop -->
+    <div class="wrap">
+      <div class="stage">
+        <div class="stage-dots" aria-hidden="true"></div>
 
-      <p class="hero-emg">
-        <i class="bi bi-telephone-fill" aria-hidden="true"></i>
-        Emergency? Call <a href="tel:112">112</a> first, then <a routerLink="/patient/emergency">find a hospital with a free bed</a>.
-      </p>
+        <article class="calling" aria-labelledby="calling-h">
+          <p class="calling-top"><span id="calling-h">Now calling</span><span class="live-pill">Live</span></p>
+          @if (lastCall(); as c) {
+            <app-flap [code]="c.token" [tone]="c.emergency ? 'emg' : 'reg'" size="2.1rem" />
+            <p class="calling-where">{{ c.calling ? 'Please go to' : 'With' }} {{ c.doctor }}</p>
+            <p class="calling-dept mono">{{ c.dept }} · {{ c.hospital }}</p>
+          } @else {
+            <p class="calling-where">No clinics are calling in {{ loc.city() }} right now.</p>
+          }
+          <div class="calling-foot">
+            <span><b class="mono">{{ pulse().waiting }}</b> waiting</span>
+            <span><b class="mono">{{ pulse().seen }}</b> seen today</span>
+          </div>
+        </article>
+
+        <app-bed-board class="stage-board" [hospitals]="allHospitals()" title="Bed board"
+          [subtitle]="loc.city() + ', live from each triage desk'" extraLabel="In clinics now" [extraValue]="pulse().calling" />
+
+        @if (lastCall(); as c) {
+          <p class="toast-pill stage-toast" aria-hidden="true">{{ c.token }} {{ c.calling ? 'called' : 'in with the doctor' }} at {{ c.hospital }} <small>{{ relativeTime(c.at, now()) }}</small></p>
+        }
+
+        @if (sample(); as t) {
+          <article class="patient-card" aria-label="Example: a token waiting right now">
+            <div class="pc-top">
+              <span class="pc-av" aria-hidden="true"><i class="bi bi-person"></i></span>
+              <div>
+                <strong>Token {{ t.token }}</strong>
+                <span class="mono">{{ t.hospital }}</span>
+              </div>
+            </div>
+            <p class="pc-eta"><i class="bi bi-clock" aria-hidden="true"></i> {{ t.ahead === 0 ? 'Next in line' : t.ahead + ' ahead' }}, about {{ t.waitMin }} min</p>
+            <ul class="pc-list">
+              <li class="done"><i class="bi bi-check-lg" aria-hidden="true"></i> Booked online</li>
+              <li class="done"><i class="bi bi-check-lg" aria-hidden="true"></i> Checked in at the desk</li>
+              <li><i class="bi bi-circle" aria-hidden="true"></i> Waiting for the doctor</li>
+            </ul>
+          </article>
+        }
+      </div>
+    </div>
+
+    <div class="wrap trust">
+      <p>Live in {{ pulse().hospitals }} registered hospitals in {{ loc.city() }}, with {{ pulse().doctors }} doctors on clinic rotas</p>
+      <ul>
+        @for (h of allHospitals().slice(0, 5); track h.id) {
+          <li><i class="bi bi-hospital" aria-hidden="true"></i> {{ h.name }}</li>
+        }
+      </ul>
     </div>
   </section>
 
-  <!-- How booking works: a real sequence, so it is numbered -->
+  <!-- Why: a bento of what changes for patients and hospitals -->
+  <section class="sec" aria-labelledby="why-h">
+    <div class="wrap">
+      <span class="eyebrow-chip">Why Life-Grid</span>
+      <div class="sec-row">
+        <h2 id="why-h" class="sec-title">Built around how a hospital visit actually goes</h2>
+        <p class="sec-lede">Patients lose mornings to paper cards, phone calls and waiting rooms. Life-Grid takes them out of the day.</p>
+      </div>
+
+      <div class="bento">
+        <article class="b b-slots">
+          <div class="mini">
+            <p class="mini-head mono">{{ featuredDoctor()?.name ?? 'Your doctor' }}</p>
+            <ul>
+              <li><span class="mono">09:00</span> Taken</li>
+              <li class="on"><span class="mono">10:20</span> Free <i class="bi bi-check2" aria-hidden="true"></i></li>
+              <li><span class="mono">11:40</span> Free</li>
+              <li><span class="mono">14:00</span> Free</li>
+            </ul>
+          </div>
+          <h3>Real slots, not a waiting list</h3>
+          <p>Pick a doctor and a time that is actually free. You get a booking code straight away.</p>
+        </article>
+
+        <article class="b b-stat">
+          <p class="big mono">{{ pulse().waiting }}</p>
+          <h3>People waiting from wherever they are</h3>
+          <p>Across {{ loc.city() }} right now, following their token on a phone instead of a bench.</p>
+        </article>
+
+        <article class="b b-doc">
+          @if (featuredDoctor(); as d) {
+            <div class="doc">
+              <span class="avatar avatar-lg">{{ d.initials }}</span>
+              <div><strong>{{ d.name }}</strong><span>{{ d.dept }}, {{ d.hospital }}</span></div>
+            </div>
+          }
+          <h3>One account for every visit</h3>
+          <p>Bookings, tokens, notes and emergency requests sit in one place, at every hospital on Life-Grid.</p>
+        </article>
+
+        <article class="b b-route">
+          <div class="route" aria-hidden="true">
+            <span class="node node-you"><i class="bi bi-geo-alt-fill"></i> You</span>
+            <span class="node node-h">Nearest with beds</span>
+            <span class="node node-alt">Next option</span>
+          </div>
+          <h3>Emergencies go to free beds</h3>
+          <p>Requests reach the nearest hospital taking emergencies, then the next one if it is full.</p>
+        </article>
+
+        <article class="b b-secure">
+          <span class="shield" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+          <h3>Private by default</h3>
+          <p>Boards show tokens, never names. Only your care team sees your record.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Connected views, switched by tabs -->
+  <section class="sec sec-tight" aria-labelledby="conn-h">
+    <div class="wrap">
+      <h2 id="conn-h" class="sec-title">Every part of the visit, connected</h2>
+      <p class="sec-lede">The queue, the beds and emergency routing share the same live data, so what a doctor does shows up everywhere at once.</p>
+      <div class="seg tabs" role="tablist" aria-label="Choose a view">
+        <button type="button" role="tab" [attr.aria-selected]="view() === 'queue'" [attr.aria-pressed]="view() === 'queue'" (click)="view.set('queue')"><i class="bi bi-people" aria-hidden="true"></i> Clinic queue</button>
+        <button type="button" role="tab" [attr.aria-selected]="view() === 'beds'" [attr.aria-pressed]="view() === 'beds'" (click)="view.set('beds')"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> Beds</button>
+        <button type="button" role="tab" [attr.aria-selected]="view() === 'emergency'" [attr.aria-pressed]="view() === 'emergency'" (click)="view.set('emergency')"><i class="bi bi-heart-pulse" aria-hidden="true"></i> Emergency</button>
+      </div>
+
+      <div class="conn" role="tabpanel">
+        @switch (view()) {
+          @case ('queue') { <app-live-queue [showIntro]="false" [showMore]="true" [limit]="4" /> }
+          @case ('beds') {
+            <div class="conn-split">
+              <div class="conn-copy">
+                <h3>Know where every bed is</h3>
+                <p>Each triage desk updates free beds and ICU as patients arrive and leave. Patients and paramedics see the same numbers.</p>
+                <ul class="ticks">
+                  <li>Free beds and ICU per hospital, live</li>
+                  <li>Intake paused shows straight away</li>
+                  <li>Emergency requests only go where beds are free</li>
+                </ul>
+                <a routerLink="/hospitals" class="link-arrow">See every hospital <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+              </div>
+              <app-bed-board [hospitals]="allHospitals()" title="Beds in {{ loc.city() }}" subtitle="Updated by each triage desk" />
+            </div>
+          }
+          @case ('emergency') {
+            <div class="conn-split">
+              <div class="conn-copy">
+                <h3>From request to priority token</h3>
+                <p>Say what is happening and how serious it is. The nearest triage desk with free beds accepts, and you get an EMG token that goes ahead of clinic patients.</p>
+                <ul class="ticks">
+                  <li>Severity and category set by you</li>
+                  <li>Declines come with the next hospitals that can help</li>
+                  <li>Your token appears on the clinic board first</li>
+                </ul>
+                <a routerLink="/patient/emergency" class="link-arrow link-emg">Send an emergency request <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+              </div>
+              <div class="emg-demo card-lg">
+                <p class="mono emg-ref">ER-20431 · Critical</p>
+                <strong>Breathing difficulty</strong>
+                <ol class="emg-steps">
+                  <li class="done"><span class="mono">00:00</span> Request sent</li>
+                  <li class="done"><span class="mono">00:02</span> Accepted by the nearest triage desk</li>
+                  <li class="now"><span class="mono">00:02</span> Token EMG-002 issued, seen first</li>
+                </ol>
+                <p class="emg-note">Unconscious or not breathing? Call <a href="tel:112">112</a> first.</p>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- The journey, in order -->
   <section class="sec" id="how" aria-labelledby="how-h">
     <div class="wrap">
-      <div class="sec-head">
-        <h2 id="how-h">From booking to being seen</h2>
-        <p>No paper card, no names shouted down the hallway. Your phone tells you when it’s your turn.</p>
-      </div>
-      <ol class="steps">
-        @for (s of steps; track s.title; let i = $index) {
-          <li class="step">
-            <app-flap class="step-n" [code]="'' + (i + 1)" size="1.25rem" [flip]="false" aria-hidden="true" />
-            <h3>{{ s.title }}</h3>
-            <p>{{ s.body }}</p>
-            @if (s.token) { <app-flap class="step-token" code="REG-014" size="1.05rem" [flip]="false" label="Example token REG-014" /> }
+      <h2 id="how-h" class="sec-title">One booking. One token. Nothing written twice.</h2>
+      <p class="sec-lede">Follow a clinic visit through Life-Grid. Everyone involved sees the change the moment it happens.</p>
+      <ol class="journey">
+        @for (s of steps; track s.title; let i = $index; let last = $last) {
+          <li class="j" [class.j-last]="last">
+            <span class="j-when mono"><i aria-hidden="true"></i>{{ s.when }}</span>
+            <div class="j-card">
+              @switch (i) {
+                @case (0) { <div class="j-ui"><span class="mono">APT-8492</span><b>General Medicine</b><small>Thu 10:40 · Rivers Crest</small></div> }
+                @case (1) { <div class="j-ui"><app-flap code="REG-014" size="1.05rem" [flip]="false" /><small>2 ahead, about 14 min</small></div> }
+                @case (2) { <div class="j-ui"><span class="tag">Calling now</span><b>Room 3, Dr. Bakare</b><small>SMS sent · screen updated</small></div> }
+                @case (3) { <div class="j-ui j-ui-dark"><span class="mono">Visit complete</span><b>Notes saved</b><small>Shared with the patient</small></div> }
+              }
+              <h3>{{ s.title }}</h3>
+              <p>{{ s.body }}</p>
+              <p class="j-by"><span>Seen by</span> {{ s.by }}</p>
+            </div>
           </li>
         }
       </ol>
@@ -46,11 +222,11 @@
   </section>
 
   <!-- Hospital finder: list + live map -->
-  <section class="sec sec-paper" id="hospitals" aria-labelledby="hosp-h">
+  <section class="sec sec-tight" id="hospitals" aria-labelledby="hosp-h">
     <div class="wrap">
       <div class="sec-head sec-head-row">
         <div>
-          <h2 id="hosp-h">Where you can book in {{ loc.city() }}</h2>
+          <h2 id="hosp-h" class="sec-title">Where you can book in {{ loc.city() }}</h2>
           <p>Each hospital’s triage team updates its free beds and emergency intake as they change.</p>
         </div>
         <div class="loc-tabs seg" role="group" aria-label="Switch location">
@@ -118,9 +294,10 @@
   </section>
 
   <!-- Emergency guidance -->
-  <section class="sec sec-emg" id="emergency" aria-labelledby="emg-h">
+  <section class="sec sec-tight" id="emergency" aria-labelledby="emg-h">
     <div class="wrap emg">
       <div class="emg-call">
+        <span class="eyebrow-chip chip-red">Emergency</span>
         <h2 id="emg-h">Call 112 first if someone:</h2>
         <ul>
           <li>is unconscious or not breathing</li>
@@ -133,32 +310,77 @@
       <div class="emg-bed">
         <h2>Then find a hospital that’s ready for you</h2>
         <ol>
-          <li>Say what’s happening and how serious it is.</li>
-          <li>Your request goes to the nearest triage desk with free beds.</li>
-          <li>You get a priority token, or nearby hospitals that can take you.</li>
+          <li><span class="mono">1</span> Say what’s happening and how serious it is.</li>
+          <li><span class="mono">2</span> Your request goes to the nearest triage desk with free beds.</li>
+          <li><span class="mono">3</span> You get a priority token, or nearby hospitals that can take you.</li>
         </ol>
-        <a routerLink="/patient/emergency" class="btn btn-alarm btn-lg">Send an emergency request</a>
+        <a routerLink="/patient/emergency" class="btn btn-quiet btn-lg">Send an emergency request</a>
       </div>
     </div>
   </section>
 
   <!-- Questions -->
-  <section class="sec sec-paper" id="faq" aria-labelledby="faq-h">
+  <section class="sec" id="faq" aria-labelledby="faq-h">
     <div class="wrap faq">
       <div>
-        <h2 id="faq-h">Before you book</h2>
-        <p class="text-secondary-ink">Bookings, live queues and emergency triage, in short.</p>
+        <h2 id="faq-h" class="sec-title">Questions people ask us</h2>
+        <p class="sec-lede">Not covered here? Hospital help desks answer within one working day.</p>
       </div>
-      <div class="faq-list">
-        @for (f of faqs; track f.q) {
-          <details>
-            <summary>{{ f.q }}</summary>
-            <p>{{ f.a }}</p>
-          </details>
+      <div>
+        <div class="seg faq-tabs" role="tablist" aria-label="Question topics">
+          @for (t of faqTabs; track t) {
+            <button type="button" role="tab" [attr.aria-selected]="faqTab() === t" [attr.aria-pressed]="faqTab() === t" (click)="faqTab.set(t)">{{ t }}</button>
+          }
+        </div>
+        <div class="faq-list">
+          @for (f of faqGroups[faqTab()]; track f.q; let first = $first) {
+            <details [open]="first">
+              <summary>{{ f.q }}</summary>
+              <p>{{ f.a }}</p>
+            </details>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Closing call to action with a booking preview -->
+  <section class="wrap cta-wrap" aria-labelledby="cta-h">
+    <div class="cta">
+      <div class="cta-copy">
+        <h2 id="cta-h">Book your next visit in two minutes</h2>
+        <p>Pick a hospital, a doctor and a free time. Check in when you arrive and follow your token from anywhere.</p>
+        <ul>
+          <li><i class="bi bi-check2" aria-hidden="true"></i> Real free slots from the doctor’s rota</li>
+          <li><i class="bi bi-check2" aria-hidden="true"></i> A booking code by SMS and email</li>
+          <li><i class="bi bi-check2" aria-hidden="true"></i> No paper card, no corridor wait</li>
+        </ul>
+      </div>
+      <form class="widget" (ngSubmit)="book()" aria-label="Booking preview">
+        @if (featuredDoctor(); as d) {
+          <div class="w-doc">
+            <span class="avatar">{{ d.initials }}</span>
+            <div><strong>{{ d.name }}</strong><span>{{ d.dept }}</span></div>
+            <span class="w-free">Free this week</span>
+          </div>
         }
-      </div>
+        <p class="w-label">1. Choose a day</p>
+        <div class="w-days" role="radiogroup" aria-label="Day">
+          @for (d of days; track d.key; let i = $index) {
+            <button type="button" role="radio" [attr.aria-checked]="pickDay() === i" (click)="pickDay.set(i)"><span>{{ d.dow }}</span><b class="mono">{{ d.day }}</b></button>
+          }
+        </div>
+        <p class="w-label">2. Pick a time</p>
+        <div class="w-times" role="radiogroup" aria-label="Time">
+          @for (t of times; track t) {
+            <button type="button" role="radio" class="mono" [attr.aria-checked]="pickTime() === t" (click)="pickTime.set(t)">{{ prettyTime(t) }}</button>
+          }
+        </div>
+        <button type="submit" class="btn btn-dark btn-lg w-100 mt-3">Continue booking, {{ days[pickDay()]?.dow }} {{ prettyTime(pickTime()) }}</button>
+        <p class="w-note">You’ll confirm the hospital and doctor on the next screen.</p>
+      </form>
     </div>
   </section>
 </main>
 
-<app-footer />
+<app-footer [showBanner]="false" />
