@@ -57,14 +57,17 @@
                 <span class="fw-medium">{{ r.dept.name }}</span>
               </td>
               <td>
-                @for (doc of r.doctors; track doc.id) {
-                  <div class="doc">
-                    <span class="avatar">{{ initials(doc) }}</span>
-                    <span><span class="d-block">{{ fullName(doc) }}</span><span class="text-meta">{{ days(doc.id) }}</span></span>
-                  </div>
-                } @empty {
-                  <span class="text-secondary-ink">No doctors yet. Patients can’t book this department.</span>
-                }
+                <div class="docs">
+                  @for (doc of r.doctors; track doc.id) {
+                    <span class="doc">
+                      <span class="avatar">{{ initials(doc) }}</span>
+                      <span>{{ fullName(doc) }}</span>
+                      <span class="text-meta">{{ days(doc.id) }}</span>
+                    </span>
+                  } @empty {
+                    <span class="text-secondary-ink">No doctors yet. Patients can’t book this department.</span>
+                  }
+                </div>
               </td>
               <td class="text-end tabular">{{ r.waiting }}</td>
             </tr>

@@ -17,13 +17,13 @@
 .f-ci { text-transform: uppercase; font-family: var(--font-mono); letter-spacing: 0.06em; }
 .f-ci::placeholder { text-transform: none; letter-spacing: 0.06em; }
 .add-actions { grid-area: act; display: flex; gap: 0.5rem; align-self: stretch; }
-.add-actions .btn { min-height: 46px; white-space: nowrap; border-radius: 12px; }
+.add-actions .btn { min-height: 46px; white-space: nowrap; border-radius: var(--radius); }
 .add-grid .form-text, .add-grid .invalid-feedback { margin-top: 0.4rem; }
-.dcol { white-space: nowrap; vertical-align: top !important; }
+.dcol { white-space: nowrap; }
 .dcode { display: inline-block; width: 3rem; color: var(--pine); }
-.doc { display: flex; align-items: center; gap: .625rem; }
-.doc + .doc { margin-top: .625rem; }
-.doc .avatar { width: 32px; height: 32px; font-size: var(--text-meta); }
+.docs { display: flex; align-items: center; gap: 0.4rem 1.25rem; }
+.doc { display: inline-flex; align-items: center; gap: 0.5rem; }
+.doc .avatar { width: 26px; height: 26px; font-size: 0.68rem; }
 @media (max-width: 767.98px) {
   .add-grid {
     grid-template-columns: minmax(0, 1fr);
