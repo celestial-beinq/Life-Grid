@@ -47,6 +47,7 @@
 }
 
 .strip a.strip-login {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -269,6 +270,10 @@
 
   .links,
   .actions {
+    display: none;
+  }
+
+  .strip-auth {
     display: none;
   }
 
