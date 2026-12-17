@@ -10,7 +10,7 @@ import { LogoComponent } from '../../shared/logo';
   imports: [RouterLink, LogoComponent, Flap],
   template: `
     <aside class="brand">
-      <a routerLink="/" class="brand-logo" aria-label="Life-Grid home"><app-logo [onDark]="true" /></a>
+      <a routerLink="/" class="brand-logo" aria-label="Life-Grid home"><app-logo /></a>
       <div class="brand-copy">
         <h2>{{ heading() }}</h2>
         <p>{{ sub() }}</p>
