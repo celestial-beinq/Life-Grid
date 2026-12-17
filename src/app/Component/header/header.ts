@@ -1,12 +1,12 @@
 import { Component, DestroyRef, PLATFORM_ID, computed, effect, inject, output, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { LocationService } from '../../core/services/location.service';
 import { HospitalService } from '../../core/services/hospital.service';
 import { LogoComponent } from '../../shared/logo';
+import { CityPickerComponent } from '../../shared/city-picker';
 
 /**
  * Public navigation: a slim emergency line over a white bar. Underlined active
@@ -15,7 +15,7 @@ import { LogoComponent } from '../../shared/logo';
  */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive, FormsModule, LogoComponent],
+  imports: [RouterLink, RouterLinkActive, LogoComponent, CityPickerComponent],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })

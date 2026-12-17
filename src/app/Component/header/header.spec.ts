@@ -26,17 +26,30 @@ describe('Header', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render location options defaulting to Lagos and switch locations', () => {
+  it('should list cities in the picker, defaulting to Lagos, and switch city', async () => {
     fixture.detectChanges();
-    const select = fixture.nativeElement.querySelector('#site-loc') as HTMLSelectElement;
-    expect(select).toBeTruthy();
-    const options = Array.from(select.options).map((o) => o.value);
-    expect(options).toEqual(['Lagos', 'Abuja', 'Port Harcourt']);
+    const trigger = fixture.nativeElement.querySelector('#site-loc') as HTMLButtonElement;
+    expect(trigger).toBeTruthy();
+    expect(trigger.textContent).toContain('Lagos');
     expect(loc.city()).toBe('Lagos');
 
-    select.value = 'Abuja';
-    select.dispatchEvent(new Event('change'));
+    trigger.click();
+    fixture.detectChanges();
+    const options = Array.from(fixture.nativeElement.querySelectorAll('[role="option"]')) as HTMLElement[];
+    expect(options.map((o) => o.querySelector('.name')?.textContent?.trim())).toEqual(['Lagos', 'Abuja', 'Port Harcourt']);
+    expect(options[0].getAttribute('aria-selected')).toBe('true');
+
+    options[1].click();
     fixture.detectChanges();
     expect(loc.city()).toBe('Abuja');
+    expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
+    expect(trigger.textContent).toContain('Abuja');
+  });
+
+  it('should move Log in out of the main bar and into the top strip', () => {
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.actions a[href="/login"]')).toBeNull();
+    expect(el.querySelector('.strip a[href="/login"]')?.textContent).toContain('Log in');
   });
 });
