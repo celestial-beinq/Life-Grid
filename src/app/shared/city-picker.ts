@@ -66,8 +66,8 @@ import { HospitalService } from '../core/services/hospital.service';
 
     .pop {
       position: absolute; top: calc(100% + 10px); right: 0; z-index: 20;
-      width: 330px; padding: 0.5rem;
-      background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+      width: 290px; padding: 0.3rem;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
       box-shadow: var(--shadow-pop);
       animation: pop-in 140ms var(--ease);
       transform-origin: top right;
@@ -75,40 +75,40 @@ import { HospitalService } from '../core/services/hospital.service';
     @keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
     @media (prefers-reduced-motion: reduce) { .pop { animation: none; } .caret { transition: none; } }
 
-    .pop-head { margin: 0.35rem 0.6rem 0.45rem; font-size: 0.78rem; color: var(--ink-3); }
+    .pop-head { margin: 0.3rem 0.5rem 0.2rem; font-size: 0.74rem; color: var(--ink-3); }
     .pop-foot {
-      margin: 0.35rem 0 0; padding: 0.6rem 0.6rem 0.3rem;
-      border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--ink-3);
+      margin: 0.25rem 0 0; padding: 0.45rem 0.5rem 0.25rem;
+      border-top: 1px solid var(--line); font-size: 0.72rem; color: var(--ink-3);
     }
 
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; outline: none; }
 
     .opt {
-      display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 18px; align-items: center; gap: 0.7rem;
-      padding: 0.55rem 0.6rem; border-radius: 10px; cursor: pointer;
+      display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 14px; align-items: center; gap: 0.55rem;
+      padding: 0.4rem 0.5rem; border-radius: 9px; cursor: pointer;
     }
     .opt.active { background: var(--wash); }
     .opt.selected { background: var(--blue-tint); }
 
     .pin {
-      width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+      width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
       background: var(--wash); color: var(--ink-2); border: 1px solid var(--line);
-      font-family: var(--font-mono); font-size: 0.85rem;
+      font-family: var(--font-mono); font-size: 0.75rem;
     }
     .selected .pin { background: var(--blue); border-color: var(--blue); color: #fff; }
 
     .txt { display: grid; min-width: 0; }
-    .name { font-size: 0.92rem; color: var(--ink); font-weight: 500; }
-    .meta { font-size: 0.75rem; color: var(--ink-3); }
+    .name { font-size: 0.88rem; color: var(--ink); font-weight: 500; line-height: 1.25; }
+    .meta { font-size: 0.72rem; color: var(--ink-3); line-height: 1.3; }
 
-    .nums { display: grid; justify-items: end; font-family: var(--font-mono); font-size: 0.7rem; line-height: 1.45; }
+    .nums { display: grid; justify-items: end; font-family: var(--font-mono); font-size: 0.68rem; line-height: 1.35; }
     .n { color: var(--ink-2); }
     .beds { color: var(--ok); }
 
-    .tick { color: var(--blue); font-size: 1rem; visibility: hidden; }
+    .tick { color: var(--blue); font-size: 0.9rem; visibility: hidden; }
     .selected .tick { visibility: visible; }
 
-    @media (max-width: 575.98px) { .pop { width: min(330px, calc(100vw - 2rem)); } }
+    @media (max-width: 575.98px) { .pop { width: min(290px, calc(100vw - 2rem)); } }
   `,
 })
 export class CityPickerComponent {
