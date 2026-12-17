@@ -331,14 +331,47 @@ textarea.form-control { min-height: 96px; }
 .divider { height: 1px; background: var(--line); border: 0; margin: 1.25rem 0; opacity: 1; }
 
 /* ---------- Tables ---------- */
-.table-frame { position: relative; overflow-x: auto; }
+.table-frame {
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  /* Edge shadows appear only when there is more table to scroll to. */
+  background:
+    linear-gradient(90deg, var(--paper) 30%, transparent) left / 28px 100% no-repeat local,
+    linear-gradient(270deg, var(--paper) 30%, transparent) right / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(14, 26, 58, 0.14), transparent) left / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(14, 26, 58, 0.14), transparent) right / 10px 100% no-repeat scroll;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wash-2) transparent;
+}
 .table-lg { width: 100%; margin: 0; font-size: var(--text-secondary); --bs-table-bg: transparent; --bs-table-hover-bg: var(--wash); }
-.table-lg th, .table-lg td:first-child, .table-lg .tabular, .table-lg time, .table-lg .code { white-space: nowrap; }
+.table-lg th, .table-lg td { white-space: nowrap; }
+/* One line per row: secondary details sit beside the main value instead of under it. */
+.table-lg td br { display: none; }
+.table-lg td .d-block { display: inline !important; }
+.table-lg td br + .text-meta, .table-lg td .d-block + .text-meta { margin-left: 0.5rem; }
+.table-lg td .empty, .table-lg td .empty * { white-space: normal; }
+.table-lg td .avatar { width: 28px; height: 28px; font-size: 0.68rem; flex: none; }
+.table-lg td .form-control, .table-lg td .form-select { min-height: 34px; padding-top: 0.25rem; padding-bottom: 0.25rem; border-radius: 9px; font-size: var(--text-secondary); }
 .table-lg > thead th {
   font-size: var(--text-meta); font-weight: 500; color: var(--ink-3); background: var(--paper);
-  padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--line);
+  padding: 0.55rem 0.85rem; border-bottom: 1px solid var(--line);
 }
-.table-lg > tbody td { padding: 0.9rem 1.25rem; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.table-lg > tbody td { padding: 0.6rem 0.85rem; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.table-lg > thead th:first-child, .table-lg > tbody td:first-child { padding-left: 1.1rem; }
+.table-lg > thead th:last-child, .table-lg > tbody td:last-child { padding-right: 1.1rem; }
+@media (max-width: 767.98px) {
+  /* Keep the row's name in view while the rest of the table scrolls. */
+  .table-lg > thead th:first-child,
+  .table-lg > tbody td:first-child {
+    position: sticky; left: 0; z-index: 1;
+    background: var(--paper);
+    box-shadow: 1px 0 0 var(--line);
+  }
+  .table-lg > thead th, .table-lg > tbody td { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .table-lg > thead th:first-child, .table-lg > tbody td:first-child { padding-left: 0.9rem; }
+}
 .table-lg > tbody tr:last-child td { border-bottom: 0; }
 .table-lg tr.row-link { cursor: pointer; }
 .table-lg tr.row-link td:last-child { color: var(--ink-3); }
@@ -403,7 +436,7 @@ textarea.form-control { min-height: 96px; }
 .metric { padding: 1.1rem 1.25rem; min-width: 0; }
 .metric-label { font-size: var(--text-secondary); color: var(--ink-2); margin: 0; font-weight: 500; }
 .metric-value { font-family: var(--font-mono); font-size: 2rem; font-weight: 500; letter-spacing: -0.04em; line-height: 1.1; margin: 0.35rem 0 0; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--ink); }
-.metric-note { font-size: var(--text-meta); color: var(--ink-3); margin: 0.25rem 0 0; }
+.metric-note { font-size: var(--text-meta); color: var(--ink-3); margin: 0.25rem 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
 .metric-grid > .metric + .metric { border-left: 1px solid var(--line); }
 @media (max-width: 575.98px) {
@@ -562,3 +595,14 @@ textarea:focus, textarea:focus-visible {
   outline: none !important;
   box-shadow: none !important;
 }
+input:not([type=checkbox]):not([type=radio]):not([type=range]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--blue) !important;
+}
+
+/* Dashboards: controls follow the tighter corner scale set on app-shell. */
+app-shell .form-control, app-shell .form-select, app-shell .seg { border-radius: var(--radius); }
+app-shell .btn { border-radius: var(--radius); }
+app-shell .seg button { border-radius: var(--radius-sm); }
+app-shell .table-lg td .form-control, app-shell .table-lg td .form-select { border-radius: var(--radius-sm); }
