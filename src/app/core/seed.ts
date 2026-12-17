@@ -12,7 +12,7 @@ import {
 import { addDays, pad, todayISO } from './utils';
 import { hashPassword } from './crypto';
 
-export const DB_VERSION = 7;
+export const DB_VERSION = 8;
 export const DEMO_PASSWORD = 'demo1234';
 
 /** Deterministic PRNG so demo history looks the same on every reset. */
@@ -63,7 +63,7 @@ export function buildSeed(): DbState {
       is_intake_active: true, beds_total: 28, beds_available: 6, icu_available: 1, created_at: created,
     },
     {
-      id: 'h-lekki-coast', name: 'Lekki Coastal Clinic & Trauma', address: '12 Admiralty Way, Lekki Phase 1',
+      id: 'h-lekki-coast', name: 'Lekki Coastal Hospital & Trauma', address: '12 Admiralty Way, Lekki Phase 1',
       city: 'Lagos', latitude: 6.4474, longitude: 3.4723, emergency_phone: '+234 805 442 7730',
       is_intake_active: true, beds_total: 24, beds_available: 3, icu_available: 1, created_at: created,
     },
@@ -95,7 +95,7 @@ export function buildSeed(): DbState {
       is_intake_active: false, beds_total: 26, beds_available: 0, icu_available: 0, created_at: created,
     },
     {
-      id: 'h-asokoro-hilltop', name: 'Asokoro Hilltop Clinic', address: '11 Yakubu Gowon Crescent, Asokoro',
+      id: 'h-asokoro-hilltop', name: 'Asokoro Hilltop Hospital', address: '11 Yakubu Gowon Crescent, Asokoro',
       city: 'Abuja', latitude: 9.0434, longitude: 7.5245, emergency_phone: '+234 805 219 8840',
       is_intake_active: true, beds_total: 22, beds_available: 5, icu_available: 1, created_at: created,
     },
@@ -252,7 +252,7 @@ export function buildSeed(): DbState {
   const GEN = 'd-rivers-crest-gen';
   const BAKARE = 'u-dr-bakare';
 
-  // Today: Bakare's clinic in progress.
+  // Today: Bakare's hospital in progress.
   const todayPlan: { p: string; time: string; status: QueueEntry['status']; checkedMinsAgo: number; reason: string }[] = [
     { p: 'u-pt-3', time: '08:00', status: 'completed', checkedMinsAgo: 150, reason: 'Persistent cough for two weeks' },
     { p: 'u-pt-4', time: '08:20', status: 'completed', checkedMinsAgo: 140, reason: 'Blood pressure review' },
@@ -329,7 +329,7 @@ export function buildSeed(): DbState {
     patient_lat: 4.871, patient_lng: 6.958, status: 'pending', created_at: iso(2),
   });
 
-  // ---- Today's live queues at the other hospitals (one GP clinic each) ----
+  // ---- Today's live queues at the other hospitals (one GP hospital each) ----
   // Gives every city a realistic morning: some seen, one in the room, one being
   // called, people waiting, the odd emergency token. Deterministic per reset.
   const reasons = [
