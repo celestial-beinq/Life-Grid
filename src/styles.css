@@ -293,13 +293,13 @@ a:hover { color: var(--teal-hover); }
 }
 textarea.form-control { min-height: 96px; }
 .form-control::placeholder { color: var(--ink-3); }
-.form-control:focus, .form-select:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(11, 92, 255, 0.14); }
+.form-control:focus, .form-select:focus { border-color: var(--blue); box-shadow: none; }
 .form-control.is-invalid, .form-select.is-invalid { border-color: var(--alert); background-image: none; padding-right: 0.8rem; }
-.form-control.is-invalid:focus { box-shadow: 0 0 0 3px rgba(200, 50, 42, 0.15); }
+.form-control.is-invalid:focus { box-shadow: none; }
 .invalid-feedback { color: var(--alert); font-size: var(--text-meta); }
 .form-check-input { border-color: var(--line-strong); }
 .form-check-input:checked { background-color: var(--blue); border-color: var(--blue); }
-.form-check-input:focus { box-shadow: 0 0 0 4px rgba(11, 92, 255, 0.16); border-color: var(--blue); }
+.form-check-input:focus { box-shadow: none; border-color: var(--blue); }
 .form-switch { padding-left: 3.25em; }
 .form-switch .form-check-input { width: 2.5em; height: 1.35em; margin-left: -3.25em; margin-top: 0.1em; cursor: pointer; }
 .form-switch .form-check-label { padding-left: 0.15rem; }
@@ -553,3 +553,12 @@ textarea.form-control { min-height: 96px; }
 .toast-pill small { color: #8f9bc0; font-family: var(--font-mono); font-size: 0.7rem; }
 .sec-title { font-size: clamp(2rem, 3.6vw, 2.8rem); font-weight: 500; letter-spacing: -0.045em; line-height: 1.05; margin: 0 0 0.8rem; max-width: 18ch; }
 .sec-lede { color: var(--ink-2); max-width: 38rem; margin: 0; }
+
+/* Inputs show focus by their blue border only: no outline or glow ring.
+   Buttons and links keep the :focus-visible ring above. */
+input:focus, input:focus-visible,
+select:focus, select:focus-visible,
+textarea:focus, textarea:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
