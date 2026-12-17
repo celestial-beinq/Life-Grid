@@ -85,8 +85,8 @@
   --lavender: var(--blue-soft);
   --lavender-card: var(--blue-soft);
   --sky: var(--blue);
-  --surface-ink: var(--blue);
-  --surface-ink-2: var(--bottle-2);
+  --surface-ink: var(--navy);
+  --surface-ink-2: var(--navy-2);
   --ink-on-dark: var(--on-dark);
   --ink-on-dark-2: var(--on-dark-2);
 
@@ -496,7 +496,7 @@ textarea.form-control { min-height: 96px; }
 .pub-tools { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.75rem; }
 .pub-tools .search { max-width: 400px; }
 .pub-tools .form-control, .pub-tools .form-select { border-radius: 10px; }
-.pub-body { padding: 1rem 0 4.5rem; }
+.pub-body { padding-top: 1rem; padding-bottom: 4.5rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .chip {
   border: 1px solid var(--line); background: var(--paper); color: var(--ink-2);
