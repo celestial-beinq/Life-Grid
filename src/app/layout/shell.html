@@ -11,14 +11,18 @@
     </div>
 
     @if (facility(); as f) {
-      <div class="side-card">
-        <span class="side-card-label">Your facility</span>
-        <strong>{{ f.name }}</strong>
-        <span class="intake" [class.off]="!f.is_intake_active">
-          <span class="intake-dot" aria-hidden="true"></span>
-          {{ f.is_intake_active ? 'Taking emergencies' : 'Intake paused' }}
+      <div class="side-card" role="group" [attr.aria-label]="'Your facility: ' + f.name">
+        <span class="fac-ico" aria-hidden="true"><i class="bi bi-hospital"></i></span>
+        <span class="fac-txt">
+          <strong class="fac-name" [title]="f.name">{{ f.name }}</strong>
+          <span class="fac-meta">
+            <span class="intake" [class.off]="!f.is_intake_active">
+              <span class="intake-dot" aria-hidden="true"></span>{{ f.is_intake_active ? 'ER open' : 'ER paused' }}
+            </span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span class="tabular">{{ f.beds_available }} beds · {{ f.icu_available }} ICU</span>
+          </span>
         </span>
-        <span class="side-card-beds"><strong>{{ f.beds_available }}</strong> beds free, {{ f.icu_available }} ICU</span>
       </div>
     }
 
