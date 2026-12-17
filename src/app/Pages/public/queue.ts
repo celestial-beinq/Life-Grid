@@ -40,7 +40,7 @@ type Lookup =
       <section class="pub-head">
         <div class="pub-wrap intro">
           <div>
-            <h1>Every hospital’s board, live</h1>
+            <h1>Every hospital’s queue, live</h1>
             <p class="sub">Which token each clinic is serving, how many people are waiting and roughly how long it will take. No account needed, and no names are ever shown.</p>
           </div>
 
@@ -111,15 +111,14 @@ type Lookup =
     <app-footer [showBanner]="false" />
   `,
   styles: `
-    main { background: var(--bottle); padding-bottom: 4rem; }
     .intro { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 3rem; align-items: start; }
     .intro h1 { max-width: 12ch; }
 
-    .finder { background: var(--paper); color: var(--ink); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: inset 0 -4px 0 var(--amber-sign); }
-    .finder h2 { font-size: 1.6rem; font-weight: 900; margin: 0 0 0.25rem; letter-spacing: -0.02em; color: var(--ink); }
+    .finder { background: var(--paper); color: var(--ink); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-card); }
+    .finder h2 { font-size: 1.6rem; font-weight: 500; margin: 0 0 0.25rem; letter-spacing: -0.02em; color: var(--ink); }
     .finder-sub { color: var(--ink-2); font-size: 0.9rem; margin: 0 0 1.1rem; }
     .token-row { display: flex; gap: 0.5rem; }
-    .token-row input { text-transform: uppercase; font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+    .token-row input { text-transform: uppercase; font-weight: 500; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
     .token-row input::placeholder { text-transform: none; font-weight: 400; letter-spacing: 0; }
     .token-row .btn { flex: none; }
     .r { margin: 1rem 0 0; border-radius: var(--radius); padding: 0.85rem 1rem; font-size: 0.9rem; }
@@ -127,16 +126,12 @@ type Lookup =
     .r-found { display: flex; align-items: center; gap: 1.1rem; background: var(--wash); border-left: 4px solid var(--teal); }
     .r-found p { margin: 0; display: flex; flex-direction: column; }
     .r-found p span { color: var(--ink-2); }
-    .st-called { border-left-color: var(--amber-sign); background: var(--amber-tint); }
+    .st-called { border-left-color: var(--amber-mark); background: var(--amber-tint); }
     .st-no_show { border-left-color: var(--alert); }
     .finder-foot { margin: 1rem 0 0; font-size: 0.85rem; color: var(--ink-2); }
-    .finder-foot a { font-weight: 700; }
+    .finder-foot a { font-weight: 500; }
 
     .pub-body { padding-top: 0.5rem; padding-bottom: 1.25rem; }
-    .pub-body .seg { background: var(--bottle-2); }
-    .pub-body .seg button { color: var(--on-dark-2); }
-    .pub-body .seg button:hover:not([aria-pressed='true']) { color: #fff; }
-    .pub-body .seg button[aria-pressed='true'] { background: var(--amber-sign); color: var(--bottle); }
 
     @media (max-width: 991.98px) { .intro { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; } }
     @media (max-width: 479.98px) {
