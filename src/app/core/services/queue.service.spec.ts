@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { QueueService } from './queue.service';
@@ -68,9 +69,18 @@ describe('Queue and booking rules', () => {
   });
 
   it('check-in issues the next sequential REG token', () => {
-    const entry = appts.checkIn('a-ada-today', 'u-ada');
-    expect(entry.token_code).toBe('REG-008');
-    expect(appts.checkIn('a-ada-today', 'u-ada').id).toBe(entry.id);
+    // Ada's visit is at 10:40 and check-in opens 2 hours before, so pin the
+    // clock to 10:00 today; otherwise this fails when run after midnight.
+    const d = new Date();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 0));
+    try {
+      const entry = appts.checkIn('a-ada-today', 'u-ada');
+      expect(entry.token_code).toBe('REG-008');
+      expect(appts.checkIn('a-ada-today', 'u-ada').id).toBe(entry.id);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('rejects a double booking of the same doctor slot', () => {
