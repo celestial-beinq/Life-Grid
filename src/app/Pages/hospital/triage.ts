@@ -15,18 +15,18 @@ import { StatusComponent } from '../../shared/status';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
 import { BarChartComponent, BarDatum } from '../../shared/bar-chart';
 import { Paged, PagerComponent } from '../../shared/pager';
+import { DateRange, DateRangeComponent } from '../../shared/date-range';
 import { categoryLabel } from '../../shared/labels';
 
 type View = 'pending' | 'decided';
 type Range = 'today' | '7d' | '30d' | 'custom';
 const RANGE_DAYS: Record<Exclude<Range, 'custom'>, number> = { today: 0, '7d': 7, '30d': 30 };
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SEV_RANK = { critical: 0, urgent: 1, standard: 2 } as const;
 
 /** Pattern 8 — Split pane. FR-08/FR-09: review, accept or decline with reason. */
 @Component({
   selector: 'app-triage',
-  imports: [DatePipe, FormsModule, SeverityComponent, StatusComponent, ConfirmDialogComponent, BarChartComponent, PagerComponent],
+  imports: [DatePipe, FormsModule, SeverityComponent, StatusComponent, ConfirmDialogComponent, BarChartComponent, PagerComponent, DateRangeComponent],
   templateUrl: './triage.html',
   styleUrl: './triage.css',
 })
@@ -100,11 +100,10 @@ export class TriagePage {
   /* ---------- Request log ---------- */
 
   protected readonly range = signal<Range>('7d');
-  protected readonly ranges: { id: Range; label: string }[] = [
+  protected readonly presetRanges: { id: Exclude<Range, 'custom'>; label: string }[] = [
     { id: 'today', label: 'Today' },
     { id: '7d', label: '7 days' },
     { id: '30d', label: '30 days' },
-    { id: 'custom', label: 'Custom' },
   ];
 
   /** Custom period, inclusive local dates (YYYY-MM-DD). Defaults to the last 7 days. */
@@ -121,36 +120,20 @@ export class TriagePage {
     return a <= b ? { from: a, to: b } : { from: b, to: a };
   });
 
-  private readonly fromInput = viewChild<ElementRef<HTMLInputElement>>('fromEl');
-  private readonly toInput = viewChild<ElementRef<HTMLInputElement>>('toEl');
+  protected readonly pickerOpen = signal(false);
+  private readonly customBtn = viewChild<ElementRef<HTMLButtonElement>>('customBtn');
 
-  /** Set one end of the custom period from a date input. */
-  protected setCustom(which: 'from' | 'to', value: string): void {
-    if (ISO_DATE.test(value)) (which === 'from' ? this.customFrom : this.customTo).set(value);
-    this.normaliseCustom();
+  protected applyCustom(r: DateRange): void {
+    this.customFrom.set(r.from);
+    this.customTo.set(r.to);
+    this.range.set('custom');
+    this.closePicker();
   }
 
-  /** Quick presets inside the custom period bar. */
-  protected quick(from: string, to: string): void {
-    this.customFrom.set(from);
-    this.customTo.set(to);
-    this.normaliseCustom();
-  }
-
-  /**
-   * Store the sanitised period and write it back to both inputs. The inputs
-   * are bound with [value], which Angular only rewrites when the bound value
-   * changes, so a typed-in future or back-to-front date would otherwise stay
-   * on screen while the log used the corrected one.
-   */
-  private normaliseCustom(): void {
-    const { from, to } = this.customBounds();
-    this.customFrom.set(from);
-    this.customTo.set(to);
-    const f = this.fromInput()?.nativeElement;
-    const t = this.toInput()?.nativeElement;
-    if (f) f.value = from;
-    if (t) t.value = to;
+  /** Close the period popover and hand focus back to its button. */
+  protected closePicker(): void {
+    this.pickerOpen.set(false);
+    this.customBtn()?.nativeElement.focus();
   }
 
   /** Human label for the summary line when a custom period is active. */
