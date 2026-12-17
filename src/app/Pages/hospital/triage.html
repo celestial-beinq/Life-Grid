@@ -189,7 +189,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (e of history(); track e.id) {
+          @for (e of logPg.rows(); track e.id) {
             @let dist = distance(e);
             <tr [class.row-link]="canOpen(e)" [class.is-open]="selected()?.id === e.id" (click)="open(e)">
               <td>
@@ -241,6 +241,7 @@
         </tbody>
       </table>
     </div>
+    <app-pager [pager]="logPg" noun="requests" />
   </section>
 
   <!-- Patterns -->

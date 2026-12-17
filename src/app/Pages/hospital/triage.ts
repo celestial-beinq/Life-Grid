@@ -14,6 +14,7 @@ import { SeverityComponent } from '../../shared/severity';
 import { StatusComponent } from '../../shared/status';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
 import { BarChartComponent, BarDatum } from '../../shared/bar-chart';
+import { Paged, PagerComponent } from '../../shared/pager';
 import { categoryLabel } from '../../shared/labels';
 
 type View = 'pending' | 'decided';
@@ -25,7 +26,7 @@ const SEV_RANK = { critical: 0, urgent: 1, standard: 2 } as const;
 /** Pattern 8 — Split pane. FR-08/FR-09: review, accept or decline with reason. */
 @Component({
   selector: 'app-triage',
-  imports: [DatePipe, FormsModule, SeverityComponent, StatusComponent, ConfirmDialogComponent, BarChartComponent],
+  imports: [DatePipe, FormsModule, SeverityComponent, StatusComponent, ConfirmDialogComponent, BarChartComponent, PagerComponent],
   templateUrl: './triage.html',
   styleUrl: './triage.css',
 })
@@ -178,6 +179,13 @@ export class TriagePage {
     const from = this.since(RANGE_DAYS[range]);
     return this.all().filter((e) => e.created_at >= from);
   });
+
+  /** Ten rows per page; back to page 1 when the period changes, not on live updates. */
+  protected readonly logPg = new Paged(
+    () => this.history(),
+    10,
+    () => [this.range(), this.customBounds().from, this.customBounds().to],
+  );
 
   protected readonly historySummary = computed(() => {
     const h = this.history();
