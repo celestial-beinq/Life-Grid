@@ -34,11 +34,45 @@
 .d-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
 .d-actions .btn-primary { flex: 1 1 260px; }
 
+.metric-value.hot { color: var(--emergency); }
+.metric-unit { font-size: 1rem; color: var(--ink-3); margin-left: .25rem; letter-spacing: 0; }
+
+/* Request log */
+.log td { vertical-align: middle; }
+/* Tables are one line per row site-wide; space the inline sub-text from what precedes it. */
+.log td .d-block { margin-left: .5rem; }
+.log tr.row-link { cursor: pointer; }
+.log tr.is-open td { background: var(--blue-tint); }
+.ref-btn { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.ref-btn:hover { color: var(--blue-hover); }
+.log .outcome { min-width: 190px; }
+.log .reason { color: var(--ink); }
+
+/* Custom period */
+.custom-range { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .75rem; padding: .875rem 1.5rem 1rem; border-bottom: 1px solid var(--border); background: var(--surface-sunk); }
+.cr-field { display: flex; flex-direction: column; min-width: 0; }
+.cr-field .form-label { font-size: var(--text-meta); color: var(--ink-2); margin-bottom: .25rem; }
+.cr-field .form-control { width: 170px; min-height: 38px; }
+.cr-dash { padding-bottom: .55rem; color: var(--ink-3); }
+.cr-quick { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
+@media (max-width: 575.98px) {
+  .custom-range { padding: .875rem 1rem 1rem; }
+  .cr-field { flex: 1 1 130px; }
+  .cr-field .form-control { width: 100%; }
+  .cr-dash { display: none; }
+  .cr-quick { margin-left: 0; }
+}
+
+/* Patterns */
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.c-h { font-size: var(--text-body); margin: 0 0 .25rem; }
+.c-sub { color: var(--ink-3); font-size: var(--text-meta); margin: 0 0 1rem; }
+
 fieldset legend { font-size: var(--text-secondary); }
 .form-check { margin-bottom: .375rem; }
 
 @media (max-width: 991.98px) {
-  .split { grid-template-columns: minmax(0, 1fr); }
+  .split, .charts { grid-template-columns: minmax(0, 1fr); }
   .list { position: static; max-height: 360px; }
   .cap { gap: 1.25rem; }
 }

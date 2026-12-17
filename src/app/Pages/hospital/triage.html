@@ -13,6 +13,35 @@
     }
   </div>
 
+  @let t = todayStats();
+  <div class="panel metric-grid mb-4" aria-label="Today at a glance">
+    <div class="metric">
+      <p class="metric-label">Waiting now</p>
+      <p class="metric-value" [class.hot]="t.critical">{{ t.waiting }}</p>
+      <p class="metric-note">{{ t.critical ? t.critical + ' critical' : 'None critical' }}</p>
+    </div>
+    <div class="metric">
+      <p class="metric-label">Longest wait</p>
+      <p class="metric-value">{{ t.waiting ? t.oldest : 0 }}<span class="metric-unit">min</span></p>
+      <p class="metric-note">{{ t.waiting ? 'Oldest open request' : 'Nothing waiting' }}</p>
+    </div>
+    <div class="metric">
+      <p class="metric-label">Accepted today</p>
+      <p class="metric-value">{{ t.accepted }}</p>
+      <p class="metric-note">Emergency tokens issued</p>
+    </div>
+    <div class="metric">
+      <p class="metric-label">Declined today</p>
+      <p class="metric-value">{{ t.declined }}</p>
+      <p class="metric-note">Sent to nearby hospitals</p>
+    </div>
+    <div class="metric">
+      <p class="metric-label">Time to decide</p>
+      <p class="metric-value">{{ t.avgDecision ?? '—' }}@if (t.avgDecision !== null) {<span class="metric-unit">min</span>}</p>
+      <p class="metric-note">Average today</p>
+    </div>
+  </div>
+
   <div class="split">
     <section class="panel list" aria-label="Requests">
       <div class="panel-head">
@@ -104,6 +133,134 @@
           <h3>Nothing selected</h3>
           <p>Pick a request from the list to review it.</p>
         </div>
+      }
+    </section>
+  </div>
+
+  <!-- Request log -->
+  @let hs2 = historySummary();
+  <section class="panel mt-4" aria-labelledby="log-h">
+    <div class="panel-head">
+      <div>
+        <h2 id="log-h">Request log</h2>
+        <p class="text-meta mb-0 tabular">
+          @if (range() === 'custom') { {{ customLabel() }} · }
+          {{ hs2.total }} {{ hs2.total === 1 ? 'request' : 'requests' }} · {{ hs2.accepted }} accepted · {{ hs2.declined }} declined
+          @if (hs2.rate !== null) { · {{ hs2.rate }}% acceptance }
+        </p>
+      </div>
+      <div class="seg" role="group" aria-label="Period">
+        @for (r of ranges; track r.id) {
+          <button type="button" [attr.aria-pressed]="range() === r.id" (click)="range.set(r.id)">{{ r.label }}</button>
+        }
+      </div>
+    </div>
+    @if (range() === 'custom') {
+      @let cb = customBounds();
+      <div class="custom-range">
+        <div class="cr-field">
+          <label for="cr-from" class="form-label">From</label>
+          <input id="cr-from" type="date" class="form-control" [value]="cb.from" [max]="cb.to" (change)="setCustom('from', $any($event.target).value)" />
+        </div>
+        <span class="cr-dash" aria-hidden="true">–</span>
+        <div class="cr-field">
+          <label for="cr-to" class="form-label">To</label>
+          <input id="cr-to" type="date" class="form-control" [value]="cb.to" [min]="cb.from" [max]="todayDate()" (change)="setCustom('to', $any($event.target).value)" />
+        </div>
+        <div class="cr-quick" role="group" aria-label="Quick periods">
+          <button type="button" class="btn btn-sm btn-quiet" (click)="customFrom.set(todayDate()); customTo.set(todayDate())">Today</button>
+          <button type="button" class="btn btn-sm btn-quiet" (click)="customFrom.set(addDays(todayDate(), -1)); customTo.set(addDays(todayDate(), -1))">Yesterday</button>
+          <button type="button" class="btn btn-sm btn-quiet" (click)="customFrom.set(addDays(todayDate(), -13)); customTo.set(todayDate())">Last 14 days</button>
+        </div>
+      </div>
+    }
+    <div class="table-frame">
+      <table class="table table-lg log">
+        <thead>
+          <tr>
+            <th scope="col">Reference</th>
+            <th scope="col">Received</th>
+            <th scope="col">Case</th>
+            <th scope="col">Severity</th>
+            <th scope="col" class="d-none d-xl-table-cell">Patient</th>
+            <th scope="col" class="text-end d-none d-xxl-table-cell">Distance</th>
+            <th scope="col">Decision</th>
+            <th scope="col">Outcome</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of history(); track e.id) {
+            @let dist = distance(e);
+            <tr [class.row-link]="canOpen(e)" [class.is-open]="selected()?.id === e.id" (click)="open(e)">
+              <td>
+                @if (canOpen(e)) {
+                  <button type="button" class="ref-btn code" (click)="$event.stopPropagation(); open(e)" [attr.aria-label]="'Review ' + e.reference">{{ e.reference }}</button>
+                } @else {
+                  <span class="code">{{ e.reference }}</span>
+                }
+              </td>
+              <td class="tabular">{{ e.created_at | date: 'd MMM, h:mm a' }}</td>
+              <td>{{ categoryLabel(e.triage_category) }}</td>
+              <td><app-severity [value]="e.severity" /></td>
+              <td class="d-none d-xl-table-cell">{{ fullName(patient(e)) }}</td>
+              <td class="text-end tabular d-none d-xxl-table-cell">{{ dist ? dist.km.toFixed(1) + ' km' : '—' }}</td>
+              <td>
+                <app-status [value]="e.status" />
+                @if (decisionMin(e); as m) { <span class="text-meta d-block tabular">in {{ m }} min</span> }
+                @else if (decisionMin(e) === 0) { <span class="text-meta d-block">in under a minute</span> }
+                @else if (e.status === 'pending') { <span class="text-meta d-block tabular">{{ age(e) }} min so far</span> }
+              </td>
+              <td class="outcome">
+                @switch (e.status) {
+                  @case ('accepted') {
+                    <span class="code">{{ e.token_code }}</span>
+                    @if (tokenFor(e); as q) { <span class="text-meta d-block">{{ q.status === 'waiting' ? 'Not arrived yet' : q.status === 'completed' ? 'Treated' : 'With a doctor' }}</span> }
+                  }
+                  @case ('declined') {
+                    <span class="reason">{{ e.refusal_reason }}</span>
+                    @if (reroutedTo(e); as r) { <span class="text-meta d-block" [title]="'Re-routed to ' + r.hospital?.name">→ {{ r.hospital?.name }}</span> }
+                  }
+                  @case ('cancelled') { <span class="text-meta">Patient cancelled</span> }
+                  @default {
+                    @if (referredFrom(e); as from) { <span class="text-meta">Referred from {{ from.name }}</span> }
+                    @else { <span class="text-meta">—</span> }
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8">
+              <div class="empty">
+                <i class="bi bi-clipboard2-pulse" aria-hidden="true"></i>
+                <h3>No requests in this period</h3>
+                <p>Try a longer period to see earlier emergency requests.</p>
+                @if (range() !== '30d') { <button type="button" class="btn btn-quiet" (click)="range.set('30d')">Show 30 days</button> }
+              </div>
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Patterns -->
+  <div class="charts mt-4">
+    <section class="panel panel-pad" aria-labelledby="cat-h">
+      <h2 id="cat-h" class="c-h">Requests by case</h2>
+      <p class="c-sub">Last 30 days, every request sent here.</p>
+      @if (byCategory().length) {
+        <app-bar-chart [data]="byCategory()" [horizontal]="true" label="Emergency requests by case type, last 30 days" />
+      } @else {
+        <p class="text-secondary-ink mb-0">No requests in the last 30 days.</p>
+      }
+    </section>
+    <section class="panel panel-pad" aria-labelledby="dec-h">
+      <h2 id="dec-h" class="c-h">Why we declined</h2>
+      <p class="c-sub">Last 30 days. The top reason is where extra capacity would help most.</p>
+      @if (declineReasons().length) {
+        <app-bar-chart [data]="declineReasons()" [horizontal]="true" label="Decline reasons, last 30 days" />
+      } @else {
+        <p class="text-secondary-ink mb-0">No declines in the last 30 days.</p>
       }
     </section>
   </div>
