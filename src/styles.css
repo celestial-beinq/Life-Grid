@@ -533,7 +533,7 @@ textarea.form-control { min-height: 96px; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .chip {
   border: 1px solid var(--line); background: var(--paper); color: var(--ink-2);
-  border-radius: 999px; padding: 0.35rem 0.95rem; min-height: 36px; font-size: 0.875rem; font-weight: 500; cursor: pointer;
+  border-radius: 8px; padding: 0.35rem 0.95rem; min-height: 36px; font-size: 0.875rem; font-weight: 500; cursor: pointer;
 }
 .chip:hover { color: var(--ink); background: var(--blue-tint); }
 .chip[aria-pressed='true'] { background: var(--blue); color: #fff; }
@@ -575,8 +575,8 @@ textarea.form-control { min-height: 96px; }
 .card-lg { background: var(--paper); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); border: 1px solid rgba(14, 26, 58, 0.04); }
 .btn-primary { box-shadow: var(--shadow-blue); }
 .btn .arrow-tile { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: -0.45rem; border-radius: 6px; background: rgba(255, 255, 255, 0.2); font-size: 0.8rem; }
-.badge-new { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0.85rem 0.25rem 0.25rem; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); font-size: 0.85rem; text-decoration: none; }
-.badge-new b { padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 500; font-size: 0.78rem; }
+.badge-new { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0.85rem 0.25rem 0.25rem; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); font-size: 0.85rem; text-decoration: none; }
+.badge-new b { padding: 0.15rem 0.6rem; border-radius: 5px; background: var(--blue); color: #fff; font-weight: 500; font-size: 0.78rem; }
 .badge-new:hover { color: var(--blue); }
 .eyebrow-chip { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 6px; background: var(--blue-tint); color: var(--blue); font-size: 0.75rem; font-weight: 500; }
 .live-pill { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--ok-tint); color: var(--ok); font-size: 0.78rem; font-weight: 500; }
