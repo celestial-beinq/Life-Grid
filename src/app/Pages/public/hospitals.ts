@@ -103,14 +103,14 @@ import { Hospital } from '../../core/models';
     .h-item:last-child { border-bottom: 0; }
     .h-item.selected { background: var(--teal-tint); box-shadow: inset 3px 0 0 var(--teal); }
     .h-main { grid-area: main; display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); min-width: 0; }
-    .h-name { font-weight: 700; font-size: 1.05rem; line-height: 1.3; }
+    .h-name { font-weight: 500; font-size: 1.05rem; line-height: 1.3; }
     .h-main:hover .h-name { color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
     .h-addr { font-size: 0.88rem; color: var(--ink-2); }
     .h-depts { font-size: var(--text-meta); color: var(--ink-3); }
     .h-actions { grid-area: actions; display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
     .h-beds { grid-area: beds; display: grid; grid-template-columns: auto auto; gap: 0 1rem; margin: 0; align-content: start; text-align: right; }
     .h-beds dt { font-size: 0.72rem; font-weight: 500; color: var(--ink-3); }
-    .h-beds dd { margin: 0; font-size: 1.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .h-beds dd { margin: 0; font-size: 1.6rem; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
     .tone-ok dd:first-of-type, .tone-ok div:first-child dd { color: var(--teal); }
     .tone-low div:first-child dd { color: var(--amber); }
     .tone-none dd { color: var(--ink-3); }
