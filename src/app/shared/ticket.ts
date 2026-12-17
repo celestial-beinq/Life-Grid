@@ -1,17 +1,19 @@
 import { Component, input } from '@angular/core';
+import { Flap } from './flap';
 
 /**
- * The queue token, drawn as a notched paper ticket.
- * Left side holds projected content; the stub carries the code.
+ * The queue token as a ticket: details on the left, the split-flap code
+ * on a dark stub on the right, like the board in the waiting room.
  */
 @Component({
   selector: 'app-ticket',
+  imports: [Flap],
   template: `
     <div class="ticket" [class.ticket-emg]="emergency()" [class.ticket-called]="called()">
       <div class="ticket-main"><ng-content /></div>
       <div class="ticket-stub">
         <span class="text-meta">{{ stubLabel() }}</span>
-        <span class="ticket-code" [class.ticket-code-sm]="small()" [attr.aria-label]="'Token ' + code()">{{ code() }}</span>
+        <span class="ticket-code" [class.ticket-code-sm]="small()"><app-flap [code]="code()" [tone]="emergency() ? 'emg' : 'reg'" [size]="small() ? '1.05rem' : '1.45rem'" [label]="'Token ' + code()" /></span>
       </div>
     </div>
   `,

@@ -1,3 +1,4 @@
+import { Flap } from '../../shared/flap';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +15,7 @@ import { categoryLabel } from '../../shared/labels';
 /** Pattern 8 — Split pane: the line on the left, the patient in front of you on the right. */
 @Component({
   selector: 'app-consult-desk',
-  imports: [DatePipe, FormsModule, SeverityComponent],
+  imports: [DatePipe, FormsModule, SeverityComponent, Flap],
   templateUrl: './consult-desk.html',
   styleUrl: './consult-desk.css',
 })

@@ -52,7 +52,7 @@
         @let p = patient(q);
         <div class="panel room-card" [class.is-called]="q.status === 'called'" [class.is-emg]="q.queue_type === 'emergency'">
           <div class="room-top">
-            <span class="code room-tok">{{ q.token_code }}</span>
+            <app-flap class="room-tok" [code]="q.token_code" [tone]="q.queue_type === 'emergency' ? 'emg' : 'reg'" size="2rem" />
             <span class="room-state">
               @if (q.status === 'called') {
                 Called {{ elapsed(q) }} min ago
@@ -119,7 +119,7 @@
         <div class="panel room-idle">
           @if (line()[0]; as next) {
             <p class="idle-label">Next in line</p>
-            <p class="code idle-tok" [class.emg-text]="next.queue_type === 'emergency'">{{ next.token_code }}</p>
+            <p class="idle-tok"><app-flap [code]="next.token_code" [tone]="next.queue_type === 'emergency' ? 'emg' : 'reg'" size="2.4rem" /></p>
             <p class="idle-name">{{ fullName(patient(next)) }}</p>
             <button type="button" class="btn btn-primary btn-lg call-btn" (click)="callNext()">
               <i class="bi bi-megaphone" aria-hidden="true"></i> Call next patient

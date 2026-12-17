@@ -1,3 +1,4 @@
+import { Flap } from '../../shared/flap';
 import { Component, computed, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { DbService } from '../../core/services/db.service';
@@ -11,7 +12,7 @@ import { LogoComponent } from '../../shared/logo';
  */
 @Component({
   selector: 'app-display',
-  imports: [DatePipe, LogoComponent],
+  imports: [DatePipe, LogoComponent, Flap],
   templateUrl: './display.html',
   styleUrl: './display.css',
 })

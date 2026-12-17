@@ -20,11 +20,11 @@ import { ToastService } from '../core/services/toast.service';
   styles: `
     .toast-stack { position: fixed; bottom: 1rem; right: 1rem; left: 1rem; z-index: 1100; display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; pointer-events: none; }
     .toast-item { pointer-events: auto; display: flex; align-items: center; gap: 0.625rem; max-width: 420px; width: 100%;
-      background: var(--ink); color: #fff; padding: 0.65rem 0.6rem 0.65rem 1rem; border-radius: var(--radius);
+      background: var(--bottle); color: var(--on-dark); padding: 0.65rem 0.6rem 0.65rem 1rem; border-radius: var(--radius);
       font-size: var(--text-secondary); box-shadow: var(--shadow-pop); animation: rise-in var(--dur) var(--ease); }
     .toast-item .btn-ghost { --bs-btn-color: var(--ink-on-dark-2); --bs-btn-hover-color: #fff; --bs-btn-hover-bg: rgba(255,255,255,.08); }
-    .toast-success i:first-child { color: #7fd6cc; }
-    .toast-danger i:first-child { color: #ff9a93; }
+    .toast-success i:first-child { color: var(--mint); }
+    .toast-danger i:first-child { color: var(--alarm); }
   `,
 })
 export class ToastStackComponent {

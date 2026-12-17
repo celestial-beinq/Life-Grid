@@ -6,10 +6,10 @@
 }
 .stepper button:not(:disabled):hover { color: var(--ink); }
 .stepper button.done { color: var(--ink-2); border-bottom-color: var(--pine-line); }
-.stepper button.current { color: var(--ink); border-bottom-color: var(--pine); }
+.stepper button.current { color: var(--ink); border-bottom-color: var(--amber-sign); }
 .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: var(--text-meta); border: 1.5px solid currentColor; flex: none; }
-.done .dot { background: var(--pine); border-color: var(--pine); color: #fff; }
-.current .dot { border-color: var(--pine); color: var(--pine); }
+.done .dot { background: var(--bottle); border-color: var(--bottle); color: var(--amber-sign); }
+.current .dot { border-color: var(--bottle); background: var(--amber-sign); color: var(--bottle); }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.5rem; align-items: start; }
 .summary { position: sticky; top: 1rem; }
@@ -28,7 +28,7 @@
   border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
 }
 .day:hover:not(:disabled) { border-color: var(--pine-line); }
-.day[aria-checked='true'] { background: var(--pine); border-color: var(--pine); color: #fff; }
+.day[aria-checked='true'] { background: var(--bottle); border-color: var(--bottle); color: var(--amber-sign); }
 .day:disabled { color: var(--ink-3); background: var(--surface-sunk); border-color: transparent; text-decoration: line-through; cursor: not-allowed; }
 .day-w, .day-m { font-size: var(--text-meta); }
 .day-n { font-size: var(--text-h4); font-weight: 600; line-height: 1.2; }
@@ -40,7 +40,7 @@
   font-size: var(--text-secondary); font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums;
 }
 .slot:hover:not(:disabled) { border-color: var(--pine); }
-.slot[aria-checked='true'] { background: var(--pine); border-color: var(--pine); color: #fff; }
+.slot[aria-checked='true'] { background: var(--bottle); border-color: var(--bottle); color: var(--amber-sign); }
 .slot:disabled { background: var(--surface-sunk); border-color: transparent; color: var(--ink-3); text-decoration: line-through; cursor: not-allowed; }
 
 .step-foot { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }

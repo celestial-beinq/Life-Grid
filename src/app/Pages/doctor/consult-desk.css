@@ -21,13 +21,11 @@
 .wait.long { color: var(--amber); font-weight: 500; }
 .line-empty { display: flex !important; gap: .75rem; color: var(--ink-2); font-size: var(--text-secondary); }
 
-.room-card { padding: 1.5rem; border-top: 4px solid var(--pine); }
-.room-card.is-called { border-top-color: var(--amber); }
+.room-card { padding: 1.5rem; border-top: 4px solid var(--bottle); }
+.room-card.is-called { border-top-color: var(--amber-sign); }
 .room-card.is-emg { border-top-color: var(--emergency); }
 .room-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
-.room-tok { font-size: 2.75rem; line-height: 1; font-weight: 800; letter-spacing: -0.02em; color: var(--teal); }
-.is-called .room-tok { color: var(--amber); }
-.is-emg .room-tok { color: var(--emergency); }
+
 .room-state { font-size: var(--text-secondary); color: var(--ink-2); }
 .is-called .room-state { color: var(--amber); font-weight: 500; }
 .room-patient { display: flex; gap: .875rem; align-items: center; margin-bottom: 1.25rem; }
@@ -37,7 +35,7 @@
 
 .room-idle { padding: 3rem 1.5rem; text-align: center; }
 .idle-label { color: var(--ink-2); margin: 0 auto .25rem; }
-.idle-tok { color: var(--teal); font-weight: 800; letter-spacing: -0.02em; font-size: 3.5rem; line-height: 1.05; margin: 0 auto; }
+.idle-tok { margin: 0.5rem auto 0.75rem; line-height: 1; }
 .emg-text { color: var(--emergency); }
 .idle-name { font-size: var(--text-h4); font-weight: 500; margin: .25rem auto 1.5rem; }
 .idle-ico { font-size: 2rem; color: var(--pine); }

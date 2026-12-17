@@ -10,7 +10,7 @@
   <section class="call" [class.has]="latestCall()" aria-live="assertive">
     @if (latestCall(); as c) {
       <p class="call-label">Now calling</p>
-      <p class="call-code" [class.emg]="c.queue_type === 'emergency'">{{ c.token_code }}</p>
+      <p class="call-code"><app-flap [code]="c.token_code" [tone]="c.queue_type === 'emergency' ? 'emg' : 'reg'" size="clamp(3rem, 8.5vw, 6.5rem)" /></p>
       <p class="call-room">Please go to room {{ callRoom() }}</p>
     } @else {
       <p class="call-label">Please wait for your token to be called</p>
@@ -27,7 +27,9 @@
         </header>
         <div class="room-now">
           <span class="lbl">Serving</span>
-          <span class="tok" [class.called]="r.active?.status === 'called'">{{ r.active?.token_code ?? '–' }}</span>
+          <span class="tok" [class.called]="r.active?.status === 'called'">
+            @if (r.active) { <app-flap [code]="r.active.token_code" [tone]="r.active.queue_type === 'emergency' ? 'emg' : 'reg'" size="1.6rem" /> } @else { – }
+          </span>
         </div>
         <div class="room-next">
           <span class="lbl">Next</span>
