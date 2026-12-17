@@ -113,66 +113,64 @@
     </div>
   </section>
 
-  <div class="grid grid-stretch mb-4">
-    <section class="panel chart-panel" aria-labelledby="hr-h">
+  <section class="panel mb-4" aria-labelledby="hr-h">
+    <div class="panel-head">
+      <h2 id="hr-h">Check-ins by hour</h2>
+      <span class="text-meta">
+        @if (busiestHour(); as b) { Busiest {{ b.detail }} } @else { No check-ins yet today }
+      </span>
+    </div>
+    <div class="panel-pad pt-3">
+      <app-area-chart [data]="hourly()" [upTo]="hourlyUpTo()" label="Patients checked in per hour today" [height]="260" />
+    </div>
+  </section>
+
+  <div class="grid grid-even grid-stretch mb-4">
+    <section class="panel" aria-labelledby="bk-h">
       <div class="panel-head">
-        <h2 id="hr-h">Check-ins by hour</h2>
-        <span class="text-meta">
-          @if (busiestHour(); as b) { Busiest {{ b.detail }} } @else { No check-ins yet today }
-        </span>
+        <h2 id="bk-h">Today’s bookings</h2>
+        <span class="text-meta tabular">{{ bookings().arrivedPct }}% arrived</span>
       </div>
+      @let b = bookings();
       <div class="panel-pad pt-3">
-        <app-area-chart [data]="hourly()" [upTo]="hourlyUpTo()" label="Patients checked in per hour today" [height]="300" />
+        <div class="arrive" role="img" [attr.aria-label]="b.checkedIn + ' of ' + b.total + ' booked patients have checked in'">
+          <span class="arrive-fill" [style.width.%]="b.arrivedPct"></span>
+        </div>
+        <dl class="bk-grid">
+          <div><dt>Booked</dt><dd class="tabular">{{ b.total }}</dd></div>
+          <div><dt>Checked in</dt><dd class="tabular">{{ b.checkedIn }}</dd></div>
+          <div><dt>Still expected</dt><dd class="tabular">{{ b.expected }}</dd></div>
+          <div><dt>Late, not arrived</dt><dd class="tabular" [class.warn]="b.late">{{ b.late }}</dd></div>
+          <div><dt>No-show</dt><dd class="tabular" [class.bad]="b.noShow">{{ b.noShow }}</dd></div>
+          <div><dt>Cancelled</dt><dd class="tabular">{{ b.cancelled }}</dd></div>
+        </dl>
       </div>
     </section>
 
-    <div class="stack">
-      <section class="panel" aria-labelledby="bk-h">
+    @if (hospital(); as h) {
+      <section class="panel" aria-labelledby="cap-h">
         <div class="panel-head">
-          <h2 id="bk-h">Today’s bookings</h2>
-          <span class="text-meta tabular">{{ bookings().arrivedPct }}% arrived</span>
+          <h2 id="cap-h">Capacity and intake</h2>
+          <a routerLink="/hospital/settings" class="text-small">Update</a>
         </div>
-        @let b = bookings();
         <div class="panel-pad pt-3">
-          <div class="arrive" role="img" [attr.aria-label]="b.checkedIn + ' of ' + b.total + ' booked patients have checked in'">
-            <span class="arrive-fill" [style.width.%]="b.arrivedPct"></span>
+          <div class="cap-row">
+            <span>Beds</span>
+            <span class="cap-track" aria-hidden="true"><span class="cap-fill" [class.full]="bedsPct() >= 90" [style.width.%]="bedsPct()"></span></span>
+            <span class="tabular cap-num">{{ h.beds_total - h.beds_available }} / {{ h.beds_total }}</span>
           </div>
-          <dl class="bk-grid">
-            <div><dt>Booked</dt><dd class="tabular">{{ b.total }}</dd></div>
-            <div><dt>Checked in</dt><dd class="tabular">{{ b.checkedIn }}</dd></div>
-            <div><dt>Still expected</dt><dd class="tabular">{{ b.expected }}</dd></div>
-            <div><dt>Late, not arrived</dt><dd class="tabular" [class.warn]="b.late">{{ b.late }}</dd></div>
-            <div><dt>No-show</dt><dd class="tabular" [class.bad]="b.noShow">{{ b.noShow }}</dd></div>
-            <div><dt>Cancelled</dt><dd class="tabular">{{ b.cancelled }}</dd></div>
+          <dl class="cap-facts">
+            <div><dt>Free beds</dt><dd class="tabular">{{ h.beds_available }}</dd></div>
+            <div><dt>ICU free</dt><dd class="tabular">{{ h.icu_available }}</dd></div>
+            <div>
+              <dt>Emergency intake</dt>
+              <dd><span class="status" [class.status-accepted]="h.is_intake_active" [class.status-declined]="!h.is_intake_active">{{ h.is_intake_active ? 'Open' : 'Paused' }}</span></dd>
+            </div>
+            <div class="cap-phone"><dt>Emergency line</dt><dd class="tabular"><a [href]="'tel:' + h.emergency_phone">{{ h.emergency_phone }}</a></dd></div>
           </dl>
         </div>
       </section>
-
-      @if (hospital(); as h) {
-        <section class="panel" aria-labelledby="cap-h">
-          <div class="panel-head">
-            <h2 id="cap-h">Capacity and intake</h2>
-            <a routerLink="/hospital/settings" class="text-small">Update</a>
-          </div>
-          <div class="panel-pad pt-3">
-            <div class="cap-row">
-              <span>Beds</span>
-              <span class="cap-track" aria-hidden="true"><span class="cap-fill" [class.full]="bedsPct() >= 90" [style.width.%]="bedsPct()"></span></span>
-              <span class="tabular cap-num">{{ h.beds_total - h.beds_available }} / {{ h.beds_total }}</span>
-            </div>
-            <dl class="cap-facts">
-              <div><dt>Free beds</dt><dd class="tabular">{{ h.beds_available }}</dd></div>
-              <div><dt>ICU free</dt><dd class="tabular">{{ h.icu_available }}</dd></div>
-              <div>
-                <dt>Emergency intake</dt>
-                <dd><span class="status" [class.status-accepted]="h.is_intake_active" [class.status-declined]="!h.is_intake_active">{{ h.is_intake_active ? 'Open' : 'Paused' }}</span></dd>
-              </div>
-              <div class="cap-phone"><dt>Emergency line</dt><dd class="tabular"><a [href]="'tel:' + h.emergency_phone">{{ h.emergency_phone }}</a></dd></div>
-            </dl>
-          </div>
-        </section>
-      }
-    </div>
+    }
   </div>
 
   <div class="grid">

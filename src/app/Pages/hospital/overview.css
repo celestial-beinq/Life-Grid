@@ -20,9 +20,7 @@
 .ems-side { display: flex; flex-direction: column; align-items: flex-end; gap: .125rem; }
 
 .grid-stretch { align-items: stretch; }
-.chart-panel { display: flex; flex-direction: column; }
-.chart-panel > .panel-pad { flex: 1; }
-.stack { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
+.grid-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .metric-of { font-size: 1.1rem; color: var(--ink-3); margin-left: .1rem; }
 
 /* Doctors on duty */
