@@ -42,7 +42,7 @@ import { LogoComponent } from '../../shared/logo';
         <div class="grid">
           <div class="brand">
             <a routerLink="/" class="brand-logo" aria-label="Life-Grid home"><app-logo /></a>
-            <p>Clinic bookings, live queues and emergency referrals to hospitals with free beds.</p>
+            <p>Hospital bookings, live queues and emergency referrals to hospitals with free beds.</p>
             <div class="seg" role="group" aria-label="Choose your city">
               @for (opt of loc.options; track opt.city) {
                 <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="loc.setCity(opt.city)">{{ opt.city }}</button>
