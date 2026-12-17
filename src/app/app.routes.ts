@@ -3,7 +3,7 @@ import { authGuard, guestGuard, roleGuard } from './core/guards';
 import { Home } from './Pages/home/home';
 
 export const routes: Routes = [
-  { path: '', component: Home, title: 'Life-Grid: hospital appointments, live queues and emergency referrals' },
+  { path: '', component: Home, title: 'Life-Grid | Hospital appointments, live queues & emergency beds' },
   { path: 'hospitals', loadComponent: () => import('./Pages/public/hospitals').then((m) => m.PublicHospitalsPage), title: 'Registered hospitals | Life-Grid' },
   { path: 'queue', loadComponent: () => import('./Pages/public/queue').then((m) => m.PublicQueuePage), title: 'Live queue | Life-Grid' },
   { path: 'doctors', loadComponent: () => import('./Pages/public/doctors').then((m) => m.PublicDoctorsPage), title: 'Doctors | Life-Grid' },
