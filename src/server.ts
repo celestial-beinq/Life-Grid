@@ -30,7 +30,7 @@ const CSP = [
   "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
   "font-src 'self'",
   "connect-src 'self'",
-  'frame-src https://www.openstreetmap.org',
+  'frame-src https://maps.google.com https://www.google.com', // keyless Google Maps embeds (maps.google.com redirects to www.google.com)
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
