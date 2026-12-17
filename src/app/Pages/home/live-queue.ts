@@ -85,8 +85,8 @@ interface Board {
                 </article>
               } @empty {
                 <div class="board board-empty">
-                  <p class="b-hosp">No clinics are running in {{ placeLabel() }} right now.</p>
-                  <p class="b-dept">Morning clinics usually open at 8:00 AM. You can still book ahead.</p>
+                  <p class="b-hosp">No hospital queues are running in {{ placeLabel() }} right now.</p>
+                  <p class="b-dept">Hospital queues usually open at 8:00 AM. You can still book ahead.</p>
                 </div>
               }
             </div>
@@ -94,7 +94,7 @@ interface Board {
             <dl class="pb-foot" aria-label="Queue totals">
               <div><dd>{{ totals().waiting }}</dd><dt>waiting now</dt></div>
               <div><dd>{{ totals().seen }}</dd><dt>seen today</dt></div>
-              <div><dd>{{ totals().clinics }}</dd><dt>{{ totals().clinics === 1 ? 'clinic' : 'clinics' }} calling</dt></div>
+              <div><dd>{{ totals().clinics }}</dd><dt>{{ totals().clinics === 1 ? 'hospital' : 'hospitals' }} calling</dt></div>
               @if (showMore()) {
                 <a routerLink="/queue" class="lq-more">See every hospital’s board</a>
               }
@@ -146,7 +146,7 @@ interface Board {
     .pb-cols, .board:not(.board-empty) { display: grid; grid-template-columns: 9.5rem minmax(0, 1.4fr) 7rem minmax(0, 1.25fr) 2.25rem; gap: 1rem; align-items: center; }
     .pb-cols { padding: 0 0.9rem 0.4rem; font-size: 0.74rem; color: var(--ink-3); }
     .boards { display: grid; gap: 6px; }
-    .board { background: var(--wash); border-radius: 12px; padding: 0.7rem 0.9rem; transition: background-color 300ms ease, box-shadow 300ms ease; }
+    .board { background: var(--wash); border-radius: var(--radius); padding: 0.7rem 0.9rem; transition: background-color 300ms ease, box-shadow 300ms ease; }
     .board.calling { background: var(--blue-tint); box-shadow: inset 3px 0 0 var(--blue); }
     .board.calling .b-token ::ng-deep .flaps span { background: #fff; }
     .b-token { margin: 0; color: var(--ink-3); font-family: var(--font-mono); font-size: 1.2rem; }
@@ -163,7 +163,7 @@ interface Board {
     .b-stats dt { font-size: 0.68rem; font-weight: 400; color: var(--ink-3); }
     .b-stats dd { margin: 0; font-family: var(--font-mono); font-weight: 500; font-size: 0.88rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
     .b-emg dt, .b-emg dd { color: var(--alert); }
-    .b-link { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--ink-3); text-decoration: none; justify-self: end; }
+    .b-link { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-sm); color: var(--ink-3); text-decoration: none; justify-self: end; }
     .b-link:hover { background: var(--paper); color: var(--blue); }
     .board-empty { padding: 1.5rem 1rem; }
     .board-empty .b-dept { margin-top: 0.35rem; }
@@ -216,7 +216,7 @@ export class LiveQueueComponent {
 
   /** City to show: null follows the visitor's chosen city, 'all' shows every city. */
   readonly scope = input<string | null>(null);
-  /** Maximum clinics on the board; 0 shows every clinic. */
+  /** Maximum hospitals on the board; 0 shows every hospital. */
   readonly limit = input(6);
   /** Show the section's own heading (off when a page already has one). */
   readonly showIntro = input(true);

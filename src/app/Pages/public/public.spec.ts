@@ -21,10 +21,10 @@ describe('Life-Grid public directory pages', () => {
     expect(text).toContain('Lagos Island General Hospital');
   });
 
-  it('renders Clinic doctors page for active city', () => {
+  it('renders Hospital doctors page for active city', () => {
     const fixture = TestBed.createComponent(PublicDoctorsPage);
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Clinic doctors in Lagos');
+    expect(text).toContain('Hospital doctors in Lagos');
   });
 });

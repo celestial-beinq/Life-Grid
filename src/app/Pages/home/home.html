@@ -4,12 +4,12 @@
   <!-- Hero: headline left, promise and actions right -->
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap">
-      <a routerLink="/queue" class="badge-new"><b>New</b> Live queue board for every clinic <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      <a routerLink="/queue" class="badge-new"><b>New</b> Live queue board for every hospital <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
       <div class="hero-grid">
         <h1 id="hero-h" class="display">Every hospital visit on one calm system.</h1>
         <div class="hero-side">
           <p>
-            Life-Grid connects booking, check-in, the clinic queue and emergency beds across {{ pulse().hospitals }} hospitals in
+            Life-Grid connects booking, check-in, the hospital queue and emergency beds across {{ pulse().hospitals }} hospitals in
             {{ loc.city() }}, so you spend your time with the doctor, not on a bench.
           </p>
           <div class="hero-actions">
@@ -32,7 +32,7 @@
             <p class="calling-where">{{ c.calling ? 'Please go to' : 'With' }} {{ c.doctor }}</p>
             <p class="calling-dept mono">{{ c.dept }} · {{ c.hospital }}</p>
           } @else {
-            <p class="calling-where">No clinics are calling in {{ loc.city() }} right now.</p>
+            <p class="calling-where">No hospitals are calling in {{ loc.city() }} right now.</p>
           }
           <div class="calling-foot">
             <span><b class="mono">{{ pulse().waiting }}</b> waiting</span>
@@ -41,7 +41,7 @@
         </article>
 
         <app-bed-board class="stage-board" [hospitals]="allHospitals()" title="Bed board"
-          [subtitle]="loc.city() + ', live from each triage desk'" extraLabel="In clinics now" [extraValue]="pulse().calling" />
+          [subtitle]="loc.city() + ', live from each triage desk'" extraLabel="In hospitals now" [extraValue]="pulse().calling" />
 
         @if (lastCall(); as c) {
           <p class="toast-pill stage-toast" aria-hidden="true">{{ c.token }} {{ c.calling ? 'called' : 'in with the doctor' }} at {{ c.hospital }} <small>{{ relativeTime(c.at, now()) }}</small></p>
@@ -68,7 +68,7 @@
     </div>
 
     <div class="wrap trust">
-      <p>Live in {{ pulse().hospitals }} registered hospitals in {{ loc.city() }}, with {{ pulse().doctors }} doctors on clinic rotas</p>
+      <p>Live in {{ pulse().hospitals }} registered hospitals in {{ loc.city() }}, with {{ pulse().doctors }} doctors on hospital rotas</p>
       <div class="marquee" role="region" aria-label="Registered hospitals">
         <div class="marquee-track">
           @for (copy of [0, 1]; track copy) {
@@ -149,7 +149,7 @@
       <h2 id="conn-h" class="sec-title">Every part of the visit, connected</h2>
       <p class="sec-lede">The queue, the beds and emergency routing share the same live data, so what a doctor does shows up everywhere at once.</p>
       <div class="seg tabs" role="tablist" aria-label="Choose a view">
-        <button type="button" role="tab" [attr.aria-selected]="view() === 'queue'" [attr.aria-pressed]="view() === 'queue'" (click)="view.set('queue')"><i class="bi bi-people" aria-hidden="true"></i> Clinic queue</button>
+        <button type="button" role="tab" [attr.aria-selected]="view() === 'queue'" [attr.aria-pressed]="view() === 'queue'" (click)="view.set('queue')"><i class="bi bi-people" aria-hidden="true"></i> Hospital queue</button>
         <button type="button" role="tab" [attr.aria-selected]="view() === 'beds'" [attr.aria-pressed]="view() === 'beds'" (click)="view.set('beds')"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> Beds</button>
         <button type="button" role="tab" [attr.aria-selected]="view() === 'emergency'" [attr.aria-pressed]="view() === 'emergency'" (click)="view.set('emergency')"><i class="bi bi-heart-pulse" aria-hidden="true"></i> Emergency</button>
       </div>
@@ -176,11 +176,11 @@
             <div class="conn-split">
               <div class="conn-copy">
                 <h3>From request to priority token</h3>
-                <p>Say what is happening and how serious it is. The nearest triage desk with free beds accepts, and you get an EMG token that goes ahead of clinic patients.</p>
+                <p>Say what is happening and how serious it is. The nearest triage desk with free beds accepts, and you get an EMG token that goes ahead of other patients in the queue.</p>
                 <ul class="ticks">
                   <li>Severity and category set by you</li>
                   <li>Declines come with the next hospitals that can help</li>
-                  <li>Your token appears on the clinic board first</li>
+                  <li>Your token appears on the hospital board first</li>
                 </ul>
                 <a routerLink="/patient/emergency" class="link-arrow link-emg">Send an emergency request <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
               </div>
@@ -205,7 +205,7 @@
   <section class="sec" id="how" aria-labelledby="how-h">
     <div class="wrap">
       <h2 id="how-h" class="sec-title">One booking. One token. Nothing written twice.</h2>
-      <p class="sec-lede">Follow a clinic visit through Life-Grid. Everyone involved sees the change the moment it happens.</p>
+      <p class="sec-lede">Follow a hospital visit through Life-Grid. Everyone involved sees the change the moment it happens.</p>
       <ol class="journey">
         @for (s of steps; track s.title; let i = $index; let last = $last) {
           <li class="j" [class.j-last]="last">

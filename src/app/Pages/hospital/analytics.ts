@@ -35,6 +35,7 @@ export class AnalyticsPage {
   protected readonly daily = computed<BarDatum[]>(() =>
     this.s().daily.map((d) => ({
       label: this.date.transform(d.date, 'd') ?? d.date,
+      sub: this.date.transform(d.date, 'EEE') ?? '',
       detail: this.date.transform(d.date, 'EEE d MMM') ?? d.date,
       value: d.count,
     })),

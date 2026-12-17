@@ -10,13 +10,14 @@ import { ToastService } from '../../core/services/toast.service';
 import { QueueStatus } from '../../core/models';
 import { minutesSince, prettyTime, todayISO } from '../../core/utils';
 import { StatusComponent } from '../../shared/status';
+import { Paged, PagerComponent } from '../../shared/pager';
 
 type Filter = 'active' | QueueStatus | 'all';
 
 /** Pattern 1 — List / Index of today’s tokens, with front-desk check-in in a slide-over. */
 @Component({
   selector: 'app-live-queue',
-  imports: [DatePipe, FormsModule, StatusComponent],
+  imports: [DatePipe, FormsModule, StatusComponent, PagerComponent],
   templateUrl: './queue.html',
   styleUrl: './queue.css',
 })
@@ -50,6 +51,10 @@ export class LiveQueuePage {
     this.db.queues();
     return this.queue.today(this.hospitalId());
   });
+
+  /** Ten rows per page. */
+
+  protected readonly pg = new Paged(() => this.rows(), 10, () => [this.filter(), this.dept(), this.query()]);
 
   protected readonly rows = computed(() => {
     const q = this.query().trim().toLowerCase();

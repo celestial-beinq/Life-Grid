@@ -18,7 +18,7 @@ interface DayRow {
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-/** Pattern 5 — Settings: the doctor configures their own clinic hours. */
+/** Pattern 5 — Settings: the doctor configures their own hospital hours. */
 @Component({
   selector: 'app-schedule',
   imports: [FormsModule, DatePipe],
@@ -75,10 +75,10 @@ export class SchedulePage {
       for (const r of this.rows().filter((x) => x.on)) {
         d.schedules.push({ id: uid(), doctor_id: me, day_of_week: r.day, start_time: r.start, end_time: r.end, slot_duration_minutes: r.slot });
       }
-      this.db.log(me, { action: 'Updated clinic hours', entity: 'profile', entity_id: me, detail: `${this.weekly()} slots a week` }, d);
+      this.db.log(me, { action: 'Updated hospital hours', entity: 'profile', entity_id: me, detail: `${this.weekly()} slots a week` }, d);
     });
     this.dirty.set(false);
-    this.toast.show('Clinic hours saved. Patients can book the new slots now.', 'success');
+    this.toast.show('Hospital hours saved. Patients can book the new slots now.', 'success');
   }
 
   protected reset(): void {

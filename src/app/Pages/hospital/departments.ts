@@ -49,7 +49,7 @@ export class DepartmentsPage {
   protected days(doctorId: string): string {
     const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const d = this.hs.workingDays(doctorId).sort();
-    return d.length ? d.map((x) => names[x]).join(', ') : 'No clinic hours set';
+    return d.length ? d.map((x) => names[x]).join(', ') : 'No hospital hours set';
   }
 
   protected add(): void {

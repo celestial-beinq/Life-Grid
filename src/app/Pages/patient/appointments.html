@@ -37,7 +37,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (a of rows(); track a.id) {
+          @for (a of pg.rows(); track a.id) {
             <tr class="row-link" (click)="open(a.id)">
               <td><a class="code text-reset text-decoration-none" [routerLink]="['/patient/appointments', a.id]" (click)="$event.stopPropagation()">{{ a.booking_reference }}</a></td>
               <td class="text-nowrap">{{ a.appointment_date | date: 'EEE d MMM y' }}<br /><span class="text-meta">{{ prettyTime(a.appointment_time) }}</span></td>
@@ -70,6 +70,7 @@
         </tbody>
       </table>
     </div>
+    <app-pager [pager]="pg" noun="appointments" />
     <div class="panel-foot text-meta">{{ rows().length }} {{ rows().length === 1 ? 'appointment' : 'appointments' }}</div>
   </div>
 </div>

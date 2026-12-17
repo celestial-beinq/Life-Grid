@@ -1,29 +1,58 @@
-:host { display: block; --chart-mark: var(--teal); }
+:host { display: block; --chart-mark: var(--blue); }
 .chart-tools { display: flex; justify-content: flex-end; margin: -.5rem 0 1rem; }
 .tbl { max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 
-.v { display: grid; grid-template-columns: 2.25rem 1fr; gap: .5rem; }
-.axis { display: flex; flex-direction: column; justify-content: space-between; font-size: var(--text-meta); color: var(--ink-3); text-align: right; transform: translateY(-.45em); height: 100%; }
+/* Vertical bars. Ticks, gridlines and the average line are placed by value, so they sit at true scale. */
+.v { display: grid; grid-template-columns: 2.25rem 1fr; gap: .5rem; margin-top: 1.5rem; }
+.axis { position: relative; height: 100%; font-size: var(--text-meta); color: var(--ink-3); }
+.axis span { position: absolute; right: 0; transform: translateY(50%); line-height: 1; }
 .plot { position: relative; height: 100%; }
-.grid { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
-.grid span { border-top: 1px solid var(--border); }
-.grid span:last-child { border-top-color: var(--border-strong); }
-.bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
-.col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; outline: none; cursor: default; }
-.col:focus-visible .bar { outline: 2px solid var(--teal); outline-offset: 2px; }
-.bar { width: 100%; max-width: 36px; min-height: 1px; background: var(--chart-mark); border-radius: 3px 3px 0 0; position: relative; transition: opacity var(--dur-fast) var(--ease); }
-.bar.dim { opacity: .45; }
-.val { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: var(--text-meta); color: var(--ink); font-weight: 500; white-space: nowrap; }
+.grid { position: absolute; inset: 0; pointer-events: none; }
+.grid span { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--border); }
+.grid span.base { border-top: 1px solid var(--border-strong); }
+
+.avg { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink-2); z-index: 2; pointer-events: none; }
+.avg-tag {
+  position: absolute; right: 0; bottom: 3px; font-size: var(--text-meta); font-weight: 500; color: var(--ink-2);
+  background: var(--surface); padding: 0 .35rem; border-radius: 4px;
+}
+
+.bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 6px; }
+.col { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; outline: none; cursor: default; }
+.col:focus-visible .bar { outline: 2px solid var(--blue); outline-offset: 2px; }
+.bar {
+  width: 100%; max-width: 44px; position: relative; border-radius: 6px 6px 2px 2px;
+  background: var(--blue-soft); transition: background-color var(--dur-fast) var(--ease);
+}
+.bar.peak, .bar.on { background: var(--blue); }
+.bar.zero { height: 3px !important; background: var(--border-strong); border-radius: 2px; }
+.val {
+  position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%);
+  font-size: var(--text-meta); color: var(--ink-2); font-weight: 500; white-space: nowrap; line-height: 1;
+}
+.bar.peak .val, .bar.on .val { color: var(--ink); font-weight: 600; }
 .tip {
   position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: none;
   background: var(--surface-ink); color: var(--ink-on-dark); padding: .375rem .625rem; border-radius: var(--radius-sm);
-  font-size: var(--text-meta); white-space: nowrap; display: flex; flex-direction: column; box-shadow: 0 6px 16px rgba(13,30,26,.18);
+  font-size: var(--text-meta); white-space: nowrap; display: flex; flex-direction: column; box-shadow: 0 6px 16px rgba(14, 26, 58, .18);
 }
 .tip strong { font-size: var(--text-secondary); color: #fff; }
 .col:first-child .tip { left: 0; transform: none; }
 .col:last-child .tip { left: auto; right: 0; transform: none; }
-.xlabels { display: flex; gap: 2px; margin-left: 2.75rem; margin-top: .375rem; }
-.xlabels span { flex: 1; text-align: center; font-size: var(--text-meta); color: var(--ink-3); white-space: nowrap; overflow: visible; }
+
+.xlabels { display: flex; gap: 6px; margin-left: 2.75rem; margin-top: .5rem; }
+.xlabels span { flex: 1; min-width: 0; text-align: center; font-size: var(--text-meta); color: var(--ink-3); white-space: nowrap; line-height: 1.25; }
+.xlabels span.on { color: var(--ink); font-weight: 500; }
+.xlabels small { display: block; font-size: .68rem; color: var(--ink-3); }
+.avg-legend { display: none; align-items: center; gap: .4rem; margin: .75rem 0 0 2.75rem; font-size: var(--text-meta); color: var(--ink-2); }
+.avg-key { width: 18px; border-top: 1.5px dashed var(--ink-2); }
+
+@media (max-width: 575.98px) {
+  .bars, .xlabels { gap: 3px; }
+  .val { font-size: .66rem; }
+  .xlabels small, .avg-tag { display: none; }
+  .avg-legend { display: flex; }
+}
 
 .h { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .625rem; }
 .h li { display: grid; grid-template-columns: minmax(90px, 34%) 1fr 4.5rem; gap: .75rem; align-items: center; font-size: var(--text-secondary); outline: none; }

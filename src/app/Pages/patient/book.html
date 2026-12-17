@@ -76,7 +76,7 @@
                 <span class="avatar" aria-hidden="true">{{ initials(doc) }}</span>
                 <span>
                   <span class="choice-title">{{ fullName(doc) }}</span>
-                  <span class="choice-sub">{{ hs.workingDays(doc.id).length }} clinic days a week</span>
+                  <span class="choice-sub">{{ hs.workingDays(doc.id).length }} hospital days a week</span>
                 </span>
               </button>
             } @empty {
@@ -91,7 +91,7 @@
           <div class="days" role="radiogroup" aria-label="Date">
             @for (d of days(); track d.iso) {
               <button type="button" role="radio" class="day" [attr.aria-checked]="date() === d.iso" [disabled]="!d.works"
-                      (click)="pickDate(d.iso)" [attr.aria-label]="(d.iso | date: 'EEEE d MMMM') + (d.works ? '' : ', no clinic')">
+                      (click)="pickDate(d.iso)" [attr.aria-label]="(d.iso | date: 'EEEE d MMMM') + (d.works ? '' : ', no hospital hours')">
                 <span class="day-w">{{ d.iso | date: 'EEE' }}</span>
                 <span class="day-n">{{ d.iso | date: 'd' }}</span>
                 <span class="day-m">{{ d.iso | date: 'MMM' }}</span>
@@ -102,7 +102,7 @@
           @if (slots().length === 0) {
             <div class="callout callout-info mt-3">
               <i class="bi bi-info-circle" aria-hidden="true"></i>
-              <span>{{ fullName(doctor()) }} has no clinic on {{ date() | date: 'EEEE d MMMM' }}. Pick another date.</span>
+              <span>{{ fullName(doctor()) }} has no hospital hours on {{ date() | date: 'EEEE d MMMM' }}. Pick another date.</span>
             </div>
           } @else {
             <p class="slot-sum">{{ date() | date: 'EEEE d MMMM' }}: {{ freeCount() }} of {{ slots().length }} slots free</p>

@@ -44,7 +44,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (q of rows(); track q.id) {
+          @for (q of pg.rows(); track q.id) {
             <tr [class.emg-row]="q.queue_type === 'emergency'">
               <td><span class="code tok">{{ q.token_code }}</span></td>
               <td>{{ fullName(hs.profile(q.patient_id)) }}</td>
@@ -71,6 +71,7 @@
         </tbody>
       </table>
     </div>
+    <app-pager [pager]="pg" noun="tokens" />
     <div class="panel-foot text-meta">{{ rows().length }} shown. Updates live as doctors call patients.</div>
   </div>
 </div>

@@ -8,7 +8,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { DbService } from '../../core/services/db.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DECLINE_REASONS, EmergencyRequest } from '../../core/models';
-import { distanceKm, driveMinutes, minutesSince, osmEmbedUrl, todayISO } from '../../core/utils';
+import { distanceKm, driveMinutes, googleEmbedUrl, minutesSince, todayISO } from '../../core/utils';
 import { SeverityComponent } from '../../shared/severity';
 import { StatusComponent } from '../../shared/status';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
@@ -66,7 +66,7 @@ export class TriagePage {
 
   protected readonly mapUrl = computed(() => {
     const e = this.selected();
-    return e ? this.sanitizer.bypassSecurityTrustResourceUrl(osmEmbedUrl(e.patient_lat, e.patient_lng, 0.02)) : null;
+    return e ? this.sanitizer.bypassSecurityTrustResourceUrl(googleEmbedUrl(e.patient_lat, e.patient_lng, 15)) : null;
   });
 
   protected readonly finalReason = computed(() => (this.reason() === 'Other' ? this.otherReason().trim() : this.reason()));

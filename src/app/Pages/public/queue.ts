@@ -41,7 +41,7 @@ type Lookup =
         <div class="pub-wrap intro">
           <div>
             <h1>Every hospital’s queue, live</h1>
-            <p class="sub">Which token each clinic is serving, how many people are waiting and roughly how long it will take. No account needed, and no names are ever shown.</p>
+            <p class="sub">Which token each hospital is serving, how many people are waiting and roughly how long it will take. No account needed, and no names are ever shown.</p>
           </div>
 
           <form class="finder" (ngSubmit)="check()" aria-labelledby="find-h">

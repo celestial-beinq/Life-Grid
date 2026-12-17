@@ -19,7 +19,7 @@ import { Hospital } from '../../core/models';
       <section class="pub-head">
         <div class="pub-wrap">
           <h1>Registered hospitals in {{ loc.city() }}</h1>
-          <p class="sub">Book outpatient clinics and see emergency beds as each hospital’s triage team updates them.</p>
+          <p class="sub">Book hospital visits and see emergency beds as each hospital’s triage team updates them.</p>
           <div class="pub-tools">
             <div class="search">
               <i class="bi bi-search" aria-hidden="true"></i>

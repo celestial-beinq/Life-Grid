@@ -65,7 +65,7 @@ const CELLS = 16;
     .bb-head h3 { font-size: 1.05rem; font-weight: 500; margin: 0; letter-spacing: -0.02em; }
     .bb-head p { font-size: 0.74rem; color: var(--ink-3); margin: 0.15rem 0 0; }
     .bb-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.6rem; margin: 1rem 0 1.1rem; }
-    .st { background: var(--wash); border-radius: 12px; padding: 0.65rem 0.8rem; display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+    .st { background: var(--wash); border-radius: var(--radius); padding: 0.65rem 0.8rem; display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
     .st span { font-size: 0.74rem; color: var(--ink-3); }
     .st b { font-size: 1.4rem; font-weight: 500; letter-spacing: -0.04em; color: var(--ink); }
     .st small { font-size: 0.85rem; color: var(--ink-3); }

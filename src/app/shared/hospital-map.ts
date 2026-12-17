@@ -88,8 +88,6 @@ function esc(s: string): string {
     .lgm-tool.on { background: var(--navy); border-color: var(--navy); color: #fff; }
     .lgm-toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 600; margin: 0; background: var(--ink); color: #fff; font-size: .82rem; padding: .45rem .9rem; border-radius: 6px; white-space: nowrap; }
 
-    /* Calm the colourful OSM style so markers stand out. */
-    .lgm .leaflet-tile-pane { filter: saturate(.35) brightness(1.04) contrast(.92); }
 
     /* Zoom control restyle */
     .lgm .leaflet-control-zoom { border: 0 !important; box-shadow: 0 4px 14px rgba(20,20,22,.08) !important; border-radius: 6px !important; overflow: hidden; margin: 0 14px 64px 0 !important; }
@@ -100,12 +98,12 @@ function esc(s: string): string {
     .lgm-pin { background: none; border: 0; }
     .lgm-pin-body {
       position: absolute; left: 0; bottom: 0; transform: translate(-50%, 0); display: inline-flex; align-items: center; gap: .35rem;
-      padding: .32rem .6rem .32rem .38rem; border-radius: 6px; background: var(--teal); color: #fff; white-space: nowrap;
-      font: 700 12px/1 var(--font-ui); box-shadow: 0 6px 16px rgba(20,20,22,.25); border: 2px solid #fff; cursor: pointer;
+      padding: .42rem .75rem .42rem .45rem; border-radius: 8px; background: var(--teal); color: #fff; white-space: nowrap;
+      font: 600 13.5px/1 var(--font-ui); box-shadow: 0 6px 18px rgba(14,26,58,.32); border: 2px solid #fff; cursor: pointer;
       transition: transform 160ms ease, background-color 160ms ease;
     }
-    .lgm-pin-body::after { content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; }
-    .lgm-pin-ico { width: 18px; height: 18px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; font-size: 10px; }
+    .lgm-pin-body::after { content: ''; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+    .lgm-pin-ico { width: 22px; height: 22px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; font-size: 12px; }
     .lgm-pin.tone-low .lgm-pin-body { background: var(--amber); }
     .lgm-pin.tone-low .lgm-pin-ico { color: var(--amber); }
     .lgm-pin.tone-none .lgm-pin-body { background: #7b8b88; }
@@ -175,6 +173,7 @@ export class HospitalMapComponent {
       this.L = L;
       const map = L.map(this.mapEl().nativeElement, { zoomControl: false, scrollWheelZoom: false, attributionControl: true });
       L.control.zoom({ position: 'bottomright' }).addTo(map);
+      // Full-colour OpenStreetMap tiles (no key needed), shown unfiltered so roads and labels read clearly.
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',

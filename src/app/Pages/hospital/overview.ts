@@ -12,6 +12,7 @@ import { SeverityComponent } from '../../shared/severity';
 import { StatusComponent } from '../../shared/status';
 import { BarChartComponent, BarDatum } from '../../shared/bar-chart';
 import { categoryLabel } from '../../shared/labels';
+import { Paged, PagerComponent } from '../../shared/pager';
 
 /** What a doctor is doing right now, for the on-duty table. */
 type DoctorState = 'consulting' | 'calling' | 'ready' | 'free' | 'not_started' | 'finished' | 'off';
@@ -32,14 +33,14 @@ export interface DoctorRow {
 /** Sort weight: busy doctors first, then those still to start, then off duty. */
 const STATE_ORDER: Record<DoctorState, number> = { consulting: 0, calling: 1, ready: 2, free: 3, not_started: 4, finished: 5, off: 6 };
 
-/** Clinic hours shown on the check-ins chart. */
+/** Hospital hours shown on the check-ins chart. */
 const CHART_FROM = 7;
 const CHART_TO = 19;
 
 /** Pattern 4 — Dashboard: live status, no filters, links out to detail pages. */
 @Component({
   selector: 'app-hospital-overview',
-  imports: [RouterLink, DatePipe, SeverityComponent, StatusComponent, BarChartComponent],
+  imports: [RouterLink, DatePipe, SeverityComponent, StatusComponent, BarChartComponent, PagerComponent],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
 })
@@ -125,6 +126,8 @@ export class HospitalOverviewPage {
   });
 
   /** One row per doctor at this hospital, busiest first. */
+  /** Ten rows per page. */
+  protected readonly pg = new Paged(() => this.doctors(), 10);
   protected readonly doctors = computed<DoctorRow[]>(() => {
     this.db.schedules();
     const hid = this.hospitalId();
@@ -161,7 +164,7 @@ export class HospitalOverviewPage {
         stateLabel = `Starts ${prettyTime(sched.start_time)}`;
       } else if (mins >= minutesOf(sched.end_time) && !inLine) {
         state = 'finished';
-        stateLabel = 'Clinic closed';
+        stateLabel = 'Hospital closed';
       } else if (inLine) {
         state = 'ready';
         stateLabel = 'Ready to call';
@@ -192,7 +195,7 @@ export class HospitalOverviewPage {
   /** Doctors with patients waiting but nobody in the room: worth a nudge. */
   protected readonly idleWithLine = computed(() => this.doctors().filter((d) => d.state === 'ready').length);
 
-  /** Check-ins per clinic hour today. */
+  /** Check-ins per hospital hour today. */
   protected readonly hourly = computed<BarDatum[]>(() => {
     const counts = new Map<number, number>();
     for (const q of this.today()) {

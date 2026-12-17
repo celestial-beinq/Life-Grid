@@ -8,13 +8,14 @@ import { HospitalService, fullName } from '../../core/services/hospital.service'
 import { DbService } from '../../core/services/db.service';
 import { StatusComponent } from '../../shared/status';
 import { prettyTime, todayISO } from '../../core/utils';
+import { Paged, PagerComponent } from '../../shared/pager';
 
 type Tab = 'upcoming' | 'past' | 'cancelled';
 
 /** Pattern 1 — List / Index. */
 @Component({
   selector: 'app-appointments',
-  imports: [RouterLink, DatePipe, FormsModule, StatusComponent],
+  imports: [RouterLink, DatePipe, FormsModule, StatusComponent, PagerComponent],
   templateUrl: './appointments.html',
 })
 export class AppointmentsPage {
@@ -38,6 +39,10 @@ export class AppointmentsPage {
     this.db.appointments();
     return this.appts.forPatient(this.auth.user()!.id);
   });
+
+  /** Ten rows per page. */
+
+  protected readonly pg = new Paged(() => this.rows(), 10, () => [this.tab(), this.query()]);
 
   protected readonly rows = computed(() => {
     const t = todayISO();

@@ -13,7 +13,7 @@ import { SeverityComponent } from '../../shared/severity';
 import { TicketComponent } from '../../shared/ticket';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
 import { categoryLabel } from '../../shared/labels';
-import { directionsUrl, distanceKm, driveMinutes, minutesSince, osmEmbedUrl } from '../../core/utils';
+import { directionsUrl, distanceKm, driveMinutes, googleEmbedUrl, minutesSince } from '../../core/utils';
 
 /** Pattern 2 — Detail / Record for one emergency request (UC-08 + alt flow 5a–5c). */
 @Component({
@@ -55,7 +55,7 @@ export class EmergencyStatusPage {
 
   protected readonly mapUrl = computed(() => {
     const h = this.hospital();
-    return h ? this.sanitizer.bypassSecurityTrustResourceUrl(osmEmbedUrl(h.latitude, h.longitude, 0.012)) : null;
+    return h ? this.sanitizer.bypassSecurityTrustResourceUrl(googleEmbedUrl(h.latitude, h.longitude, 16)) : null;
   });
 
   protected readonly referrals = computed(() => {

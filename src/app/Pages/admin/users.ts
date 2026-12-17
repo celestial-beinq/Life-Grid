@@ -3,13 +3,14 @@ import { DatePipe } from '@angular/common';
 import { DbService } from '../../core/services/db.service';
 import { HospitalService, fullName, initials } from '../../core/services/hospital.service';
 import { ROLE_LABEL, UserRole } from '../../core/models';
+import { Paged, PagerComponent } from '../../shared/pager';
 
 type RoleFilter = UserRole | 'all';
 
 /** Pattern 1 — List / Index of accounts. */
 @Component({
   selector: 'app-admin-users',
-  imports: [DatePipe],
+  imports: [DatePipe, PagerComponent],
   template: `
     <div class="page">
       <div class="page-head">
@@ -23,14 +24,14 @@ type RoleFilter = UserRole | 'all';
         <div class="panel-head flex-wrap">
           <div class="seg" role="group" aria-label="Role">
             @for (r of filters; track r.id) {
-              <button type="button" [attr.aria-pressed]="role() === r.id" (click)="role.set(r.id); page.set(0)">{{ r.label }}</button>
+              <button type="button" [attr.aria-pressed]="role() === r.id" (click)="role.set(r.id)">{{ r.label }}</button>
             }
           </div>
           <div class="search">
             <i class="bi bi-search" aria-hidden="true"></i>
             <label class="visually-hidden" for="uq">Search users</label>
             <input id="uq" type="search" class="form-control" placeholder="Name, email or phone" [value]="query()"
-                   (input)="query.set($any($event.target).value); page.set(0)" />
+                   (input)="query.set($any($event.target).value)" />
           </div>
         </div>
         <div class="table-frame">
@@ -45,7 +46,7 @@ type RoleFilter = UserRole | 'all';
               </tr>
             </thead>
             <tbody>
-              @for (u of pageRows(); track u.id) {
+              @for (u of pg.rows(); track u.id) {
                 <tr>
                   <td>
                     <div class="d-flex align-items-center gap-2">
@@ -64,13 +65,7 @@ type RoleFilter = UserRole | 'all';
             </tbody>
           </table>
         </div>
-        <div class="panel-foot d-flex justify-content-between align-items-center gap-2 flex-wrap">
-          <span class="text-meta">{{ rows().length }} users, page {{ page() + 1 }} of {{ pages() }}</span>
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-sm btn-quiet" [disabled]="page() === 0" (click)="page.set(page() - 1)">Previous</button>
-            <button type="button" class="btn btn-sm btn-quiet" [disabled]="page() >= pages() - 1" (click)="page.set(page() + 1)">Next</button>
-          </div>
-        </div>
+        <app-pager [pager]="pg" noun="users" />
       </div>
     </div>
   `,
@@ -84,8 +79,6 @@ export class AdminUsersPage {
 
   protected readonly role = signal<RoleFilter>('all');
   protected readonly query = signal('');
-  protected readonly page = signal(0);
-  private readonly size = 12;
 
   protected readonly filters: { id: RoleFilter; label: string }[] = [
     { id: 'all', label: 'All' },
@@ -103,6 +96,6 @@ export class AdminUsersPage {
       .filter((p) => !q || [fullName(p), p.email, p.phone_number].join(' ').toLowerCase().includes(q))
       .sort((a, b) => a.last_name.localeCompare(b.last_name));
   });
-  protected readonly pages = computed(() => Math.max(1, Math.ceil(this.rows().length / this.size)));
-  protected readonly pageRows = computed(() => this.rows().slice(this.page() * this.size, (this.page() + 1) * this.size));
+  /** Ten rows per page; back to page 1 when the role or search changes. */
+  protected readonly pg = new Paged(() => this.rows(), 10, () => [this.role(), this.query()]);
 }

@@ -71,14 +71,17 @@ export function directionsUrl(fromLat: number, fromLng: number, toLat: number, t
   return `https://www.google.com/maps/dir/?api=1&origin=${fromLat},${fromLng}&destination=${toLat},${toLng}&travelmode=driving`;
 }
 
-export function osmEmbedUrl(lat: number, lng: number, span = 0.03): string {
+/**
+ * Keyless Google Maps embed with a pin at one point. Searches by coordinates,
+ * not name, because a name lookup can land on a different place.
+ */
+export function googleEmbedUrl(lat: number, lng: number, zoom = 15): string {
   // Callers mark this URL as trusted for an <iframe>, so only real coordinates may reach it.
   lat = Number(lat);
   lng = Number(lng);
-  span = Number(span);
-  if (![lat, lng, span].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || span <= 0 || span > 1) {
-    lat = 0; lng = 0; span = 0.03;
+  zoom = Math.round(Number(zoom));
+  if (![lat, lng, zoom].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || zoom < 1 || zoom > 21) {
+    lat = 0; lng = 0; zoom = 15;
   }
-  const bbox = [lng - span, lat - span * 0.6, lng + span, lat + span * 0.6].join(',');
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`;
+  return `https://maps.google.com/maps?q=${lat},${lng}&z=${zoom}&hl=en&output=embed`;
 }

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 /**
- * Split-flap token, like the "Now serving" board in a clinic waiting room.
+ * Split-flap token, like the "Now serving" board in a hospital waiting room.
  * Each character sits on its own tile. Tiles are tracked by character and
  * position, so when the code changes only the tiles that changed flip over.
  */

@@ -29,7 +29,7 @@ interface DoctorRow {
     <main id="main">
       <section class="pub-head">
         <div class="pub-wrap">
-          <h1>Clinic doctors in {{ loc.city() }}</h1>
+          <h1>Hospital doctors in {{ loc.city() }}</h1>
           <p class="sub">Every doctor on an outpatient rota at a registered hospital in {{ loc.city() }}. Pick one to see free times.</p>
           <div class="chips mt-4" role="group" aria-label="Filter doctors by department">
             @for (dept of departments(); track dept) {
@@ -53,8 +53,8 @@ interface DoctorRow {
               </div>
               <dl class="facts doc-facts">
                 <dt>Hospital</dt><dd>{{ row.hospitalName }}</dd>
-                <dt>Clinic days</dt><dd>{{ row.days || 'Not on rota yet' }}</dd>
-                <dt>Slot length</dt><dd>{{ row.slotMin ? row.slotMin + ' min' : 'Set by the clinic' }}</dd>
+                <dt>Hospital days</dt><dd>{{ row.days || 'Not on rota yet' }}</dd>
+                <dt>Slot length</dt><dd>{{ row.slotMin ? row.slotMin + ' min' : 'Set by the hospital' }}</dd>
               </dl>
               <button type="button" class="btn btn-quiet w-100" [disabled]="!row.days" (click)="bookDoctor(row.doc)">
                 Book with {{ row.doc.title }} {{ row.doc.last_name }}

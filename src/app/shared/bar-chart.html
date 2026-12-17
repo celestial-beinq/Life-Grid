@@ -20,16 +20,24 @@
 } @else if (!horizontal()) {
   <div class="v" role="group" [attr.aria-label]="label()" [style.height.px]="height()">
     <div class="axis" aria-hidden="true">
-      @for (t of ticks(); track $index) { <span class="tabular">{{ t }}</span> }
+      @for (t of ticks(); track $index) { <span class="tabular" [style.bottom.%]="pct(t)">{{ t }}</span> }
     </div>
     <div class="plot">
-      <div class="grid" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="grid" aria-hidden="true">
+        @for (t of ticks(); track $index) { <span [class.base]="t === 0" [style.bottom.%]="pct(t)"></span> }
+      </div>
+      @if (showAverage() && average() > 0) {
+        <div class="avg" aria-hidden="true" [style.bottom.%]="pct(average())"><span class="avg-tag tabular">Avg {{ fmt(average()) }}</span></div>
+      }
       <div class="bars">
         @for (d of data(); track d.label; let i = $index) {
           <div class="col" tabindex="0" [attr.aria-label]="(d.detail ?? d.label) + ': ' + fmt(d.value)"
                (mouseenter)="hover.set(i)" (mouseleave)="hover.set(null)" (focus)="hover.set(i)" (blur)="hover.set(null)">
-            <div class="bar" [style.height.%]="pct(d.value)" [class.dim]="hover() !== null && hover() !== i">
-              @if (labelMax() && i === maxIndex() && d.value > 0) { <span class="val tabular">{{ fmt(d.value) }}</span> }
+            <div class="bar" [style.height.%]="pct(d.value)"
+                 [class.zero]="d.value === 0"
+                 [class.peak]="labelMax() && i === maxIndex() && d.value > 0"
+                 [class.on]="hover() === i">
+              @if (showValue(i) && d.value > 0) { <span class="val tabular">{{ fmt(d.value) }}</span> }
             </div>
             @if (hover() === i) {
               <div class="tip" role="tooltip"><strong>{{ fmt(d.value) }}</strong><span>{{ d.detail ?? d.label }}</span></div>
@@ -41,9 +49,17 @@
   </div>
   <div class="xlabels" aria-hidden="true">
     @for (d of data(); track d.label; let i = $index) {
-      <span>{{ i % showEvery() === 0 ? d.label : '' }}</span>
+      <span [class.on]="hover() === i">
+        @if (i % showEvery() === 0) {
+          {{ d.label }}
+          @if (d.sub) { <small>{{ d.sub }}</small> }
+        }
+      </span>
     }
   </div>
+  @if (showAverage() && average() > 0) {
+    <p class="avg-legend" aria-hidden="true"><span class="avg-key"></span>Average {{ fmt(average()) }}</p>
+  }
 } @else {
   <ul class="h" [attr.aria-label]="label()">
     @for (d of data(); track d.label; let i = $index) {
