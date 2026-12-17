@@ -21,8 +21,8 @@
 .wait.long { color: var(--amber); font-weight: 500; }
 .line-empty { display: flex !important; gap: .75rem; color: var(--ink-2); font-size: var(--text-secondary); }
 
-.room-card { padding: 1.5rem; border-top: 4px solid var(--bottle); }
-.room-card.is-called { border-top-color: var(--amber-sign); }
+.room-card { padding: 1.5rem; border-top: 4px solid var(--blue); }
+.room-card.is-called { border-top-color: var(--amber-mark); }
 .room-card.is-emg { border-top-color: var(--emergency); }
 .room-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
 
