@@ -10,7 +10,8 @@ import { Profile, QueueEntry } from '../../core/models';
 import { minutesOf, minutesSince, prettyTime, todayISO } from '../../core/utils';
 import { SeverityComponent } from '../../shared/severity';
 import { StatusComponent } from '../../shared/status';
-import { BarChartComponent, BarDatum } from '../../shared/bar-chart';
+import { BarDatum } from '../../shared/bar-chart';
+import { AreaChartComponent } from '../../shared/area-chart';
 import { categoryLabel } from '../../shared/labels';
 import { Paged, PagerComponent } from '../../shared/pager';
 
@@ -40,7 +41,7 @@ const CHART_TO = 19;
 /** Pattern 4 — Dashboard: live status, no filters, links out to detail pages. */
 @Component({
   selector: 'app-hospital-overview',
-  imports: [RouterLink, DatePipe, SeverityComponent, StatusComponent, BarChartComponent, PagerComponent],
+  imports: [RouterLink, DatePipe, SeverityComponent, StatusComponent, AreaChartComponent, PagerComponent],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
 })
@@ -208,6 +209,12 @@ export class HospitalOverviewPage {
       out.push({ label, value: counts.get(h) ?? 0, detail: `${prettyTime(`${h}:00`)} – ${prettyTime(`${h + 1}:00`)}` });
     }
     return out;
+  });
+
+  /** Last hour on the chart that has started; later hours show as "not yet". */
+  protected readonly hourlyUpTo = computed(() => {
+    const h = new Date(this.db.now()).getHours();
+    return h >= CHART_TO ? null : Math.max(0, h - CHART_FROM);
   });
 
   protected readonly busiestHour = computed(() => {
