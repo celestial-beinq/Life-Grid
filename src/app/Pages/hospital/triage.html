@@ -160,17 +160,17 @@
       <div class="custom-range">
         <div class="cr-field">
           <label for="cr-from" class="form-label">From</label>
-          <input id="cr-from" type="date" class="form-control" [value]="cb.from" [max]="cb.to" (change)="setCustom('from', $any($event.target).value)" />
+          <input #fromEl id="cr-from" type="date" class="form-control" [value]="cb.from" [max]="cb.to" (change)="setCustom('from', $any($event.target).value)" />
         </div>
         <span class="cr-dash" aria-hidden="true">–</span>
         <div class="cr-field">
           <label for="cr-to" class="form-label">To</label>
-          <input id="cr-to" type="date" class="form-control" [value]="cb.to" [min]="cb.from" [max]="todayDate()" (change)="setCustom('to', $any($event.target).value)" />
+          <input #toEl id="cr-to" type="date" class="form-control" [value]="cb.to" [min]="cb.from" [max]="todayDate()" (change)="setCustom('to', $any($event.target).value)" />
         </div>
         <div class="cr-quick" role="group" aria-label="Quick periods">
-          <button type="button" class="btn btn-sm btn-quiet" (click)="customFrom.set(todayDate()); customTo.set(todayDate())">Today</button>
-          <button type="button" class="btn btn-sm btn-quiet" (click)="customFrom.set(addDays(todayDate(), -1)); customTo.set(addDays(todayDate(), -1))">Yesterday</button>
-          <button type="button" class="btn btn-sm btn-quiet" (click)="customFrom.set(addDays(todayDate(), -13)); customTo.set(todayDate())">Last 14 days</button>
+          <button type="button" class="btn btn-sm btn-quiet" (click)="quick(todayDate(), todayDate())">Today</button>
+          <button type="button" class="btn btn-sm btn-quiet" (click)="quick(addDays(todayDate(), -1), addDays(todayDate(), -1))">Yesterday</button>
+          <button type="button" class="btn btn-sm btn-quiet" (click)="quick(addDays(todayDate(), -13), todayDate())">Last 14 days</button>
         </div>
       </div>
     }

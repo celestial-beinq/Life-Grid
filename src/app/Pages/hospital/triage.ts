@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
@@ -120,9 +120,36 @@ export class TriagePage {
     return a <= b ? { from: a, to: b } : { from: b, to: a };
   });
 
+  private readonly fromInput = viewChild<ElementRef<HTMLInputElement>>('fromEl');
+  private readonly toInput = viewChild<ElementRef<HTMLInputElement>>('toEl');
+
+  /** Set one end of the custom period from a date input. */
   protected setCustom(which: 'from' | 'to', value: string): void {
-    if (!ISO_DATE.test(value)) return; // cleared or half-typed input: keep the last good date
-    (which === 'from' ? this.customFrom : this.customTo).set(value);
+    if (ISO_DATE.test(value)) (which === 'from' ? this.customFrom : this.customTo).set(value);
+    this.normaliseCustom();
+  }
+
+  /** Quick presets inside the custom period bar. */
+  protected quick(from: string, to: string): void {
+    this.customFrom.set(from);
+    this.customTo.set(to);
+    this.normaliseCustom();
+  }
+
+  /**
+   * Store the sanitised period and write it back to both inputs. The inputs
+   * are bound with [value], which Angular only rewrites when the bound value
+   * changes, so a typed-in future or back-to-front date would otherwise stay
+   * on screen while the log used the corrected one.
+   */
+  private normaliseCustom(): void {
+    const { from, to } = this.customBounds();
+    this.customFrom.set(from);
+    this.customTo.set(to);
+    const f = this.fromInput()?.nativeElement;
+    const t = this.toInput()?.nativeElement;
+    if (f) f.value = from;
+    if (t) t.value = to;
   }
 
   /** Human label for the summary line when a custom period is active. */
