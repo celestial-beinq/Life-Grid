@@ -60,7 +60,7 @@
   width: 100%; height: 48px; border: 1px solid var(--line-strong); border-radius: 10px; padding: 0 0.85rem 0 2.5rem; font: inherit; color: var(--ink); background: var(--paper);
 }
 .input-ico input::placeholder { color: var(--ink-3); }
-.input-ico input:focus { outline: 0; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(31, 69, 216, 0.14); }
+.input-ico input:focus { outline: 0; border-color: var(--blue); box-shadow: none; }
 .input-ico input.bad { border-color: var(--alert); }
 .has-toggle input { padding-right: 3rem; }
 .toggle { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; background: none; color: var(--ink-3); border-radius: var(--radius-xs); }
