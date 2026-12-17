@@ -59,7 +59,7 @@ import { HospitalService } from '../core/services/hospital.service';
       transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
     }
     .trigger:hover { background: var(--wash-2); }
-    .trigger.open { background: var(--paper); border-color: var(--blue); }
+    .trigger.open { background: var(--paper); border-color: var(--line); }
     .trigger > .bi-geo-alt-fill { color: var(--blue); font-size: 0.85rem; }
     .caret { font-size: 0.7rem; color: var(--ink-3); transition: transform var(--dur) var(--ease); }
     .trigger.open .caret { transform: rotate(180deg); color: var(--blue); }
@@ -92,10 +92,10 @@ import { HospitalService } from '../core/services/hospital.service';
 
     .pin {
       width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
-      background: var(--dots), var(--wash); color: var(--ink-2);
+      background: var(--wash); color: var(--ink-2); border: 1px solid var(--line);
       font-family: var(--font-mono); font-size: 0.85rem;
     }
-    .selected .pin { background: var(--blue); color: #fff; }
+    .selected .pin { background: var(--blue); border-color: var(--blue); color: #fff; }
 
     .txt { display: grid; min-width: 0; }
     .name { font-size: 0.92rem; color: var(--ink); font-weight: 500; }
