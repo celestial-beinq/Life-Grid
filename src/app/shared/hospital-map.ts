@@ -85,7 +85,7 @@ function esc(s: string): string {
       display: grid; place-items: center; box-shadow: 0 4px 14px rgba(20,20,22,.08); font-size: 1rem;
     }
     .lgm-tool:hover { border-color: var(--teal); color: var(--teal); }
-    .lgm-tool.on { background: var(--bottle); border-color: var(--bottle); color: var(--amber-sign); }
+    .lgm-tool.on { background: var(--navy); border-color: var(--navy); color: #fff; }
     .lgm-toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 600; margin: 0; background: var(--ink); color: #fff; font-size: .82rem; padding: .45rem .9rem; border-radius: 6px; white-space: nowrap; }
 
     /* Calm the colourful OSM style so markers stand out. */
@@ -110,7 +110,7 @@ function esc(s: string): string {
     .lgm-pin.tone-low .lgm-pin-ico { color: var(--amber); }
     .lgm-pin.tone-none .lgm-pin-body { background: #7b8b88; }
     .lgm-pin.tone-none .lgm-pin-ico { color: #7b8b88; }
-    .lgm-pin.selected .lgm-pin-body { background: var(--bottle); color: var(--amber-sign); transform: translate(-50%, -4px) scale(1.12); }
+    .lgm-pin.selected .lgm-pin-body { background: var(--navy); color: #fff; transform: translate(-50%, -4px) scale(1.12); }
     .lgm-pin.selected .lgm-pin-ico { background: #fff; color: var(--ink); }
     .lgm-pin:hover .lgm-pin-body { transform: translate(-50%, -2px); }
     .lgm-pin.selected:hover .lgm-pin-body { transform: translate(-50%, -4px) scale(1.12); }
@@ -125,7 +125,7 @@ function esc(s: string): string {
     .lgm-pop { padding: 1rem 1.1rem 1.05rem; }
     .lgm-pop h4 { font: 700 1rem/1.25 var(--font-ui); margin: 0 1.25rem .3rem 0; color: var(--ink); letter-spacing: 0; }
     .lgm-pop p { margin: 0 0 .65rem; color: var(--ink-2); font-size: .82rem; line-height: 1.45; }
-    .lgm-pop-badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: .18rem .55rem; border-radius: 6px; margin-bottom: .55rem; }
+    .lgm-pop-badge { display: inline-block; font-size: .72rem; font-weight: 500; padding: .18rem .55rem; border-radius: 6px; margin-bottom: .55rem; }
     .lgm-pop-badge.tone-ok { background: var(--teal-tint); color: var(--teal-hover); }
     .lgm-pop-badge.tone-low { background: var(--amber-tint); color: var(--amber); }
     .lgm-pop-badge.tone-none { background: var(--wash-2); color: var(--ink-2); }
@@ -133,7 +133,7 @@ function esc(s: string): string {
     .lgm-pop-actions button, .lgm-pop-actions a {
       flex: 1; height: 38px; border-radius: 6px; font: 600 .82rem var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: .35rem; text-decoration: none;
     }
-    .lgm-pop-actions button { border: 0; background: var(--amber-sign); color: var(--bottle); }
+    .lgm-pop-actions button { border: 0; background: var(--blue); color: #fff; }
     .lgm-pop-actions a { border: 1px solid var(--border-strong); color: var(--ink) !important; background: #fff; }
     @media (max-width: 575.98px) { .lgm-legend { left: 10px; right: 10px; bottom: 10px; justify-content: center; font-size: .72rem; } }
   `,
