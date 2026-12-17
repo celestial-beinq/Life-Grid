@@ -10,8 +10,8 @@
 .emg-strip:hover { border-color: currentColor; color: inherit; }
 .emg-ico { width: 32px; height: 32px; border-radius: 50%; background: var(--alert); color: #fff; display: grid; place-items: center; flex: none; }
 .emg-strip.ok .emg-ico { background: var(--teal); }
-.emg-strip strong { font-weight: 700; }
-.emg-open { font-weight: 700; white-space: nowrap; display: inline-flex; gap: 0.35rem; align-items: center; }
+.emg-strip strong { font-weight: 500; }
+.emg-open { font-weight: 500; white-space: nowrap; display: inline-flex; gap: 0.35rem; align-items: center; }
 
 /* Layout: main column + side column */
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; align-items: start; }
@@ -21,7 +21,7 @@
 .card-upcoming { grid-column: span 8; }
 .card-near { grid-column: span 4; display: flex; flex-direction: column; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.card-head h2, .card-title { font-size: 1.05rem; font-weight: 700; letter-spacing: 0; margin: 0; }
+.card-head h2, .card-title { font-size: 1.05rem; font-weight: 500; letter-spacing: 0; margin: 0; }
 .card-title { margin: 0 1.25rem 0.5rem; }
 .card-link { font-weight: 600; font-size: 0.88rem; text-decoration: none; display: inline-flex; gap: 0.35rem; align-items: center; }
 .card-link:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -29,7 +29,7 @@
 /* Today */
 .today-item + .today-item { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px dashed var(--line-strong); }
 .today-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; font-size: 0.88rem; color: var(--ink-2); margin: 0 0 0.65rem; max-width: none; }
-.today-meta a { margin-left: auto; font-weight: 700; text-decoration: none; display: inline-flex; gap: 0.3rem; align-items: center; }
+.today-meta a { margin-left: auto; font-weight: 500; text-decoration: none; display: inline-flex; gap: 0.3rem; align-items: center; }
 .today-meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .today-empty { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1rem; border-radius: var(--radius); background: var(--wash); }
 .today-empty > div { flex: 1 1 220px; }
@@ -50,23 +50,23 @@
 .timeline a:hover { background: var(--wash); }
 .timeline .bi-chevron-right { margin-left: auto; color: var(--ink-3); }
 .tl-date { width: 52px; height: 54px; border-radius: var(--radius); background: var(--teal-tint); color: var(--teal-hover); display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; }
-.tl-day { font-size: 1.3rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.tl-mon { font-size: 0.72rem; font-weight: 700; margin-top: 0.15rem; }
+.tl-day { font-size: 1.3rem; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.tl-mon { font-size: 0.72rem; font-weight: 500; margin-top: 0.15rem; }
 .tl-body { display: flex; flex-direction: column; min-width: 0; }
-.tl-title { font-weight: 700; }
+.tl-title { font-weight: 500; }
 .tl-sub { font-size: 0.85rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-empty { padding: 0.75rem 0; color: var(--ink-2); font-size: 0.92rem; }
 
 /* Free beds */
-.live { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; font-weight: 700; color: var(--teal); }
+.live { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.78rem; font-weight: 500; color: var(--teal); }
 .near-list { list-style: none; margin: 0 0 1.1rem; padding: 0; }
 .near-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
 .near-list li:first-child { border-top: 1px solid var(--line); }
 .near-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.near-beds { flex: none; font-weight: 700; color: var(--teal); font-variant-numeric: tabular-nums; }
+.near-beds { flex: none; font-weight: 500; color: var(--teal); font-variant-numeric: tabular-nums; }
 .near-none { color: var(--ink-2); }
 .near-note { margin: 0.65rem 0 0; font-size: 0.78rem; color: var(--ink-3); }
-.near-note a { color: var(--alert); font-weight: 700; }
+.near-note a { color: var(--alert); font-weight: 500; }
 
 @media (max-width: 1199.98px) {
   .card-today, .card-upcoming { grid-column: span 7; }
