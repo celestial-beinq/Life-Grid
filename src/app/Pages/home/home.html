@@ -69,11 +69,17 @@
 
     <div class="wrap trust">
       <p>Live in {{ pulse().hospitals }} registered hospitals in {{ loc.city() }}, with {{ pulse().doctors }} doctors on clinic rotas</p>
-      <ul>
-        @for (h of allHospitals().slice(0, 5); track h.id) {
-          <li><i class="bi bi-hospital" aria-hidden="true"></i> {{ h.name }}</li>
-        }
-      </ul>
+      <div class="marquee" role="region" aria-label="Registered hospitals">
+        <div class="marquee-track">
+          @for (copy of [0, 1]; track copy) {
+            <ul [attr.aria-hidden]="copy === 1 ? 'true' : null">
+              @for (name of marquee(); track $index) {
+                <li><i class="bi bi-hospital" aria-hidden="true"></i> {{ name }}</li>
+              }
+            </ul>
+          }
+        </div>
+      </div>
     </div>
   </section>
 

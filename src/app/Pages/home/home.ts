@@ -113,6 +113,15 @@ export class Home {
   });
 
   protected readonly allHospitals = computed(() => this.hs.inCity(this.loc.city()));
+
+  /** Hospital names for the scrolling strip, repeated so one copy is wider than the screen. */
+  protected readonly marquee = computed(() => {
+    const names = this.allHospitals().map((h) => h.name);
+    if (!names.length) return [];
+    const out: string[] = [];
+    while (out.length < 8) out.push(...names);
+    return out;
+  });
   protected readonly query = signal('');
   protected readonly selectedHospitalId = signal<string | null>(null);
 
