@@ -7,13 +7,14 @@ import { HospitalService } from '../../core/services/hospital.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LocationService } from '../../core/services/location.service';
 import { uid } from '../../core/utils';
+import { Paged, PagerComponent } from '../../shared/pager';
 
 type Field = 'name' | 'address' | 'city' | 'latitude' | 'longitude' | 'emergency_phone' | 'beds_total';
 
 /** Pattern 1 — List / Index, with registration in a slide-over. */
 @Component({
   selector: 'app-admin-hospitals',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, PagerComponent],
   templateUrl: './hospitals.html',
   styleUrl: '../hospital/queue.css',
 })
@@ -47,6 +48,10 @@ export class AdminHospitalsPage {
     emergency_phone: 'Enter a phone number like +234 803 123 4567.',
     beds_total: 'Enter at least 1 bed.',
   };
+
+  /** Ten rows per page. */
+
+  protected readonly pg = new Paged(() => this.rows(), 10, () => this.query());
 
   protected readonly rows = computed(() => {
     const q = this.query().trim().toLowerCase();

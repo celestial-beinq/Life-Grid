@@ -30,7 +30,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (r of rows(); track r.h.id) {
+          @for (r of pg.rows(); track r.h.id) {
             <tr>
               <td><span class="fw-medium">{{ r.h.name }}</span><br /><span class="text-meta">{{ r.h.address }}, {{ r.h.city }}</span></td>
               <td class="d-none d-md-table-cell tabular">{{ r.depts }} <span class="text-meta">({{ r.doctors }} doctors)</span></td>
@@ -50,6 +50,7 @@
         </tbody>
       </table>
     </div>
+    <app-pager [pager]="pg" noun="hospitals" />
   </div>
 </div>
 
