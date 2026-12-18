@@ -90,7 +90,7 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
 
                   <fieldset class="field">
                     <legend class="lbl">How serious is it?</legend>
-                    <div class="cards" role="radiogroup" aria-label="How serious is it">
+                    <div class="cards-row" role="radiogroup" aria-label="How serious is it">
                       @for (sv of severities; track sv.id) {
                         <button type="button" role="radio" [class]="'card-opt sev-' + sv.id" [attr.aria-checked]="severity() === sv.id" (click)="severity.set(sv.id)">
                           <span class="co-ico" aria-hidden="true"><i [class]="'bi ' + sv.icon"></i></span>
@@ -335,6 +335,15 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
     .card-opt.sm .co-txt > span { font-size: 0.72rem; }
     .card-opt.sm .co-tick { width: 18px; height: 18px; font-size: 0.68rem; }
     .city-opt { padding: 0.55rem 0.7rem; }
+    /* One-line row that scrolls sideways */
+    .cards-row {
+      display: flex; gap: 0.5rem; overflow-x: auto; overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory; scroll-padding-inline: 0; padding-bottom: 0.4rem;
+      scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+    }
+    .cards-row::-webkit-scrollbar { height: 6px; }
+    .cards-row::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+    .cards-row > .card-opt { flex: 0 0 min(250px, 78%); scroll-snap-align: start; white-space: normal; }
     .sev-critical { --tone: var(--alert); --tone-tint: var(--alert-tint); }
     .sev-critical .co-ico { color: var(--alert); }
     .sev-urgent { --tone: #c47a12; --tone-tint: #fdf3e1; }
