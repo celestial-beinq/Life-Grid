@@ -182,7 +182,7 @@
                   <li>Declines come with the next hospitals that can help</li>
                   <li>Your token appears on the hospital board first</li>
                 </ul>
-                <a routerLink="/patient/emergency" class="link-arrow link-emg">Send an emergency request <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                <button type="button" class="link-arrow link-emg btn-reset" aria-haspopup="dialog" (click)="sos.open()">Send an emergency SOS <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
               </div>
               <div class="emg-demo card-lg">
                 <p class="mono emg-ref">ER-20431 · Critical</p>
@@ -320,7 +320,7 @@
           <li><span class="mono">2</span> Your request goes to the nearest triage desk with free beds.</li>
           <li><span class="mono">3</span> You get a priority token, or nearby hospitals that can take you.</li>
         </ol>
-        <a routerLink="/patient/emergency" class="btn btn-quiet btn-lg">Send an emergency request</a>
+        <button type="button" class="btn btn-quiet btn-lg" aria-haspopup="dialog" (click)="sos.open()"><i class="bi bi-broadcast" aria-hidden="true"></i> Send an SOS alert, no account needed</button>
       </div>
     </div>
   </section>
@@ -388,5 +388,6 @@
     </div>
   </section>
 </main>
+<app-sos-fab />
 
 <app-footer [showBanner]="false" />

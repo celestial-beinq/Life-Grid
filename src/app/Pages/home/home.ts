@@ -13,12 +13,14 @@ import { LocationService } from '../../core/services/location.service';
 import { Hospital } from '../../core/models';
 import { Flap } from '../../shared/flap';
 import { BedBoardComponent } from '../../shared/bed-board';
+import { SosFabComponent } from '../../shared/sos-fab';
+import { SosService } from '../../shared/sos';
 import { prettyTime, relativeTime, todayISO } from '../../core/utils';
 
 /** Public home: headline over a live operations stage (bed board, now calling, a waiting token), why it works, the connected views, the journey, hospital finder, emergency, FAQ and a booking call to action. */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, FormsModule, Header, FooterComponent, HospitalMapComponent, LiveQueueComponent, Flap, BedBoardComponent],
+  imports: [RouterLink, FormsModule, Header, FooterComponent, HospitalMapComponent, LiveQueueComponent, Flap, BedBoardComponent, SosFabComponent],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -27,6 +29,7 @@ export class Home {
   protected readonly auth = inject(AuthService);
   private readonly hs = inject(HospitalService);
   protected readonly loc = inject(LocationService);
+  protected readonly sos = inject(SosService);
   private readonly db = inject(DbService);
   private readonly queue = inject(QueueService);
   protected readonly fullName = fullName;
