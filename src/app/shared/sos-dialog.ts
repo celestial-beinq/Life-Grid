@@ -155,7 +155,7 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
                     @if (choices().length) {
                       <div class="cards" role="radiogroup" aria-label="Hospital">
                         @for (o of (picking() ? choices() : choices().slice(0, 1)); track o.hospital.id) {
-                          <button type="button" role="radio" class="card-opt" [attr.aria-checked]="o.hospital.id === target()?.hospital.id"
+                          <button type="button" role="radio" class="card-opt" [attr.aria-checked]="isTarget(o.hospital.id)"
                                   (click)="hospitalId.set(o.hospital.id); picking.set(false)">
                             <span class="co-ico" aria-hidden="true"><i class="bi bi-hospital"></i></span>
                             <span class="co-txt">
@@ -541,6 +541,10 @@ export class SosDialogComponent {
   protected primary(): void {
     if (this.step() < 3) this.next();
     else this.send();
+  }
+
+  protected isTarget(id: string): boolean {
+    return this.target()?.hospital.id === id;
   }
 
   protected hospitalName(id: string): string {
