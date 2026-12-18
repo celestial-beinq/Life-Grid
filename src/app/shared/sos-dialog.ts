@@ -39,6 +39,15 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
               <h3>Alert sent to {{ hospitalName(r.hospital_id) }}</h3>
               <p class="done-ref">Reference <b class="mono">{{ r.reference }}</b></p>
               <p class="done-note">Their emergency team has it on the triage desk now and will call you on <b class="tabular">{{ phone().trim() }}</b>. Keep your phone close.</p>
+              <div class="done-qr">
+                <span class="qr-box">
+                  @if (qr()) { <img [src]="qr()" width="104" height="104" [alt]="'QR code to track alert ' + r.reference" /> }
+                </span>
+                <span class="qr-txt">
+                  <b>Scan to follow this alert</b>
+                  <span>A relative can scan this to see when the team responds, from any phone.</span>
+                </span>
+              </div>
               <ol class="done-steps">
                 <li class="ok"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Emergency raised</li>
                 <li class="ok"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Details and location shared</li>
@@ -388,6 +397,15 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
     .done-ref { margin: 0 0 0.5rem; color: var(--ink-2); }
     .done-ref b { display: inline-block; margin-left: 0.25rem; padding: 0.1rem 0.5rem; border-radius: 5px; background: var(--blue-tint); color: var(--blue); font-size: 1rem; font-weight: 500; }
     .done-note { color: var(--ink-2); font-size: var(--text-secondary); margin: 0 auto 1rem; max-width: 46ch; }
+    .done-qr {
+      display: flex; align-items: center; gap: 0.9rem; max-width: 360px; margin: 0 auto 0.75rem; padding: 0.6rem;
+      text-align: left; border: 1px solid var(--line); border-radius: 7px; background: var(--paper);
+    }
+    .qr-box { flex: none; width: 104px; height: 104px; border-radius: 5px; background: var(--wash); }
+    .qr-box img { display: block; width: 104px; height: 104px; }
+    .qr-txt { display: grid; gap: 0.2rem; min-width: 0; }
+    .qr-txt b { font-weight: 500; font-size: var(--text-secondary); color: var(--ink); }
+    .qr-txt span { font-size: var(--text-meta); color: var(--ink-2); line-height: 1.4; }
     .done-steps {
       list-style: none; margin: 0 auto; padding: 0.75rem 0.9rem; text-align: left; max-width: 360px; display: grid; gap: 0.45rem;
       font-size: var(--text-secondary); border: 1px solid var(--line); border-radius: 7px; background: var(--wash);
@@ -433,7 +451,7 @@ export class SosDialogComponent {
     other: 'bi-three-dots',
   };
   protected readonly severities: { id: Severity; label: string; hint: string; icon: string }[] = [
-    { id: 'critical', label: 'Critical', hint: 'Unconscious, not breathing well, heavy bleeding', icon: 'bi-exclamation-octagon' },
+    { id: 'critical', label: 'Critical', hint: 'Unconscious or heavy bleeding', icon: 'bi-exclamation-octagon' },
     { id: 'urgent', label: 'Urgent', hint: 'Severe pain or getting worse fast', icon: 'bi-exclamation-triangle' },
     { id: 'standard', label: 'Stable', hint: 'Needs care today, but stable', icon: 'bi-shield-check' },
   ];
@@ -468,6 +486,8 @@ export class SosDialogComponent {
   protected readonly sending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly sent = signal<EmergencyRequest | null>(null);
+  /** QR (PNG data URL) linking to the alert's tracking page, made on the device. */
+  protected readonly qr = signal<string | null>(null);
 
   protected readonly phoneOk = computed(() => {
     const p = this.phone().trim();
@@ -487,6 +507,16 @@ export class SosDialogComponent {
   });
 
   constructor() {
+    effect(() => {
+      const r = this.sent();
+      this.qr.set(null);
+      if (!r || !this.browser) return;
+      const url = `${location.origin}/sos/${r.id}`;
+      import('qrcode')
+        .then((m) => (m.default ?? m).toDataURL(url, { margin: 0, width: 208, errorCorrectionLevel: 'M', color: { dark: '#0e1a3a', light: '#ffffff' } }))
+        .then((d) => { if (this.sent() === r) this.qr.set(d); })
+        .catch(() => this.qr.set(null));
+    });
     // Fresh form each time it opens: locate, lock page scroll, focus the first field.
     effect(() => {
       const open = this.sos.isOpen();
