@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { LocationService } from '../../core/services/location.service';
 import { HospitalService } from '../../core/services/hospital.service';
 import { LogoComponent } from '../../shared/logo';
+import { SosService } from '../../shared/sos';
 
 /**
  * Shared public footer: an optional closing call to action, a live capacity
@@ -71,7 +72,7 @@ import { LogoComponent } from '../../shared/logo';
                 <li><a routerLink="/register">Create an account</a></li>
                 <li><a routerLink="/login">Check your queue</a></li>
               }
-              <li><a routerLink="/patient/emergency" class="link-emg">Emergency help</a></li>
+              <li><button type="button" class="link-emg btn-reset" aria-haspopup="dialog" (click)="sos.open()">Emergency SOS</button></li>
             </ul>
           </nav>
 
@@ -152,6 +153,7 @@ export class FooterComponent {
   readonly showBanner = input(true);
   protected readonly auth = inject(AuthService);
   protected readonly loc = inject(LocationService);
+  protected readonly sos = inject(SosService);
   private readonly hs = inject(HospitalService);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly year = new Date().getFullYear();
