@@ -7,6 +7,7 @@ import { LocationService } from '../../core/services/location.service';
 import { HospitalService } from '../../core/services/hospital.service';
 import { LogoComponent } from '../../shared/logo';
 import { CityPickerComponent } from '../../shared/city-picker';
+import { SosService } from '../../shared/sos';
 
 /**
  * Public navigation: a slim emergency line over a white bar. Underlined active
@@ -22,6 +23,7 @@ import { CityPickerComponent } from '../../shared/city-picker';
 export class Header {
   protected readonly auth = inject(AuthService);
   protected readonly loc = inject(LocationService);
+  protected readonly sos = inject(SosService);
   private readonly hs = inject(HospitalService);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 

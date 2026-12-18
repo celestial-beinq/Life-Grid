@@ -25,7 +25,7 @@
 
       <div class="actions">
         <app-city-picker class="city" />
-        <a routerLink="/patient/emergency" class="emg-link">Emergency</a>
+        <button type="button" class="emg-link" aria-haspopup="dialog" (click)="sos.open()"><i class="bi bi-broadcast" aria-hidden="true"></i> Emergency SOS</button>
         @if (auth.user(); as u) {
           <a [routerLink]="auth.homeFor(u)" class="btn btn-primary">My dashboard</a>
         } @else {

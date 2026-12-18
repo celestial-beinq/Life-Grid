@@ -151,6 +151,13 @@
 .emg-link {
   color: var(--alert);
   font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
 }
 
 .emg-link:hover {
