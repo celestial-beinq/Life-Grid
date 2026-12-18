@@ -1,14 +1,19 @@
 import { Component, inject } from '@angular/core';
+import { SosService } from './shared/sos';
 import { RouterOutlet } from '@angular/router';
 import { ToastStackComponent } from './shared/toast-stack';
 import { RevealService } from './shared/reveal';
+import { SosDialogComponent } from './shared/sos-dialog';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastStackComponent],
-  template: `<router-outlet /><app-toast-stack />`,
+  imports: [RouterOutlet, ToastStackComponent, SosDialogComponent],
+  // The SOS form is only downloaded the first time someone opens it.
+  template: `<router-outlet />@defer (when sos.isOpen()) { <app-sos-dialog /> }<app-toast-stack />`,
 })
 export class App {
+  protected readonly sos = inject(SosService);
+
   constructor() {
     inject(RevealService).start();
   }
