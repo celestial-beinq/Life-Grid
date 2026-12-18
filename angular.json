@@ -39,7 +39,10 @@
               "entry": "src/server.ts"
             },
             "allowedCommonJsDependencies": [
-              "leaflet"
+              "leaflet",
+              "qrcode",
+              "dijkstrajs",
+              "pngjs"
             ]
           },
           "configurations": {
