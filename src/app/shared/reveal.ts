@@ -10,10 +10,37 @@ import { filter } from 'rxjs';
  */
 const SELECTOR = [
   'h1', 'h2', 'h3', 'h4', 'p', 'ul', 'ol', 'dl', 'blockquote', 'figure', 'img', 'table',
-  '.table-frame', '.panel', '.card', '.card-lg', '[class*="card"]', '.metric', '.widget', '.stage', '.rail',
+  '.table-frame', '.panel', '.card', '.card-lg', '[class*="card"]', 'article', '.emg > *', '.metric', '.widget', '.stage', '.rail',
   '.btn', '.seg', '.chip', '.tag', 'form', '.form-control', '.form-select', '.alert',
   'app-bar-chart', 'app-area-chart', 'app-hospital-map', 'app-bed-board', 'app-live-token', 'app-ticket',
 ].join(',');
+
+type Variant = 'up' | 'down' | 'left' | 'right' | 'zoom' | 'pop' | 'write' | 'blur' | 'flip';
+const VARIANTS = new Set<Variant>(['up', 'down', 'left', 'right', 'zoom', 'pop', 'write', 'blur', 'flip']);
+
+/**
+ * Pick an entrance by what the element is, so a page mixes styles:
+ * headings write on, text comes into focus, media zooms, buttons pop,
+ * controls drop in, metric tiles flip, and cards slide in from their own
+ * side of the screen. Any element can choose with data-reveal="left" etc.
+ */
+function variantFor(el: HTMLElement): Variant {
+  const chosen = el.dataset['reveal'] as Variant | undefined;
+  if (chosen && VARIANTS.has(chosen)) return chosen;
+  const tag = el.tagName;
+  if (/^H[1-4]$/.test(tag)) return 'write';
+  if (tag === 'P' || tag === 'UL' || tag === 'OL' || tag === 'DL' || tag === 'BLOCKQUOTE') return 'blur';
+  if (el.matches('img, figure, .stage, .widget, app-bar-chart, app-area-chart, app-hospital-map')) return 'zoom';
+  if (el.matches('.btn, .chip, .tag')) return 'pop';
+  if (el.matches('.seg, .alert, form, .form-control, .form-select, table, .table-frame')) return 'down';
+  if (el.matches('.metric')) return 'flip';
+  // Cards and panels: slide in from the side of the screen they sit on.
+  const r = el.getBoundingClientRect();
+  const vw = window.innerWidth;
+  if (r.width > vw * 0.6) return 'up';
+  const mid = (r.left + r.width / 2) / vw;
+  return mid < 0.42 ? 'left' : mid > 0.58 ? 'right' : 'up';
+}
 
 /** Never animated: chrome, overlays and anything that opts out. */
 const EXCLUDE = 'nav, header, footer, aside, [role="dialog"], [role="tooltip"], .modal, .dropdown-menu, app-date-range, app-toast-stack, .visually-hidden, .marquee, [data-no-reveal]';
@@ -25,7 +52,7 @@ const STAGGER_MAX = 8;
 const REVEAL_MS = 1600;
 
 /**
- * Scroll-in reveal for every page: a 60px rise and fade (1.6s, ease-out),
+ * Scroll-in reveal for every page: a mix of entrances (see variantFor), 1.6s ease-out,
  * staggered when several items enter at once. Plays as items scroll into view
  * and replays when they come back up from below. Elements are collected once
  * per navigation, so live updates (queues, triage) never re-animate. Skipped entirely under
@@ -96,6 +123,7 @@ export class RevealService {
           if (r.top < vh && r.bottom > 0) continue;
         }
         el.setAttribute('data-rv-unit', '');
+        el.setAttribute('data-rv-v', variantFor(el));
         el.classList.add('rv');
       }
       root.querySelectorAll('[data-rv-unit]').forEach((el) => this.io!.observe(el));
