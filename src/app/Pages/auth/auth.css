@@ -106,3 +106,13 @@
   .types, .demos { grid-template-columns: minmax(0, 1fr); }
   .head h1 { font-size: 1.75rem; }
 }
+
+/* Emergency SOS shortcut (no account needed) */
+.sos-row {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; margin-top: 1rem; padding: 0.7rem 0.85rem;
+  border: 1px solid #f6cfca; border-radius: 10px; background: #fdecea; color: #8a1c13; text-align: left; font-size: 0.9rem;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out;
+}
+.sos-row:hover { border-color: var(--alert); background: #fbe1dd; }
+.sos-row-ico { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--alert); color: #fff; flex: none; }
+.sos-row-txt { flex: 1; min-width: 0; }
