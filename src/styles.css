@@ -218,6 +218,8 @@ a:hover { color: var(--teal-hover); }
   min-height: 42px;
   transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform 100ms var(--ease);
 }
+/* A button that looks like the link or text around it. */
+.btn-reset { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 /* Press feedback: a 1px settle, no scale or bounce. */
 .btn:active:not(:disabled):not(.disabled) { transform: translateY(1px); }
 .btn-lg { --bs-btn-padding-y: 0.75rem; --bs-btn-padding-x: 1.4rem; --bs-btn-font-size: 1rem; min-height: 50px; }
