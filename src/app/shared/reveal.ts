@@ -18,14 +18,17 @@ const SELECTOR = [
 /** Never animated: chrome, overlays and anything that opts out. */
 const EXCLUDE = 'nav, header, footer, aside, [role="dialog"], [role="tooltip"], .modal, .dropdown-menu, app-date-range, app-toast-stack, .visually-hidden, .marquee, [data-no-reveal]';
 
-/** Delay between items that enter together; capped so the last waits at most 800ms. */
-const STAGGER_MS = 100;
+/** Delay between items that enter together; capped so the last waits at most 1.6s. */
+const STAGGER_MS = 200;
 const STAGGER_MAX = 8;
+/** Must match the rv-in animation length in styles.css. */
+const REVEAL_MS = 1600;
 
 /**
- * Scroll-in reveal for every page: a 28px rise and fade (700ms, ease-out),
- * staggered when several items enter at once. Runs once per navigation, so
- * live updates (queues, triage) never re-animate. Skipped entirely under
+ * Scroll-in reveal for every page: a 60px rise and fade (1.6s, ease-out),
+ * staggered when several items enter at once. Plays as items scroll into view
+ * and replays when they come back up from below. Elements are collected once
+ * per navigation, so live updates (queues, triage) never re-animate. Skipped entirely under
  * prefers-reduced-motion. The inline boot script in index.html hides page
  * content until the first scan, so server-rendered text doesn't flash.
  */
@@ -36,6 +39,7 @@ export class RevealService {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private io?: IntersectionObserver;
   private started = false;
+  private plays = 0;
 
   start(): void {
     if (!this.browser || this.started) return;
@@ -47,13 +51,17 @@ export class RevealService {
       return;
     }
     this.zone.runOutsideAngular(() => {
-      this.io = new IntersectionObserver((entries) => this.enter(entries), { rootMargin: '0px 0px -6% 0px', threshold: 0.01 });
+      // Trigger once an item is a little way up from the bottom edge, so the
+      // motion happens where the eye is rather than at the very edge.
+      this.io = new IntersectionObserver((entries) => this.onIntersect(entries), { rootMargin: '0px 0px -12% 0px', threshold: 0 });
     });
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.schedule());
   }
 
   private schedule(): void {
     this.zone.runOutsideAngular(() => {
+      // Forget the previous page's elements (they are gone from the DOM).
+      this.io?.disconnect();
       // First pass runs before the next paint; the later passes pick up content
       // that renders a moment after (lazy data, @defer), but only off-screen,
       // so nothing already visible blinks out.
@@ -89,33 +97,55 @@ export class RevealService {
         }
         el.setAttribute('data-rv-unit', '');
         el.classList.add('rv');
-        this.io!.observe(el);
       }
+      root.querySelectorAll('[data-rv-unit]').forEach((el) => this.io!.observe(el));
     }
   }
 
-  private enter(entries: IntersectionObserverEntry[]): void {
+  /**
+   * Scrolling down, items animate in as they enter. Items that drop back
+   * below the screen (scrolling up) quietly reset, so they play again on the
+   * way down; items you've scrolled past stay put.
+   */
+  private onIntersect(entries: IntersectionObserverEntry[]): void {
+    for (const e of entries) {
+      if (e.isIntersecting) continue;
+      const bottom = e.rootBounds?.bottom ?? window.innerHeight;
+      if (e.boundingClientRect.top >= bottom) this.reset(e.target as HTMLElement);
+    }
     const els = entries
       .filter((e) => e.isIntersecting)
       .map((e) => e.target as HTMLElement)
+      .filter((el) => el.classList.contains('rv') && !el.classList.contains('rv-in'))
       .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-    els.forEach((el, i) => {
-      this.io!.unobserve(el);
-      el.style.setProperty('--rv-d', `${Math.min(i, STAGGER_MAX) * STAGGER_MS}ms`);
-      el.classList.add('rv-in');
-      // Drop the classes afterwards: a leftover transform would trap fixed
-      // children (bottom sheets) and blur text on some screens.
-      const done = () => {
-        el.classList.remove('rv', 'rv-in');
-        el.style.removeProperty('--rv-d');
-      };
-      const onEnd = (ev: AnimationEvent) => {
-        if (ev.target !== el) return;
-        el.removeEventListener('animationend', onEnd);
-        done();
-      };
-      el.addEventListener('animationend', onEnd);
-      setTimeout(done, 2000);
-    });
+    els.forEach((el, i) => this.play(el, Math.min(i, STAGGER_MAX) * STAGGER_MS));
+  }
+
+  private play(el: HTMLElement, delay: number): void {
+    const token = String(++this.plays);
+    el.dataset['rvPlay'] = token;
+    el.style.setProperty('--rv-d', `${delay}ms`);
+    el.classList.add('rv-in');
+    // Drop the classes afterwards: a leftover transform would trap fixed
+    // children (bottom sheets) and blur text on some screens. The token stops
+    // a late timer from un-hiding an item that has since been reset.
+    const done = () => {
+      if (el.dataset['rvPlay'] !== token) return;
+      el.removeEventListener('animationend', onEnd);
+      el.classList.remove('rv', 'rv-in');
+      el.style.removeProperty('--rv-d');
+    };
+    const onEnd = (ev: AnimationEvent) => {
+      if (ev.target === el) done();
+    };
+    el.addEventListener('animationend', onEnd);
+    setTimeout(done, delay + REVEAL_MS + 800);
+  }
+
+  private reset(el: HTMLElement): void {
+    el.dataset['rvPlay'] = String(++this.plays);
+    el.classList.remove('rv-in');
+    el.style.removeProperty('--rv-d');
+    el.classList.add('rv');
   }
 }
