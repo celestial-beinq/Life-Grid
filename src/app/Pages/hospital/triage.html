@@ -66,6 +66,7 @@
               <span class="req-cat">{{ categoryLabel(e.triage_category) }}</span>
               <span class="req-bottom">
                 <app-severity [value]="e.severity" />
+                @if (e.via_sos) { <span class="sos-tag">SOS</span> }
                 @if (e.status !== 'pending') { <app-status [value]="e.status" /> }
               </span>
             </button>
@@ -106,7 +107,14 @@
             <p class="sym">{{ e.symptoms }}</p>
 
             <dl class="facts">
-              <dt>Patient</dt><dd>{{ fullName(patient(e)) }}, <a [href]="'tel:' + patient(e)?.phone_number">{{ patient(e)?.phone_number }}</a></dd>
+              <dt>{{ e.via_sos ? 'Caller' : 'Patient' }}</dt>
+              <dd>
+                {{ fullName(patient(e)) }}, <a [href]="'tel:' + patient(e)?.phone_number">{{ patient(e)?.phone_number }}</a>
+                @if (e.via_sos) {
+                  <span class="sos-tag"><i class="bi bi-broadcast" aria-hidden="true"></i> SOS, no account{{ e.on_behalf ? ', for someone else' : '' }}</span>
+                }
+              </dd>
+              @if (e.caller_landmark) { <dt>Landmark</dt><dd>{{ e.caller_landmark }}</dd> }
               <dt>Sent</dt><dd>{{ e.created_at | date: 'h:mm a' }} ({{ age(e) }} min ago)</dd>
               @if (d) { <dt>Distance</dt><dd>{{ d.km.toFixed(1) }} km, about {{ d.minutes }} min by road</dd> }
               @if (e.status === 'accepted') { <dt>Token</dt><dd class="code">{{ e.token_code }}</dd> }
@@ -194,7 +202,7 @@
               <td class="tabular">{{ e.created_at | date: 'd MMM, h:mm a' }}</td>
               <td>{{ categoryLabel(e.triage_category) }}</td>
               <td><app-severity [value]="e.severity" /></td>
-              <td class="d-none d-xl-table-cell">{{ fullName(patient(e)) }}</td>
+              <td class="d-none d-xl-table-cell">{{ fullName(patient(e)) }}@if (e.via_sos) { <span class="sos-tag">SOS</span> }</td>
               <td class="text-end tabular d-none d-xxl-table-cell">{{ dist ? dist.km.toFixed(1) + ' km' : '—' }}</td>
               <td>
                 <app-status [value]="e.status" />

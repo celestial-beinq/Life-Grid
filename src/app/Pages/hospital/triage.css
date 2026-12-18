@@ -66,3 +66,9 @@ fieldset legend { font-size: var(--text-secondary); }
   .list { position: static; max-height: 360px; }
   .cap { gap: 1.25rem; }
 }
+
+/* Alerts from the public SOS button: caller has no account, call them back. */
+.sos-tag {
+  display: inline-flex; align-items: center; gap: .3rem; margin-left: .4rem; padding: .05rem .45rem; border-radius: 6px;
+  background: #fdecea; color: #8a1c13; font-size: .72rem; font-weight: 500; vertical-align: middle; white-space: nowrap;
+}
