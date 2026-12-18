@@ -17,6 +17,12 @@ export interface Profile {
   /** Doctors only. */
   department_id?: string;
   title?: string;
+  /**
+   * Created by the public SOS button for someone without an account: holds
+   * the caller's name and phone so staff can call back. Has no password, so
+   * it can't sign in, and it never blocks a real account using the same phone.
+   */
+  is_guest?: boolean;
   created_at: string;
 }
 
@@ -87,6 +93,12 @@ export interface EmergencyRequest {
   token_code?: string;
   /** Set when this request was re-routed after another facility declined. */
   referred_from_id?: string;
+  /** Sent from the public SOS button, without signing in. */
+  via_sos?: boolean;
+  /** SOS only: raised by someone on the patient's behalf. */
+  on_behalf?: boolean;
+  /** SOS only: landmark or address the caller typed, to find them. */
+  caller_landmark?: string;
   created_at: string;
   decided_at?: string;
 }
