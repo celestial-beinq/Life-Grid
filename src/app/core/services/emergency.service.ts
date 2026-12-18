@@ -155,7 +155,7 @@ export class EmergencyService {
     const symptoms = (input.symptoms ?? '').trim().slice(0, 1000);
     if (!TRIAGE_CATEGORIES.some((c) => c.id === input.triage_category)) throw new Error('Choose what kind of emergency this is.');
     if (!SEVERITIES.includes(input.severity)) throw new Error('Choose how serious it is.');
-    if (symptoms.length < 10) throw new Error('Describe what’s happening in a few words so the team can prepare.');
+    if (symptoms.length < 10) throw new Error('Describe the symptoms in a few words so the team can prepare.');
     const { patient_lat: lat, patient_lng: lng } = input;
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
       throw new Error('We couldn’t read your location. Turn on location or pick your area, then try again.');
