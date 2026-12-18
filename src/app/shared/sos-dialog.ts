@@ -52,186 +52,172 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
               <button type="button" class="btn btn-primary" (click)="track(r)">Track this alert <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
             </footer>
           } @else {
+            <div class="prog">
+              <p class="prog-t">
+                <span class="prog-k">Step {{ step() }} of 3</span>
+                <b>{{ steps[step() - 1].title }}</b>
+                @if (step() > 1) {
+                  <button type="button" class="prog-back" (click)="back()"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back</button>
+                }
+              </p>
+              <div class="prog-bar" role="progressbar" aria-label="SOS progress" aria-valuemin="1" aria-valuemax="3" [attr.aria-valuenow]="step()">
+                @for (st of steps; track st.n) { <span [class.on]="st.n <= step()"></span> }
+              </div>
+            </div>
+
             <form class="sos-body" novalidate (submit)="$event.preventDefault(); primary()">
-              <ol class="flow">
-                @for (st of steps; track st.n) {
-                  @if (st.n <= maxStep()) {
-                    <li class="stp" [class.open]="step() === st.n" [class.done]="step() !== st.n && stepValid(st.n)" [attr.id]="'sos-step-' + st.n">
-                      <div class="stp-head">
-                        <span class="stp-n mono" aria-hidden="true">
-                          @if (step() !== st.n && stepValid(st.n)) { <i class="bi bi-check-lg"></i> } @else { {{ st.n }} }
+              @switch (step()) {
+                @case (1) {
+                  <div class="sos-112">
+                    <span class="t112-ico" aria-hidden="true"><i class="bi bi-telephone-fill"></i></span>
+                    <span class="t112-txt"><b>Not breathing, unconscious or bleeding heavily?</b> Call 112 first, then send this.</span>
+                    <a href="tel:112" class="t112-call">Call <span class="mono">112</span></a>
+                  </div>
+
+                  <fieldset class="field">
+                    <legend class="lbl" tabindex="-1">What kind of emergency is it?</legend>
+                    <div class="cards cards-2" role="radiogroup" aria-label="Type of emergency">
+                      @for (c of categories; track c.id) {
+                        <button type="button" role="radio" class="card-opt sm" [attr.aria-checked]="category() === c.id" (click)="category.set(c.id)">
+                          <span class="co-ico" aria-hidden="true"><i [class]="'bi ' + catIcon[c.id]"></i></span>
+                          <span class="co-txt"><b>{{ c.label }}</b><span>{{ c.hint }}</span></span>
+                          <span class="co-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                        </button>
+                      }
+                    </div>
+                    @if (show('category') && !category()) { <p class="err">Choose the closest match.</p> }
+                  </fieldset>
+
+                  <fieldset class="field">
+                    <legend class="lbl">How serious is it?</legend>
+                    <div class="cards" role="radiogroup" aria-label="How serious is it">
+                      @for (sv of severities; track sv.id) {
+                        <button type="button" role="radio" [class]="'card-opt sev-' + sv.id" [attr.aria-checked]="severity() === sv.id" (click)="severity.set(sv.id)">
+                          <span class="co-ico" aria-hidden="true"><i [class]="'bi ' + sv.icon"></i></span>
+                          <span class="co-txt"><b>{{ sv.label }}</b><span>{{ sv.hint }}</span></span>
+                          <span class="co-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                        </button>
+                      }
+                    </div>
+                    @if (show('severity') && !severity()) { <p class="err">Choose how serious it is.</p> }
+                  </fieldset>
+
+                  <div class="field">
+                    <label for="sos-desc" class="lbl">Briefly, what happened?</label>
+                    <textarea id="sos-desc" class="form-control" rows="2" maxlength="500"
+                              placeholder="e.g. My father collapsed and is breathing fast"
+                              [value]="symptoms()" (input)="symptoms.set(val($event))" (blur)="touch('symptoms')"
+                              [class.is-invalid]="show('symptoms') && !descOk()" aria-describedby="sos-desc-err"></textarea>
+                    @if (show('symptoms') && !descOk()) { <p class="err" id="sos-desc-err">A few words help the team prepare (at least 10 characters).</p> }
+                  </div>
+                }
+
+                @case (2) {
+                  <fieldset class="field">
+                    <legend class="lbl" tabindex="-1">Where should the team come?</legend>
+                    <div class="cards" role="radiogroup" aria-label="Your location">
+                      <button type="button" role="radio" class="card-opt" [attr.aria-checked]="geo() === 'found' || geo() === 'locating'" (click)="locate()">
+                        <span class="co-ico" aria-hidden="true">
+                          @if (geo() === 'locating') { <span class="spin"></span> } @else { <i class="bi bi-crosshair"></i> }
                         </span>
-                        <div class="stp-titles">
-                          <h3 class="stp-h" tabindex="-1">{{ st.title }}</h3>
-                          @if (step() !== st.n) {
-                            <p class="stp-sum">
-                              @switch (st.n) {
-                                @case (1) {
-                                  <span>{{ categoryLabel() || 'Not filled in' }}</span>
-                                  @if (severity()) { <span [class]="'sev-tag sev-' + severity()">{{ severityLabel() }}</span> }
-                                  <span class="who">{{ onBehalf() ? 'for someone else' : 'for me' }}</span>
-                                }
-                                @case (2) { <span>{{ placeText() }}</span><span class="who">to {{ target() ? target()!.hospital.name : 'no hospital' }}</span> }
-                                @case (3) { <span class="mono">{{ phone().trim() || 'No phone yet' }}</span> @if (name().trim()) { <span class="who">{{ name().trim() }}</span> } }
-                              }
-                            </p>
-                          }
-                        </div>
-                        @if (step() !== st.n) {
-                          <button type="button" class="edit" (click)="goTo(st.n)" [attr.aria-label]="'Edit ' + st.title">Edit</button>
+                        <span class="co-txt">
+                          <b>My current location</b>
+                          <span>
+                            @switch (geo()) {
+                              @case ('locating') { Finding you… }
+                              @case ('found') { Found @if (accuracy()) { <span class="mono">within {{ accuracy() }} m</span> } }
+                              @case ('failed') { Location is off on this device. Pick your city instead. }
+                              @default { Most accurate. Uses your phone’s GPS. }
+                            }
+                          </span>
+                        </span>
+                        <span class="co-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                      </button>
+                    </div>
+                    <div class="cards cards-3 mt-2" role="radiogroup" aria-label="Or choose your city">
+                      @for (o of loc.options; track o.city) {
+                        <button type="button" role="radio" class="card-opt sm city-opt" [attr.aria-checked]="geo() === 'approx' && loc.city() === o.city" (click)="useCity(o.city)">
+                          <span class="co-txt"><b>{{ o.city }}</b><span>{{ o.state }}</span></span>
+                          <span class="co-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                        </button>
+                      }
+                    </div>
+                  </fieldset>
+
+                  <div class="field">
+                    <label for="sos-landmark" class="lbl">Nearest landmark or street <span class="opt">optional</span></label>
+                    <input id="sos-landmark" class="form-control" maxlength="160" placeholder="e.g. opposite Shoprite, Lekki Phase 1"
+                           [value]="landmark()" (input)="landmark.set(val($event))" />
+                  </div>
+
+                  <fieldset class="field">
+                    <legend class="lbl">Your alert goes to</legend>
+                    @if (choices().length) {
+                      <div class="cards" role="radiogroup" aria-label="Hospital">
+                        @for (o of (picking() ? choices() : choices().slice(0, 1)); track o.hospital.id) {
+                          <button type="button" role="radio" class="card-opt" [attr.aria-checked]="o.hospital.id === target()?.hospital.id"
+                                  (click)="hospitalId.set(o.hospital.id); picking.set(false)">
+                            <span class="co-ico" aria-hidden="true"><i class="bi bi-hospital"></i></span>
+                            <span class="co-txt">
+                              <b>{{ o.hospital.name }}</b>
+                              <span><span class="mono">{{ o.km.toFixed(1) }} km</span> away, <span class="beds">{{ o.hospital.beds_available }} beds free</span></span>
+                            </span>
+                            <span class="co-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                          </button>
                         }
                       </div>
-                      @if (step() === st.n) {
-                        <div class="stp-body">
-                          @switch (st.n) {
-                            @case (1) {
-
-                            <div class="sos-112">
-                              <span class="t112-ico" aria-hidden="true"><i class="bi bi-telephone-fill"></i></span>
-                              <span class="t112-txt"><b>Not breathing, unconscious or bleeding heavily?</b> Call 112 first, then send this.</span>
-                              <a href="tel:112" class="t112-call">Call <span class="mono">112</span></a>
-                            </div>
-
-                            <div class="field">
-                              <span class="lbl" id="sos-who">Who needs help</span>
-                              <div class="seg sos-seg" role="group" aria-labelledby="sos-who">
-                                <button type="button" [attr.aria-pressed]="!onBehalf()" (click)="onBehalf.set(false)">Me</button>
-                                <button type="button" [attr.aria-pressed]="onBehalf()" (click)="onBehalf.set(true)">Someone else</button>
-                              </div>
-                            </div>
-
-                            <div class="field">
-                              <span class="lbl" id="sos-cat">Type of emergency</span>
-                              <div class="cats" role="group" aria-labelledby="sos-cat">
-                                @for (c of categories; track c.id) {
-                                  <button type="button" class="cat" [attr.aria-pressed]="category() === c.id" (click)="category.set(c.id)">{{ c.label }}</button>
-                                }
-                              </div>
-                              @if (show('category') && !category()) { <p class="err">Choose the closest match.</p> }
-                            </div>
-
-                            <div class="field">
-                              <span class="lbl" id="sos-sev">How serious is it</span>
-                              <div class="sev" role="group" aria-labelledby="sos-sev">
-                                @for (s of severities; track s.id) {
-                                  <button type="button" [class]="'sev-opt sev-' + s.id" [attr.aria-pressed]="severity() === s.id" (click)="severity.set(s.id)">
-                                    <b>{{ s.label }}</b><span>{{ s.hint }}</span>
-                                  </button>
-                                }
-                              </div>
-                              @if (show('severity') && !severity()) { <p class="err">Choose how serious it is.</p> }
-                            </div>
-
-                            <div class="field">
-                              <label for="sos-desc" class="lbl">Briefly, what happened?</label>
-                              <textarea id="sos-desc" class="form-control" rows="2" maxlength="500"
-                                        placeholder="e.g. My father collapsed and is breathing fast"
-                                        [value]="symptoms()" (input)="symptoms.set(val($event))" (blur)="touch('symptoms')"
-                                        [class.is-invalid]="show('symptoms') && !descOk()" aria-describedby="sos-desc-err"></textarea>
-                              @if (show('symptoms') && !descOk()) { <p class="err" id="sos-desc-err">A few words help the team prepare (at least 10 characters).</p> }
-                            </div>
-                
-                            }
-                            @case (2) {
-
-                            <div class="field">
-                              <div class="geo" [class.ok]="geo() === 'found'" aria-live="polite">
-                                @switch (geo()) {
-                                  @case ('locating') { <span class="spin" aria-hidden="true"></span> Finding your location… }
-                                  @case ('found') { <i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Location found @if (accuracy()) { <span class="geo-acc mono">within {{ accuracy() }} m</span> } }
-                                  @case ('approx') { <i class="bi bi-geo-alt" aria-hidden="true"></i> Using central {{ loc.city() }} }
-                                  @default { <i class="bi bi-geo-alt" aria-hidden="true"></i> Location is off }
-                                }
-                                @if (geo() !== 'found' && geo() !== 'locating') {
-                                  <button type="button" class="geo-btn" (click)="locate()"><i class="bi bi-crosshair" aria-hidden="true"></i> Use my location</button>
-                                }
-                              </div>
-                              <div class="cities" role="group" aria-label="Or choose your city">
-                                <span class="cities-label">Or pick a city</span>
-                                @for (o of loc.options; track o.city) {
-                                  <button type="button" class="city" [attr.aria-pressed]="geo() === 'approx' && loc.city() === o.city" (click)="useCity(o.city)">{{ o.city }}</button>
-                                }
-                              </div>
-                            </div>
-
-                            <div class="field">
-                              <label for="sos-landmark" class="lbl">Nearest landmark or street <span class="opt">optional</span></label>
-                              <input id="sos-landmark" class="form-control" maxlength="160" placeholder="e.g. opposite Shoprite, Lekki Phase 1"
-                                     [value]="landmark()" (input)="landmark.set(val($event))" />
-                            </div>
-
-                            <div class="field">
-                              <span class="lbl">Your alert goes to</span>
-                              <div class="dest">
-                                @if (target(); as t) {
-                                  <div class="dest-row">
-                                    <span class="dest-ico" aria-hidden="true"><i class="bi bi-hospital"></i></span>
-                                    <span class="dest-txt"><b>{{ t.hospital.name }}</b><span class="dest-sub">Nearest emergency team with free beds</span></span>
-                                    <span class="dest-nums mono"><span>{{ t.km.toFixed(1) }} km</span><span class="beds">{{ t.hospital.beds_available }} beds free</span></span>
-                                    @if (choices().length > 1) {
-                                      <button type="button" class="dest-change" [attr.aria-expanded]="picking()" aria-controls="sos-dest-list" (click)="picking.set(!picking())">
-                                        {{ picking() ? 'Done' : 'Change' }}
-                                      </button>
-                                    }
-                                  </div>
-                                  @if (picking()) {
-                                    <ul class="dest-list" id="sos-dest-list" role="listbox" aria-label="Send to a different hospital">
-                                      @for (o of choices(); track o.hospital.id) {
-                                        <li>
-                                          <button type="button" role="option" class="dest-opt" [attr.aria-selected]="o.hospital.id === t.hospital.id"
-                                                  (click)="hospitalId.set(o.hospital.id); picking.set(false)">
-                                            <span class="dest-opt-name">{{ o.hospital.name }}</span>
-                                            <span class="dest-nums mono"><span>{{ o.km.toFixed(1) }} km</span><span class="beds">{{ o.hospital.beds_available }} beds</span></span>
-                                            <i class="bi bi-check-lg tick" aria-hidden="true"></i>
-                                          </button>
-                                        </li>
-                                      }
-                                    </ul>
-                                  }
-                                } @else {
-                                  <div class="dest-row dest-none">
-                                    <span class="dest-ico" aria-hidden="true"><i class="bi bi-exclamation-circle"></i></span>
-                                    <span class="dest-txt">No hospital near you is taking emergencies right now. Call 112.</span>
-                                  </div>
-                                }
-                              </div>
-                            </div>
-                
-                            }
-                            @case (3) {
-
-                            <div class="sos-grid field">
-                              <div>
-                                <label for="sos-phone" class="lbl">Phone number</label>
-                                <input id="sos-phone" class="form-control" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"
-                                       placeholder="0803 123 4567"
-                                       [value]="phone()" (input)="phone.set(val($event))" (blur)="touch('phone')"
-                                       [class.is-invalid]="show('phone') && !phoneOk()" aria-describedby="sos-phone-err" aria-required="true" />
-                                @if (show('phone') && !phoneOk()) { <p class="err" id="sos-phone-err">Enter a number they can call back, like 0803 123 4567.</p> }
-                              </div>
-                              <div>
-                                <label for="sos-name" class="lbl">Your name <span class="opt">optional</span></label>
-                                <input id="sos-name" class="form-control" autocomplete="name" maxlength="60" [value]="name()" (input)="name.set(val($event))" />
-                              </div>
-                            </div>
-
-                            }
-                          }
-                        </div>
+                      @if (choices().length > 1) {
+                        <button type="button" class="more" [attr.aria-expanded]="picking()" (click)="picking.set(!picking())">
+                          {{ picking() ? 'Show fewer' : 'Choose another hospital (' + (choices().length - 1) + ' more)' }}
+                        </button>
                       }
-                    </li>
-                  }
+                    } @else {
+                      <div class="none"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> No hospital near you is taking emergencies right now. Call 112.</div>
+                    }
+                  </fieldset>
                 }
-              </ol>
+
+                @case (3) {
+                  <fieldset class="field">
+                    <legend class="lbl" tabindex="-1">Who needs help?</legend>
+                    <div class="cards" role="radiogroup" aria-label="Who needs help">
+                      <button type="button" role="radio" class="card-opt" [attr.aria-checked]="!onBehalf()" (click)="onBehalf.set(false)">
+                        <span class="co-ico" aria-hidden="true"><i class="bi bi-person"></i></span>
+                        <span class="co-txt"><b>Me</b><span>The team calls this phone about my emergency</span></span>
+                        <span class="co-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                      </button>
+                      <button type="button" role="radio" class="card-opt" [attr.aria-checked]="onBehalf()" (click)="onBehalf.set(true)">
+                        <span class="co-ico" aria-hidden="true"><i class="bi bi-people"></i></span>
+                        <span class="co-txt"><b>Someone else</b><span>I’m with them and can answer for them</span></span>
+                        <span class="co-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                      </button>
+                    </div>
+                  </fieldset>
+
+                  <div class="sos-grid field">
+                    <div>
+                      <label for="sos-phone" class="lbl">Phone number</label>
+                      <input id="sos-phone" class="form-control" type="tel" inputmode="tel" autocomplete="tel" maxlength="16"
+                             placeholder="0803 123 4567"
+                             [value]="phone()" (input)="phone.set(val($event))" (blur)="touch('phone')"
+                             [class.is-invalid]="show('phone') && !phoneOk()" aria-describedby="sos-phone-err" aria-required="true" />
+                      @if (show('phone') && !phoneOk()) { <p class="err" id="sos-phone-err">Enter a number they can call back, like 0803 123 4567.</p> }
+                    </div>
+                    <div>
+                      <label for="sos-name" class="lbl">Your name <span class="opt">optional</span></label>
+                      <input id="sos-name" class="form-control" autocomplete="name" maxlength="60" [value]="name()" (input)="name.set(val($event))" />
+                    </div>
+                  </div>
+                }
+              }
 
               @if (error(); as e) { <p class="sos-error" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ e }}</p> }
             </form>
             <footer class="sos-foot">
-              <button type="button" class="btn btn-quiet" (click)="sos.close()">Cancel</button>
               @if (step() < 3) {
-                <button type="button" class="btn btn-primary" (click)="next()">Continue <i class="bi bi-arrow-down" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-go" (click)="next()">Continue <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
               } @else {
-                <button type="button" class="btn btn-alarm-solid" [disabled]="sending()" (click)="send()">
+                <button type="button" class="btn btn-go btn-send" [disabled]="sending()" (click)="send()">
                   <i class="bi bi-broadcast" aria-hidden="true"></i> {{ sending() ? 'Sending…' : 'Send SOS alert' }}
                 </button>
               }
@@ -293,122 +279,94 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
     .field { margin-bottom: 1.05rem; }
     .lbl { display: block; font-size: var(--text-meta); color: var(--ink-2); margin-bottom: 0.4rem; }
 
-    /* Vertical flow: one step per row; finished steps fold into a summary. */
-    .flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
-    .stp { border: 1px solid var(--line); border-radius: 8px; background: var(--paper); animation: stp-in 180ms var(--ease); }
-    @keyframes stp-in { from { opacity: 0; transform: translateY(4px); } }
-    .stp.open { border-color: var(--blue-soft); box-shadow: 0 0 0 3px var(--blue-tint); }
-    .stp-head { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.75rem 0.7rem 0.8rem; }
-    .stp.open .stp-head { padding-bottom: 0.3rem; }
-    .stp-n {
-      flex: none; width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
-      background: var(--blue); color: #fff; font-size: 0.72rem;
-    }
-    .stp.done .stp-n { background: var(--ok-tint); color: var(--ok); }
-    .stp-titles { flex: 1; min-width: 0; }
-    .stp-h { margin: 0; font-size: var(--text-secondary); font-weight: 500; color: var(--ink); outline: none; }
-    .stp:not(.open) .stp-h { font-size: var(--text-meta); color: var(--ink-3); font-weight: 400; }
-    .stp-sum { margin: 0.1rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; font-size: var(--text-secondary); color: var(--ink); }
-    .stp-sum > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-    .stp-sum .who { color: var(--ink-3); font-size: var(--text-meta); }
-    .stp-body { padding: 0.5rem 0.8rem 0.2rem 2.85rem; }
-    .sev-tag { padding: 0.05rem 0.45rem; border-radius: 5px; font-size: 0.72rem; background: var(--sev-tint); color: var(--sev-ink, var(--sev)); }
-    .sev-tag.sev-urgent { --sev-ink: var(--amber); }
-    .edit { flex: none; border: 1px solid var(--line); background: var(--paper); min-height: 28px; padding: 0 0.6rem; border-radius: 6px; color: var(--blue); font: inherit; font-size: var(--text-meta); }
-    .edit:hover { background: var(--blue-tint); }
     .opt { color: var(--ink-3); font-weight: 400; font-size: var(--text-meta); }
     .sos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
     .sos-seg { display: flex; width: max-content; }
     .err { color: var(--alert); font-size: var(--text-meta); margin: 0.3rem 0 0; }
 
-    /* Location */
-    .geo {
-      display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem 0.6rem; min-height: 46px; padding: 0.4rem 0.45rem 0.4rem 0.8rem;
-      border: 1px solid var(--line); border-radius: 7px; font-size: var(--text-secondary); color: var(--ink-2); background: var(--paper);
+
+    /* Progress: "Step 1 of 3" with a three-part bar */
+    .prog { padding: 0.9rem 1.25rem 0.75rem; border-bottom: 1px solid var(--line); }
+    .prog-t { display: flex; align-items: center; gap: 0.45rem; margin: 0 0 0.55rem; font-size: var(--text-secondary); }
+    .prog-k { color: var(--ink-3); }
+    .prog-k::after { content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 0 0.2rem 0.45rem; border-radius: 50%; background: var(--ink-3); }
+    .prog-t b { font-weight: 500; color: var(--ink); }
+    .prog-back { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; border: 0; background: none; padding: 0.15rem 0.35rem; border-radius: 5px; color: var(--ink-2); font: inherit; font-size: var(--text-meta); }
+    .prog-back:hover { background: var(--wash); color: var(--ink); }
+    .prog-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .prog-bar span { height: 4px; border-radius: 2px; background: var(--wash-2); transition: background-color 200ms var(--ease); }
+    .prog-bar span.on { background: var(--blue); }
+
+    .field { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
+    .lbl { float: none; display: block; width: auto; padding: 0; font-size: var(--text-secondary); font-weight: 500; color: var(--ink); margin: 0 0 0.5rem; outline: none; }
+    .lbl .opt { font-weight: 400; }
+
+    /* Option cards: icon tile, title + description, tick when chosen */
+    .cards { display: grid; gap: 0.5rem; }
+    .cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card-opt {
+      --tone: var(--blue); --tone-tint: var(--blue-tint);
+      display: flex; align-items: center; gap: 0.8rem; width: 100%; min-width: 0; padding: 0.75rem 0.85rem;
+      border: 1px solid var(--line); border-radius: 8px; background: var(--paper); text-align: left; font: inherit; color: var(--ink);
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
     }
-    .geo > i { color: var(--blue); }
-    .geo.ok { border-color: #bfe5cf; background: var(--ok-tint); color: #14653a; }
-    .geo.ok > i { color: var(--ok); }
-    .geo-acc { font-size: 0.72rem; color: inherit; opacity: 0.75; }
-    .geo-btn {
-      margin-left: auto; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 34px; padding: 0 0.75rem;
-      border: 0; border-radius: 6px; background: var(--blue-tint); color: var(--blue); font: inherit; font-size: var(--text-meta); font-weight: 500;
+    .card-opt:hover { border-color: var(--line-strong); }
+    .card-opt[aria-checked='true'] { border-color: var(--tone); background: var(--tone-tint); }
+    .co-ico {
+      flex: none; width: 40px; height: 40px; border-radius: 7px; display: grid; place-items: center;
+      background: var(--wash); color: var(--ink-2); font-size: 1.1rem;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
     }
-    .geo-btn:hover { background: var(--blue); color: #fff; }
-    .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--blue); animation: sos-spin .8s linear infinite; }
+    .card-opt[aria-checked='true'] .co-ico { background: var(--tone); color: #fff; }
+    .co-txt { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
+    .co-txt b { font-weight: 500; font-size: 0.98rem; }
+    .co-txt > span { font-size: var(--text-meta); color: var(--ink-2); line-height: 1.35; }
+    .co-txt .beds { color: var(--ok); }
+    .co-tick {
+      flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--tone); color: #fff; font-size: 0.8rem; opacity: 0; transform: scale(0.6);
+      transition: opacity 150ms var(--ease), transform 150ms var(--ease);
+    }
+    .card-opt[aria-checked='true'] .co-tick { opacity: 1; transform: none; }
+    .card-opt.sm { padding: 0.55rem 0.65rem; gap: 0.6rem; }
+    .card-opt.sm .co-ico { width: 32px; height: 32px; font-size: 0.95rem; }
+    .card-opt.sm .co-txt b { font-size: var(--text-secondary); }
+    .card-opt.sm .co-txt > span { font-size: 0.72rem; }
+    .card-opt.sm .co-tick { width: 18px; height: 18px; font-size: 0.68rem; }
+    .city-opt { padding: 0.55rem 0.7rem; }
+    .sev-critical { --tone: var(--alert); --tone-tint: var(--alert-tint); }
+    .sev-critical .co-ico { color: var(--alert); }
+    .sev-urgent { --tone: #c47a12; --tone-tint: #fdf3e1; }
+    .sev-urgent .co-ico { color: #c47a12; }
+    .sev-standard .co-ico { color: var(--blue); }
+    .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--blue); animation: sos-spin .8s linear infinite; }
     @keyframes sos-spin { to { transform: rotate(360deg); } }
-    .cities { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; }
-    .cities-label { font-size: var(--text-meta); color: var(--ink-3); margin-right: 0.2rem; }
-    .city {
-      min-height: 30px; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper);
-      color: var(--ink-2); font: inherit; font-size: var(--text-meta);
-    }
-    .city:hover { color: var(--ink); background: var(--wash); }
-    .city[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .more { margin-top: 0.4rem; border: 0; background: none; padding: 0.2rem 0; color: var(--blue); font: inherit; font-size: var(--text-meta); font-weight: 500; }
+    .more:hover { text-decoration: underline; }
+    .none { display: flex; gap: 0.5rem; align-items: center; padding: 0.75rem 0.85rem; border-radius: 8px; background: var(--alert-tint); color: var(--alert-hover); font-size: var(--text-secondary); }
 
-    /* What's happening */
-    .cats { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .cat {
-      min-height: 34px; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper);
-      color: var(--ink-2); font-size: var(--text-secondary);
-      transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+    /* Full-width action, like a mobile flow */
+    .btn-go {
+      width: 100%; min-height: 50px; border-radius: 8px; font-size: 1rem; font-weight: 500;
+      --bs-btn-color: #fff; --bs-btn-bg: var(--navy); --bs-btn-border-color: var(--navy);
+      --bs-btn-hover-color: #fff; --bs-btn-hover-bg: var(--navy-2); --bs-btn-hover-border-color: var(--navy-2);
+      --bs-btn-active-color: #fff; --bs-btn-active-bg: var(--navy-2); --bs-btn-active-border-color: var(--navy-2);
     }
-    .cat:hover { background: var(--wash); color: var(--ink); }
-    .cat[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); color: #fff; }
-
-    .sev { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-    .sev-opt {
-      position: relative; text-align: left; border: 1px solid var(--line); background: var(--paper); border-radius: 7px;
-      padding: 0.6rem 0.75rem 0.6rem 0.95rem; display: flex; flex-direction: column; gap: 0.15rem; overflow: hidden;
-      transition: border-color 150ms ease-out, background-color 150ms ease-out;
+    .btn-go i { margin-left: 0.35rem; }
+    .btn-send {
+      --bs-btn-bg: var(--alert); --bs-btn-border-color: var(--alert);
+      --bs-btn-hover-bg: var(--alert-hover); --bs-btn-hover-border-color: var(--alert-hover);
+      --bs-btn-active-bg: var(--alert-hover); --bs-btn-active-border-color: var(--alert-hover);
+      --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: var(--alert); --bs-btn-disabled-border-color: var(--alert);
     }
-    .sev-opt::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--sev); }
-    .sev-opt b { font-weight: 500; font-size: var(--text-secondary); color: var(--ink); }
-    .sev-opt span { font-size: 0.72rem; color: var(--ink-3); line-height: 1.35; }
-    .sev-opt:hover { background: var(--wash); }
-    .sev-critical { --sev: var(--alert); --sev-tint: var(--alert-tint); }
-    .sev-urgent { --sev: var(--amber-mark); --sev-tint: #fdf3e1; }
-    .sev-standard { --sev: var(--blue); --sev-tint: var(--blue-tint); }
-    .sev-opt[aria-pressed='true'] { border-color: var(--sev); background: var(--sev-tint); }
-
-    /* Destination */
-    .dest { border: 1px solid var(--line); border-radius: 7px; background: var(--blue-tint) var(--dots); overflow: hidden; }
-    .dest-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.65rem 0.65rem 0.65rem 0.75rem; }
-    .dest-ico { flex: none; width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; background: var(--paper); color: var(--blue); }
-    .dest-txt { flex: 1; min-width: 0; display: grid; font-size: var(--text-secondary); color: var(--ink); }
-    .dest-txt b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .dest-sub { font-size: 0.72rem; color: var(--ink-3); }
-    .dest-nums { display: grid; justify-items: end; font-size: 0.7rem; color: var(--ink-2); line-height: 1.45; white-space: nowrap; }
-    .dest-nums .beds { color: var(--ok); }
-    .dest-change {
-      flex: none; min-height: 32px; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 6px;
-      background: var(--paper); color: var(--ink); font: inherit; font-size: var(--text-meta); font-weight: 500;
-    }
-    .dest-change:hover { border-color: var(--blue); color: var(--blue); }
-    .dest-none { background: var(--paper); }
-    .dest-none .dest-ico { background: var(--alert-tint); color: var(--alert); }
-    .dest-list { list-style: none; margin: 0; padding: 0.3rem; display: grid; gap: 2px; background: var(--paper); border-top: 1px solid var(--line); }
-    .dest-opt {
-      width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 16px; align-items: center; gap: 0.6rem;
-      padding: 0.45rem 0.55rem; border: 0; border-radius: 6px; background: transparent; text-align: left; font: inherit;
-    }
-    .dest-opt:hover { background: var(--wash); }
-    .dest-opt[aria-selected='true'] { background: var(--blue-tint); }
-    .dest-opt-name { font-size: var(--text-secondary); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tick { color: var(--blue); visibility: hidden; }
-    .dest-opt[aria-selected='true'] .tick { visibility: visible; }
+    .btn-send i { margin: 0 0.35rem 0 0; }
 
     .sos-error { display: flex; gap: 0.4rem; align-items: flex-start; color: var(--alert); font-size: var(--text-secondary); margin: 0 0 0.75rem; }
 
     .sos-foot { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; padding: 0.8rem 1.25rem 0.95rem; border-top: 1px solid var(--line); background: var(--paper); }
     .sos-foot .btn { min-width: 120px; min-height: 44px; }
-    .btn-alarm-solid {
-      --bs-btn-color: #fff; --bs-btn-bg: var(--alert); --bs-btn-border-color: var(--alert);
-      --bs-btn-hover-color: #fff; --bs-btn-hover-bg: var(--alert-hover); --bs-btn-hover-border-color: var(--alert-hover);
-      --bs-btn-active-color: #fff; --bs-btn-active-bg: var(--alert-hover); --bs-btn-active-border-color: var(--alert-hover);
-      --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: var(--alert); --bs-btn-disabled-border-color: var(--alert);
-      box-shadow: 0 8px 20px -8px rgba(217, 58, 48, 0.55);
-    }
+    .sos-foot .btn-go { min-height: 50px; }
 
     /* Sent */
     .sos-done { text-align: center; padding: 1.5rem 1.5rem 1rem; }
@@ -426,17 +384,16 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
     .done-steps .now { color: var(--blue); font-weight: 500; }
     .now-dot { width: 10px; height: 10px; margin: 0 3px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 4px var(--blue-tint); }
 
-    @media (prefers-reduced-motion: reduce) { .sos-ico::after, .spin, .stp { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .sos-ico::after, .spin { animation: none; } .card-opt, .co-tick, .co-ico, .prog-bar span { transition: none; } }
 
     @media (max-width: 575.98px) {
       .sos-scrim { padding: 0; align-items: end; }
       .sos { max-width: none; max-height: 94dvh; border-radius: 10px 10px 0 0; }
-      .stp-body { padding-left: 0.8rem; }
-      .sos-grid, .sev { grid-template-columns: minmax(0, 1fr); }
-      .sev-opt { flex-direction: row; align-items: baseline; gap: 0.5rem; }
+      .cards-2 { grid-template-columns: minmax(0, 1fr); }
+      .cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sos-grid { grid-template-columns: minmax(0, 1fr); }
       .sos-112 { align-items: flex-start; }
       .t112-call { min-height: 28px; padding: 0 0.6rem; }
-      .dest-nums { display: none; }
       .sos-foot .btn { flex: 1; min-width: 0; }
     }
   `,
@@ -452,10 +409,20 @@ export class SosDialogComponent {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly categories = TRIAGE_CATEGORIES;
-  protected readonly severities: { id: Severity; label: string; hint: string }[] = [
-    { id: 'critical', label: 'Critical', hint: 'Unconscious, not breathing well, heavy bleeding' },
-    { id: 'urgent', label: 'Urgent', hint: 'Severe pain or getting worse fast' },
-    { id: 'standard', label: 'Stable', hint: 'Needs care today, but stable' },
+  protected readonly catIcon: Record<string, string> = {
+    cardiac: 'bi-heart-pulse',
+    breathing: 'bi-lungs',
+    trauma: 'bi-bandaid',
+    stroke: 'bi-person-exclamation',
+    obstetric: 'bi-gender-female',
+    paediatric: 'bi-emoji-frown',
+    poisoning: 'bi-capsule',
+    other: 'bi-three-dots',
+  };
+  protected readonly severities: { id: Severity; label: string; hint: string; icon: string }[] = [
+    { id: 'critical', label: 'Critical', hint: 'Unconscious, not breathing well, heavy bleeding', icon: 'bi-exclamation-octagon' },
+    { id: 'urgent', label: 'Urgent', hint: 'Severe pain or getting worse fast', icon: 'bi-exclamation-triangle' },
+    { id: 'standard', label: 'Stable', hint: 'Needs care today, but stable', icon: 'bi-shield-check' },
   ];
 
   protected readonly onBehalf = signal(false);
@@ -480,7 +447,7 @@ export class SosDialogComponent {
   protected readonly steps = [
     { n: 1, title: 'What’s happening?' },
     { n: 2, title: 'Where are you?' },
-    { n: 3, title: 'How can the team reach you?' },
+    { n: 3, title: 'Who should they call?' },
   ] as const;
   protected readonly step = signal<1 | 2 | 3>(1);
   /** Furthest step opened; steps after it stay hidden until reached. */
@@ -517,7 +484,7 @@ export class SosDialogComponent {
         this.reset();
         this.locate();
       });
-      setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.sos-seg button')?.focus());
+      setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.card-opt')?.focus());
     });
   }
 
@@ -532,15 +499,6 @@ export class SosDialogComponent {
   protected touch(...fields: string[]): void {
     this.touched.update((t) => new Set([...t, ...fields]));
   }
-
-  protected readonly categoryLabel = computed(() => this.categories.find((c) => c.id === this.category())?.label ?? '');
-  protected readonly severityLabel = computed(() => this.severities.find((s) => s.id === this.severity())?.label ?? '');
-  protected readonly placeText = computed(() => {
-    const where =
-      this.geo() === 'found' ? 'Your current location' : this.geo() === 'approx' ? 'Central ' + this.loc.city() : 'Location off';
-    const lm = this.landmark().trim();
-    return lm ? where + ', ' + lm : where;
-  });
 
   protected stepValid(n: 1 | 2 | 3): boolean {
     if (n === 1) return !!this.category() && !!this.severity() && this.descOk();
@@ -558,11 +516,11 @@ export class SosDialogComponent {
       this.error.set(n === 2 ? 'No hospital near you is taking emergencies right now. Call 112.' : 'Fill in the highlighted details to continue.');
       return;
     }
-    // Next open step: the first later one still to fill in, or where the person had got to.
-    for (let k = n + 1; k <= 3; k++) {
-      if (!this.stepValid(k as 2 | 3) || k >= this.maxStep()) return this.goTo(k as 2 | 3);
-    }
-    this.goTo(this.maxStep());
+    if (n < 3) this.goTo((n + 1) as 2 | 3);
+  }
+
+  protected back(): void {
+    if (this.step() > 1) this.goTo((this.step() - 1) as 1 | 2);
   }
 
   protected goTo(n: 1 | 2 | 3): void {
@@ -571,10 +529,11 @@ export class SosDialogComponent {
     this.picking.set(false);
     this.step.set(n);
     if (n > this.maxStep()) this.maxStep.set(n);
+    // New step starts at the top, with focus on its first question for screen readers.
     setTimeout(() => {
-      const sec = this.host.nativeElement.querySelector<HTMLElement>('#sos-step-' + n);
-      sec?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      sec?.querySelector<HTMLElement>('.stp-h')?.focus({ preventScroll: true });
+      const body = this.host.nativeElement.querySelector<HTMLElement>('.sos-body');
+      if (body) body.scrollTop = 0;
+      body?.querySelector<HTMLElement>('legend.lbl')?.focus({ preventScroll: true });
     });
   }
 

@@ -6,6 +6,8 @@ import { SosService } from './sos';
 describe('SosDialog', () => {
   beforeEach(() => localStorage.clear());
 
+  const tick = () => new Promise((r) => setTimeout(r));
+
   async function open() {
     TestBed.configureTestingModule({ imports: [SosDialogComponent], providers: [provideRouter([])] });
     const f = TestBed.createComponent(SosDialogComponent);
@@ -22,63 +24,63 @@ describe('SosDialog', () => {
       i.dispatchEvent(new Event('input'));
       await f.whenStable();
     };
-    const current = () => el.querySelector('.stp.open .stp-h')?.textContent?.trim();
-    const shown = () => el.querySelectorAll('.stp').length;
-    const footBtn = () => el.querySelector('.sos-foot .btn:last-child') as HTMLButtonElement;
-    return { f, el, click, type, current, shown, footBtn };
+    const heading = () => el.querySelector('.prog-t')?.textContent?.replace(/\s+/g, ' ').trim();
+    const filled = () => el.querySelectorAll('.prog-bar span.on').length;
+    const go = () => el.querySelector('.sos-foot .btn-go') as HTMLButtonElement;
+    return { f, el, click, type, heading, filled, go };
   }
 
-  it('shows one step at a time and reveals the next only when the step is complete', async () => {
-    const { el, click, type, current, shown, footBtn } = await open();
-    expect(shown()).toBe(1);
-    expect(current()).toBe('What’s happening?');
+  it('shows one step at a time with a progress bar and option cards', async () => {
+    const { el, click, type, heading, filled, go } = await open();
+    expect(heading()).toContain('Step 1 of 3');
+    expect(heading()).toContain('What’s happening?');
+    expect(filled()).toBe(1);
+    expect(el.querySelectorAll('.card-opt').length).toBe(8 + 3);
 
-    footBtn().click(); // Continue with nothing filled in
-    await new Promise((r) => setTimeout(r));
-    expect(current()).toBe('What’s happening?');
-    expect(shown()).toBe(1);
+    go().click(); // nothing chosen yet
+    await tick();
+    expect(heading()).toContain('Step 1 of 3');
     expect(el.querySelector('.err')).toBeTruthy();
 
-    await click('.cat');
+    await click('.card-opt[role="radio"]');
+    expect(el.querySelector('.card-opt')?.getAttribute('aria-checked')).toBe('true');
     await click('.sev-critical');
     await type('#sos-desc', 'Collapsed and breathing fast');
-    footBtn().click();
-    await new Promise((r) => setTimeout(r));
-    expect(current()).toBe('Where are you?');
-    expect(shown()).toBe(2);
-    expect(el.querySelector('.stp.done .stp-sum')?.textContent).toContain('Critical');
-    expect(el.querySelector('.dest-txt b')?.textContent?.length).toBeGreaterThan(3);
+    go().click();
+    await tick();
+    expect(heading()).toContain('Step 2 of 3');
+    expect(filled()).toBe(2);
+    expect(el.querySelector('.card-opt[aria-checked="true"] .co-txt b')?.textContent?.length).toBeGreaterThan(3);
 
-    footBtn().click();
-    await new Promise((r) => setTimeout(r));
-    expect(current()).toBe('How can the team reach you?');
-    expect(shown()).toBe(3);
-    expect(footBtn().textContent).toContain('Send SOS alert');
+    go().click();
+    await tick();
+    expect(heading()).toContain('Step 3 of 3');
+    expect(go().textContent).toContain('Send SOS alert');
 
-    footBtn().click(); // no phone yet
-    await new Promise((r) => setTimeout(r));
+    go().click(); // no phone yet
+    await tick();
     expect(el.querySelector('#sos-phone')?.classList).toContain('is-invalid');
 
     await type('#sos-phone', '0803 123 4567');
-    footBtn().click();
-    await new Promise((r) => setTimeout(r));
+    go().click();
+    await tick();
     expect(el.querySelector('.sos-done h3')?.textContent).toContain('Alert sent to');
-    expect(el.querySelector('.flow')).toBeNull();
+    expect(el.querySelector('.prog')).toBeNull();
   });
 
-  it('reopens a finished step with Edit and keeps what was entered', async () => {
-    const { el, click, type, current, footBtn } = await open();
-    await click('.cat');
+  it('goes back with Back and keeps what was entered', async () => {
+    const { el, click, type, heading, go } = await open();
+    await click('.card-opt[role="radio"]');
     await click('.sev-urgent');
     await type('#sos-desc', 'Deep cut on the arm');
-    footBtn().click();
-    await new Promise((r) => setTimeout(r));
-    expect(current()).toBe('Where are you?');
+    go().click();
+    await tick();
+    expect(heading()).toContain('Step 2 of 3');
 
-    (el.querySelector('.stp.done .edit') as HTMLButtonElement).click();
-    await new Promise((r) => setTimeout(r));
-    expect(current()).toBe('What’s happening?');
+    (el.querySelector('.prog-back') as HTMLButtonElement).click();
+    await tick();
+    expect(heading()).toContain('Step 1 of 3');
     expect((el.querySelector('#sos-desc') as HTMLTextAreaElement).value).toBe('Deep cut on the arm');
-    expect(el.querySelector('.sev-urgent')?.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('.sev-urgent')?.getAttribute('aria-checked')).toBe('true');
   });
 });
