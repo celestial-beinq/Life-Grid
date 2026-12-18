@@ -343,7 +343,7 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
     }
     .cards-row::-webkit-scrollbar { height: 6px; }
     .cards-row::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
-    .cards-row > .card-opt { flex: 0 0 240px; scroll-snap-align: start; white-space: normal; padding: 0.5rem 0.6rem; gap: 0.55rem; align-items: center; }
+    .cards-row > .card-opt { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; padding: 0.5rem 0.6rem; gap: 0.55rem; align-items: center; }
     .cards-row .co-ico { width: 30px; height: 30px; border-radius: 6px; font-size: 0.9rem; }
     .cards-row .co-txt b { font-size: var(--text-secondary); line-height: 1.25; }
     .cards-row .co-txt > span { font-size: 0.72rem; line-height: 1.3; }
