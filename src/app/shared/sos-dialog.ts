@@ -343,7 +343,11 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
     }
     .cards-row::-webkit-scrollbar { height: 6px; }
     .cards-row::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
-    .cards-row > .card-opt { flex: 0 0 min(250px, 78%); scroll-snap-align: start; white-space: normal; }
+    .cards-row > .card-opt { flex: 0 0 min(200px, 66%); scroll-snap-align: start; white-space: normal; padding: 0.5rem 0.6rem; gap: 0.55rem; align-items: center; }
+    .cards-row .co-ico { width: 30px; height: 30px; border-radius: 6px; font-size: 0.9rem; }
+    .cards-row .co-txt b { font-size: var(--text-secondary); line-height: 1.25; }
+    .cards-row .co-txt > span { font-size: 0.72rem; line-height: 1.3; }
+    .cards-row .co-tick { width: 18px; height: 18px; font-size: 0.68rem; }
     .sev-critical { --tone: var(--alert); --tone-tint: var(--alert-tint); }
     .sev-critical .co-ico { color: var(--alert); }
     .sev-urgent { --tone: #c47a12; --tone-tint: #fdf3e1; }
