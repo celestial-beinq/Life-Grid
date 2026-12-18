@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, ElementRef, OnDestroy, PLATFORM_ID, afterNextRender, computed, inject, input, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { Hospital } from '../core/models';
 
 interface Row {
@@ -39,13 +40,13 @@ const CELLS = 16;
       </div>
 
       <div class="bb-rows" role="table" aria-label="Beds by hospital">
-        @for (r of rows(); track r.id) {
-          <div class="bb-row" role="row">
+        @for (r of rows(); track r.id; let ri = $index) {
+          <div class="bb-row" role="row" [style.--r]="ri">
             <span class="bb-name" role="rowheader">{{ r.name }}</span>
             <span class="bb-cells" role="cell" [attr.aria-label]="r.paused ? 'Emergency intake paused' : r.pct + '% occupied'">
-              @for (c of r.cells; track $index) { <i [class]="'c c-' + c"></i> }
+              @for (c of r.cells; track $index) { <i [class]="'c c-' + c" [style.--i]="$index"></i> }
             </span>
-            <span class="bb-pct mono" role="cell">{{ r.paused ? 'Paused' : r.pct + '%' }}</span>
+            <span class="bb-pct mono" role="cell">{{ r.paused ? 'Paused' : shownPct(r.pct) + '%' }}</span>
           </div>
         }
       </div>
@@ -76,7 +77,25 @@ const CELLS = 16;
     .bb-name { font-size: 0.8rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .bb-cells { display: grid; grid-template-columns: repeat(${CELLS}, minmax(0, 1fr)); gap: 5px; }
     .bb-pct { font-size: 0.74rem; color: var(--ink-3); text-align: right; }
-    .c { display: block; aspect-ratio: 1; border-radius: 4px; }
+    .c {
+      display: block; aspect-ratio: 1; border-radius: 4px;
+      transition: background-color 400ms ease-out, box-shadow 400ms ease-out;
+    }
+    /* Fill-in: armed by script (so server-rendered and reduced-motion boards
+       show at once), played when the board scrolls into view. Rows go top to
+       bottom, squares left to right, like beds filling up. */
+    :host(.armed) .bb-cells .c { opacity: 0; transform: scale(0.4); }
+    :host(.armed.in) .bb-cells .c {
+      animation: bb-cell 1200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(500ms + var(--r, 0) * 220ms + var(--i, 0) * 90ms);
+    }
+    @keyframes bb-cell {
+      from { opacity: 0; transform: scale(0.4); }
+      to { opacity: 1; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host(.armed) .bb-cells .c { opacity: 1; transform: none; animation: none; }
+    }
     .c-occ { background: var(--blue); }
     .c-icu { background: var(--blue-soft); }
     .c-free { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line-strong); }
@@ -92,7 +111,60 @@ const CELLS = 16;
     }
   `,
 })
-export class BedBoardComponent {
+export class BedBoardComponent implements OnDestroy {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private io?: IntersectionObserver;
+  private raf = 0;
+  /** 0 → 1 while the percentages count up; 1 when idle or without animation. */
+  private readonly progress = signal(1);
+
+  constructor() {
+    afterNextRender(() => {
+      if (!this.browser || typeof IntersectionObserver === 'undefined') return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const el = this.host.nativeElement;
+      el.classList.add('armed');
+      this.progress.set(0);
+      // Plays as the board scrolls into view; resets when it drops back below
+      // the screen, so it plays again on the way down.
+      this.io = new IntersectionObserver((entries) => {
+        const e = entries[entries.length - 1];
+        if (e.isIntersecting) {
+          if (el.classList.contains('in')) return;
+          el.classList.add('in');
+          this.countUp();
+        } else if (e.boundingClientRect.top >= (e.rootBounds?.bottom ?? innerHeight)) {
+          el.classList.remove('in');
+          cancelAnimationFrame(this.raf);
+          this.progress.set(0);
+        }
+      }, { rootMargin: '0px 0px -12% 0px', threshold: 0 });
+      this.io.observe(el);
+    });
+  }
+
+  /** Percentages climb from 0 alongside the squares (about 3.4s, ease-out). */
+  private countUp(): void {
+    const delay = 500, dur = 3400;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - t0 - delay) / dur));
+      this.progress.set(1 - Math.pow(1 - t, 3));
+      if (t < 1) this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+
+  protected shownPct(pct: number): number {
+    return Math.round(pct * this.progress());
+  }
+
+  ngOnDestroy(): void {
+    this.io?.disconnect();
+    cancelAnimationFrame(this.raf);
+  }
+
   readonly hospitals = input.required<Hospital[]>();
   readonly title = input('Bed board');
   readonly subtitle = input('');
