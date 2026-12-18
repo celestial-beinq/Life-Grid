@@ -75,7 +75,7 @@ export class AuthService {
     const asPhone = phoneKey(id);
     const profile = this.db
       .profiles()
-      .find((p) => p.email.toLowerCase() === id || (asPhone.length >= 10 && phoneKey(p.phone_number) === asPhone));
+      .find((p) => !p.is_guest && (p.email.toLowerCase() === id || (asPhone.length >= 10 && phoneKey(p.phone_number) === asPhone)));
     const cred = profile ? this.db.credentials()[profile.id] : undefined;
     const ok = !!cred && safeEqual(hashPassword(password, cred.salt), cred.hash);
     if (!profile || !ok) {
@@ -120,7 +120,8 @@ export class AuthService {
     if (this.db.profiles().some((p) => p.email.trim().toLowerCase() === email)) {
       throw new Error('An account with this email already exists. Sign in instead.');
     }
-    if (this.db.profiles().some((p) => phoneKey(p.phone_number) === phoneKey(input.phone_number))) {
+    // SOS guest records are unverified, so they never block (or get merged into) a real account.
+    if (this.db.profiles().some((p) => !p.is_guest && phoneKey(p.phone_number) === phoneKey(input.phone_number))) {
       throw new Error('This phone number is already linked to an account. Sign in instead.');
     }
     const profile: Profile = {
@@ -158,7 +159,7 @@ export class AuthService {
     }
     if (patch.phone_number !== undefined) {
       if (!PHONE_RE.test(patch.phone_number.trim())) throw new Error('Enter a valid phone number, like 0803 123 4567.');
-      const taken = this.db.profiles().some((p) => p.id !== id && phoneKey(p.phone_number) === phoneKey(patch.phone_number!));
+      const taken = this.db.profiles().some((p) => p.id !== id && !p.is_guest && phoneKey(p.phone_number) === phoneKey(patch.phone_number!));
       if (taken) throw new Error('That phone number belongs to another account.');
       clean.phone_number = patch.phone_number.trim();
     }
