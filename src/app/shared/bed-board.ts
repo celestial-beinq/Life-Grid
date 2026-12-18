@@ -162,7 +162,8 @@ export class BedBoardComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.io?.disconnect();
-    cancelAnimationFrame(this.raf);
+    // The count-up animation only runs in the browser; the server has no animation frames.
+    if (this.browser) cancelAnimationFrame(this.raf);
   }
 
   readonly hospitals = input.required<Hospital[]>();
