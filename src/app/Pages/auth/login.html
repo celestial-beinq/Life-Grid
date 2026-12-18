@@ -50,6 +50,12 @@
         <button type="submit" class="submit">Sign in</button>
       </form>
 
+      <button type="button" class="sos-row" aria-haspopup="dialog" (click)="sos.open()">
+        <span class="sos-row-ico" aria-hidden="true"><i class="bi bi-broadcast"></i></span>
+        <span class="sos-row-txt"><b>Emergency?</b> Send an SOS without signing in</span>
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </button>
+
       <div class="or-divider">Or try a demo account</div>
       <div class="demos">
         @for (d of demos; track d.email) {
@@ -64,3 +70,4 @@
     </div>
   </section>
 </div>
+<app-sos-fab />

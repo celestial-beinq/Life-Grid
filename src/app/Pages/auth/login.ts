@@ -4,11 +4,13 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { Profile } from '../../core/models';
 import { AuthBrandComponent } from './auth-brand';
+import { SosFabComponent } from '../../shared/sos-fab';
+import { SosService } from '../../shared/sos';
 
 /** Pattern 3 — Form (auth). */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, AuthBrandComponent],
+  imports: [ReactiveFormsModule, RouterLink, AuthBrandComponent, SosFabComponent],
   templateUrl: './login.html',
   styleUrl: './auth.css',
 })
@@ -17,6 +19,7 @@ export class LoginPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
+  protected readonly sos = inject(SosService);
   protected readonly showPw = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly submitted = signal(false);
