@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:Life-Grid": "node dist/Life-Grid/server/server.mjs"
+    "serve:ssr:Life-Grid": "node dist/Life-Grid/server/server.mjs",
+    "db:seed-sql": "node scripts/gen-seed.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.1",
