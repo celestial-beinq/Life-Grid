@@ -10,6 +10,7 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
 | `migrations/…_security.sql` | Row Level Security. The hospital directory and today's queue board are public. Patients see their own records and staff see their own facility. Public views: `staff_directory`, `booked_slots`, `consult_averages`. Realtime publication. |
 | `migrations/…_functions.sql` | Every write, as a server function called with `supabase.rpc(...)`: booking, check-in, queue moves, emergencies and referrals, SOS, capacity, departments, schedules. Tables can't be written directly. |
 | `migrations/…_hardening.sql` | Rate limits, the SOS private key, a name-free public queue board, an append-only audit log, and private-by-default grants. See [Security](#security). |
+| `migrations/…_grants.sql` | Read access for the API roles, table by table. Newer Supabase projects grant nothing on new tables by default; Row Level Security still filters the rows. |
 | `seed.sql` | Demo data (17 hospitals, 84 accounts, today's live queue). Generated; rebuild with `npm run db:seed-sql`. |
 | `functions/notify` | Sends notifications by SMS (Termii) and email (Resend). |
 | `functions/phone-login` | Signs in with a phone number and password without exposing anyone's email. |
@@ -17,14 +18,15 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
 ## Set up a project
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** and run these files in order, each as a new query:
+2. Open **SQL Editor** and run these files in order, each as a new query (or run steps 1–5 at once from `supabase/setup-all.sql`, made by `npm run db:bundle`). If the editor says the query is too long to save, run it anyway: only the saved copy is skipped.
    1. `migrations/20261218000100_schema.sql`
    2. `migrations/20261218000200_security.sql`
    3. `migrations/20261218000300_functions.sql`
    4. `migrations/20261218000400_hardening.sql`
-   5. `seed.sql`. Run `npm run db:seed-sql` first so "today" in the demo is today. This empties the Life-Grid tables, so only use it on a demo project. **Before running it,** replace `CHOOSE-A-PASSWORD` on its `set_config` line with a password of your own (10+ characters) in the SQL Editor. Don't save that change back to git: this repository is public. The seed refuses to run with the placeholder.
+   5. `migrations/20261218000500_grants.sql`
+   6. `seed.sql`. Run `npm run db:seed-sql` first so "today" in the demo is today. This empties the Life-Grid tables, so only use it on a demo project. **Before running it,** replace `CHOOSE-A-PASSWORD` on its `set_config` line with a password of your own (10+ characters) in the SQL Editor. Don't save that change back to git: this repository is public. The seed refuses to run with the placeholder.
 3. Work through the [dashboard checklist](#dashboard-checklist) below.
-4. Every demo account signs in with the password you chose in step 2.5:
+4. Every demo account signs in with the password you chose in step 2.6:
 
    | Role | Email |
    | --- | --- |
