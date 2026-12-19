@@ -255,9 +255,9 @@ export class TriagePage {
     return prev ? this.hs.hospital(prev.hospital_id) : undefined;
   }
 
-  protected accept(e: EmergencyRequest): void {
+  protected async accept(e: EmergencyRequest): Promise<void> {
     try {
-      this.emergencies.accept(e.id, this.auth.user()!.id);
+      await this.emergencies.accept(e.id, this.auth.user()!.id);
     } catch (err) {
       this.toast.show((err as Error).message, 'danger');
       return;
@@ -267,11 +267,11 @@ export class TriagePage {
     this.selectedId.set(null);
   }
 
-  protected confirmDecline(): void {
+  protected async confirmDecline(): Promise<void> {
     const e = this.selected();
     if (!e || !this.finalReason()) return;
     try {
-      this.emergencies.decline(e.id, this.finalReason(), this.auth.user()!.id);
+      await this.emergencies.decline(e.id, this.finalReason(), this.auth.user()!.id);
     } catch (err) {
       this.toast.show((err as Error).message, 'danger');
       return;

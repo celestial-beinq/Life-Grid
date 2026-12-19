@@ -1,7 +1,10 @@
-import { Injectable, inject } from '@angular/core';
-import { DbService } from './db.service';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { DbService, fromDb } from './db.service';
+import { SupabaseService } from './supabase.service';
+import { DuplicateSosError } from '../errors';
 import { HospitalService, NearbyHospital } from './hospital.service';
-import { DbState, EmergencyRequest, Profile, Severity, TRIAGE_CATEGORIES } from '../models';
+import { DbState, EmergencyRequest, Profile, QueueEntry, Severity, TRIAGE_CATEGORIES } from '../models';
 import { NotAllowedError, actorIn, facilityManager } from './policy';
 
 const SEVERITIES: Severity[] = ['critical', 'urgent', 'standard'];
@@ -35,11 +38,17 @@ export interface SosInput {
   referred_from_id?: string;
 }
 
-/** The same phone already has an alert waiting; the UI opens that one instead. */
-export class DuplicateSosError extends Error {
-  constructor(readonly requestId: string, readonly reference: string) {
-    super(`An alert from this number is already waiting for a reply (${reference}). Opening it now.`);
-  }
+export { DuplicateSosError };
+
+/** Private SOS keys for alerts raised on this device (Supabase only). */
+const SOS_KEYS = 'lifegrid.sos-keys';
+
+interface SosStatus {
+  owner: boolean;
+  request: unknown;
+  chain: unknown[];
+  queue: unknown[];
+  caller: unknown;
 }
 
 const PHONE_RE = /^\+?[0-9\s-]{10,16}$/;
@@ -48,7 +57,57 @@ const PHONE_RE = /^\+?[0-9\s-]{10,16}$/;
 @Injectable({ providedIn: 'root' })
 export class EmergencyService {
   private readonly db = inject(DbService);
+  private readonly supa = inject(SupabaseService);
   private readonly hospitals = inject(HospitalService);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  // --- SOS private keys -----------------------------------------------------
+
+  private keys(): Record<string, string> {
+    if (!this.browser) return {};
+    try {
+      const raw = JSON.parse(localStorage.getItem(SOS_KEYS) ?? '{}') as Record<string, unknown>;
+      return Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === 'string' && /^[0-9a-f]{32,128}$/.test(e[1])));
+    } catch {
+      return {};
+    }
+  }
+
+  private saveKey(id: string, key: string): void {
+    if (!this.browser) return;
+    try {
+      const all = { ...this.keys(), [id]: key };
+      localStorage.setItem(SOS_KEYS, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-20))));
+    } catch {
+      /* this device just won't be able to cancel */
+    }
+  }
+
+  /**
+   * True when this device raised the alert, so it may cancel or re-route it.
+   * Anyone else with the link sees a read-only, masked view.
+   */
+  ownsSos(id: string): boolean {
+    return !this.db.remote || !!this.keys()[id];
+  }
+
+  /**
+   * Loads a public SOS alert by its link (Supabase only; the demo store already
+   * holds everything). Resolves false when no such alert exists.
+   */
+  async loadSos(id: string): Promise<boolean> {
+    if (!this.db.remote) return !!this.get(id);
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return false;
+    const s = await this.supa.rpc<SosStatus | null>('sos_status', { p_id: id, p_key: this.keys()[id] ?? null });
+    if (!s) return false;
+    const caller = fromDb<Profile>(s.caller);
+    this.db.merge({
+      emergencies: s.chain.map((r) => fromDb<EmergencyRequest>(r)),
+      profiles: [caller],
+      queues: s.queue.map((q) => ({ ...fromDb<QueueEntry>(q), patient_id: caller.id })),
+    });
+    return true;
+  }
 
   get(id: string | undefined): EmergencyRequest | undefined {
     return this.db.emergencies().find((e) => e.id === id);
@@ -92,9 +151,17 @@ export class EmergencyService {
     return this.db.emergencies().find((e) => e.referred_from_id === req.id);
   }
 
-  submit(input: EmergencyInput): EmergencyRequest {
+  async submit(input: EmergencyInput): Promise<EmergencyRequest> {
     let created: EmergencyRequest | undefined;
     const symptoms = this.validate(input);
+    if (this.db.remote) {
+      const row = await this.supa.rpc<unknown>('submit_emergency', {
+        p_hospital: input.hospital_id, p_category: input.triage_category, p_severity: input.severity, p_symptoms: symptoms,
+        p_lat: input.patient_lat, p_lng: input.patient_lng, p_referred_from: input.referred_from_id ?? null,
+      });
+      await this.db.refresh();
+      return fromDb<EmergencyRequest>(row);
+    }
     this.db.mutate((d) => {
       created = this.createIn(d, { ...input, symptoms });
     });
@@ -107,7 +174,8 @@ export class EmergencyService {
    * the triage desk, queue and audit trail need nothing special. All in one
    * mutation: if anything fails, no guest record is left behind.
    */
-  submitSos(input: SosInput): EmergencyRequest {
+  async submitSos(input: SosInput): Promise<EmergencyRequest> {
+    if (this.db.remote) return this.submitSosRemote(input);
     const phone = (input.phone ?? '').trim();
     if (!PHONE_RE.test(phone) || phoneKey(phone).length < 10) {
       throw new Error('Enter a phone number the hospital can call back, like 0803 123 4567.');
@@ -143,12 +211,38 @@ export class EmergencyService {
     return created!;
   }
 
+  private async submitSosRemote(input: SosInput): Promise<EmergencyRequest> {
+    const referral = input.referred_from_id ?? null;
+    if (!referral) {
+      const phone = (input.phone ?? '').trim();
+      if (!PHONE_RE.test(phone) || phoneKey(phone).length < 10) {
+        throw new Error('Enter a phone number the hospital can call back, like 0803 123 4567.');
+      }
+    }
+    const symptoms = this.validate({ ...input, patient_id: '' });
+    const res = await this.supa.rpc<{ request: unknown; key: string }>('submit_sos', {
+      p_name: (input.name ?? '').trim().slice(0, 60), p_phone: (input.phone ?? '').trim(), p_on_behalf: !!input.on_behalf,
+      p_landmark: (input.landmark ?? '').trim().slice(0, 160), p_hospital: input.hospital_id, p_category: input.triage_category,
+      p_severity: input.severity, p_symptoms: symptoms, p_lat: input.patient_lat, p_lng: input.patient_lng,
+      p_referred_from: referral, p_key: referral ? (this.keys()[referral] ?? null) : null,
+    });
+    const created = fromDb<EmergencyRequest>(res.request);
+    this.saveKey(created.id, res.key);
+    await this.loadSos(created.id).catch(() => this.db.merge({ emergencies: [created] }));
+    return created;
+  }
+
   /** Cancel a pending SOS alert. Only guest (SOS) requests can be cancelled this way. */
-  cancelSos(id: string): void {
+  async cancelSos(id: string): Promise<void> {
+    if (this.db.remote) {
+      await this.supa.rpc('cancel_sos', { p_id: id, p_key: this.keys()[id] ?? null });
+      await this.loadSos(id);
+      return;
+    }
     const e = this.get(id);
     const owner = e ? this.db.profiles().find((p) => p.id === e.patient_id) : undefined;
     if (!e || !e.via_sos || !owner?.is_guest) throw new NotAllowedError();
-    this.cancel(id, owner.id);
+    await this.cancel(id, owner.id);
   }
 
   private validate(input: EmergencyInput): string {
@@ -216,7 +310,11 @@ export class EmergencyService {
     return created;
   }
 
-  accept(id: string, actorId: string): void {
+  async accept(id: string, actorId: string): Promise<void> {
+    if (this.db.remote) {
+      await this.supa.rpc('accept_emergency', { p_id: id });
+      return this.db.refresh();
+    }
     this.db.mutate((d) => {
       const e = d.emergencies.find((x) => x.id === id);
       if (!e) throw new Error('This request no longer exists.');
@@ -244,7 +342,11 @@ export class EmergencyService {
     });
   }
 
-  decline(id: string, reason: string, actorId: string): void {
+  async decline(id: string, reason: string, actorId: string): Promise<void> {
+    if (this.db.remote) {
+      await this.supa.rpc('decline_emergency', { p_id: id, p_reason: (reason ?? '').trim().slice(0, 300) });
+      return this.db.refresh();
+    }
     this.db.mutate((d) => {
       const e = d.emergencies.find((x) => x.id === id);
       if (!e) throw new Error('This request no longer exists.');
@@ -261,7 +363,11 @@ export class EmergencyService {
     });
   }
 
-  cancel(id: string, actorId: string): void {
+  async cancel(id: string, actorId: string): Promise<void> {
+    if (this.db.remote) {
+      await this.supa.rpc('cancel_emergency', { p_id: id });
+      return this.db.refresh();
+    }
     this.db.mutate((d) => {
       const e = d.emergencies.find((x) => x.id === id);
       if (!e) throw new Error('This request no longer exists.');

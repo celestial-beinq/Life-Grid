@@ -1,5 +1,5 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, PLATFORM_ID, computed, effect, inject, input, signal } from '@angular/core';
+import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { Header } from '../../Component/header/header';
 import { FooterComponent } from '../../Component/footer/footer';
@@ -77,6 +77,8 @@ type StepState = 'done' | 'now' | 'bad' | 'todo';
                   @if (child(); as c) {
                     <p>You sent this on to <b>{{ hospitalName(c.hospital_id) }}</b>.</p>
                     <a class="btn btn-primary" [routerLink]="['/sos', c.id]">Open the new alert <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                  } @else if (!owner()) {
+                    <p>Only the phone that sent this alert can send it to another hospital. If you're with the caller, use their phone, or call 112.</p>
                   } @else if (referrals().length) {
                     <h3>Send it to the next hospital with free beds</h3>
                     <ul class="refs">
@@ -96,7 +98,9 @@ type StepState = 'done' | 'now' | 'bad' | 'todo';
               @if (r.status === 'pending') {
                 <div class="panel-foot d-flex flex-wrap gap-2 justify-content-between align-items-center">
                   <span class="text-meta">Keep this page open. It updates by itself.</span>
-                  <button type="button" class="btn btn-sm btn-quiet" (click)="confirmCancel.set(true)">Cancel alert</button>
+                  @if (owner()) {
+                    <button type="button" class="btn btn-sm btn-quiet" (click)="confirmCancel.set(true)">Cancel alert</button>
+                  }
                 </div>
               }
             </section>
@@ -114,13 +118,16 @@ type StepState = 'done' | 'now' | 'bad' | 'todo';
                 </section>
               }
               <section class="panel panel-pad" aria-labelledby="you-h">
-                <h2 id="you-h" class="side-h">What you sent</h2>
+                <h2 id="you-h" class="side-h">{{ owner() ? 'What you sent' : 'Alert details' }}</h2>
                 <dl class="facts">
                   <dt>Caller</dt><dd>{{ callerName() }}@if (r.on_behalf) { <span class="text-meta"> (for someone else)</span> }</dd>
                   <dt>Phone</dt><dd class="tabular">{{ caller()?.phone_number }}</dd>
                   @if (r.caller_landmark) { <dt>Landmark</dt><dd>{{ r.caller_landmark }}</dd> }
-                  <dt>Details</dt><dd>{{ r.symptoms }}</dd>
+                  @if (r.symptoms) { <dt>Details</dt><dd>{{ r.symptoms }}</dd> }
                 </dl>
+                @if (!owner()) {
+                  <p class="text-meta mt-3 mb-0">Some details are hidden because this link can be shared. The phone that sent the alert sees them all.</p>
+                }
               </section>
               <p class="call-112"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> If it gets worse, don’t wait: <a href="tel:112">call 112</a>.</p>
             </aside>
@@ -130,6 +137,10 @@ type StepState = 'done' | 'now' | 'bad' | 'todo';
             <app-confirm-dialog title="Cancel this alert?" body="The emergency team will stop preparing for you. Only cancel if you no longer need help."
               confirmLabel="Cancel alert" cancelLabel="Keep it" [danger]="true" (confirm)="cancel(r)" (cancel)="confirmCancel.set(false)" />
           }
+        } @else if (loading()) {
+          <section class="missing" aria-busy="true">
+            <h1>Opening the alert…</h1>
+          </section>
         } @else {
           <section class="missing">
             <h1>We can’t find that alert</h1>
@@ -217,6 +228,36 @@ export class SosStatusPage {
 
   protected readonly confirmCancel = signal(false);
   protected readonly busy = signal(false);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  /** Live data only: true until the alert has been fetched by its link. */
+  protected readonly loading = signal(this.db.remote);
+  /** Did this device send the alert? Only then may it cancel or re-route. */
+  protected readonly owner = computed(() => {
+    this.req();
+    return this.emergencies.ownsSos(this.id());
+  });
+
+  constructor() {
+    // Visitors can't read alerts directly, so fetch this one by its link and
+    // keep it fresh while the page is open.
+    effect((onCleanup) => {
+      const id = this.id();
+      if (!this.db.remote || !this.browser) return;
+      let alive = true;
+      const load = () =>
+        this.emergencies
+          .loadSos(id)
+          .catch(() => false)
+          .then(() => alive && this.loading.set(false));
+      this.loading.set(true);
+      load();
+      const timer = setInterval(() => document.visibilityState === 'visible' && load(), 8000);
+      onCleanup(() => {
+        alive = false;
+        clearInterval(timer);
+      });
+    });
+  }
 
   /** Only SOS (guest) alerts are shown here; account holders track theirs in the patient area. */
   protected readonly req = computed(() => {
@@ -294,23 +335,23 @@ export class SosStatusPage {
     return this.hs.hospital(id)?.name ?? 'another hospital';
   }
 
-  protected cancel(r: EmergencyRequest): void {
+  protected async cancel(r: EmergencyRequest): Promise<void> {
     this.confirmCancel.set(false);
     try {
-      this.emergencies.cancelSos(r.id);
+      await this.emergencies.cancelSos(r.id);
       this.toast.show(`Alert ${r.reference} cancelled.`, 'success');
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
     }
   }
 
-  protected reroute(r: EmergencyRequest, hospitalId: string): void {
+  protected async reroute(r: EmergencyRequest, hospitalId: string): Promise<void> {
     if (this.busy()) return;
     const caller = this.caller();
     if (!caller) return;
     this.busy.set(true);
     try {
-      const next = this.emergencies.submitSos({
+      const next = await this.emergencies.submitSos({
         name: this.callerName() === 'Not given' ? '' : fullName(caller), phone: caller.phone_number, on_behalf: !!r.on_behalf,
         landmark: r.caller_landmark ?? '', hospital_id: hospitalId, triage_category: r.triage_category, severity: r.severity,
         symptoms: r.symptoms, patient_lat: r.patient_lat, patient_lng: r.patient_lng, referred_from_id: r.id,

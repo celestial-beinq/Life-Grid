@@ -622,7 +622,7 @@ export class SosDialogComponent {
     this.geo.set('approx');
   }
 
-  protected send(): void {
+  protected async send(): Promise<void> {
     this.tried.set(true);
     this.error.set(null);
     if (this.sending()) return;
@@ -641,7 +641,7 @@ export class SosDialogComponent {
     this.sending.set(true);
     try {
       const { lat, lng } = this.coords();
-      const r = this.emergencies.submitSos({
+      const r = await this.emergencies.submitSos({
         name: this.name(), phone: this.phone(), on_behalf: this.onBehalf(), landmark: this.landmark(),
         hospital_id: t.hospital.id, triage_category: this.category()!, severity: this.severity()!,
         symptoms: this.symptoms(), patient_lat: lat, patient_lng: lng,
@@ -649,7 +649,7 @@ export class SosDialogComponent {
       this.sos.remember(r.id);
       this.sent.set(r);
     } catch (e) {
-      if (e instanceof DuplicateSosError) {
+      if (e instanceof DuplicateSosError && e.requestId) {
         this.sos.remember(e.requestId);
         this.sos.close();
         this.router.navigate(['/sos', e.requestId]);

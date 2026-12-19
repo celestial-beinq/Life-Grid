@@ -139,12 +139,12 @@ export class BookPage {
     return 4;
   }
 
-  protected confirm(): void {
+  protected async confirm(): Promise<void> {
     this.reasonTouched.set(true);
     if (!this.reasonValid() || this.busy()) return;
     this.busy.set(true);
     try {
-      const apt = this.appts.book({
+      const apt = await this.appts.book({
         patient_id: this.auth.user()!.id,
         hospital_id: this.hospitalId()!,
         department_id: this.departmentId()!,

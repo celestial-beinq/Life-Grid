@@ -52,11 +52,11 @@ export class DepartmentsPage {
     return d.length ? d.map((x) => names[x]).join(', ') : 'No hospital hours set';
   }
 
-  protected add(): void {
+  protected async add(): Promise<void> {
     this.tried.set(true);
     if (!this.valid()) return;
     try {
-      this.hs.addDepartment(
+      await this.hs.addDepartment(
         { id: uid(), hospital_id: this.hospitalId(), name: this.name().trim(), code: this.code().trim().toUpperCase(), created_at: new Date().toISOString() },
         this.auth.user()!.id,
       );

@@ -1,4 +1,6 @@
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { filter, firstValueFrom } from 'rxjs';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { DbService } from './db.service';
@@ -6,6 +8,10 @@ import { Profile, ROLE_HOME } from '../models';
 import { DEMO_PASSWORD } from '../seed';
 import { uid } from '../utils';
 import { hashPassword, makeCredential, safeEqual } from '../crypto';
+import { SupabaseService, setRemember, toAppError } from './supabase.service';
+import { RateLimitedError } from '../errors';
+
+const NO_MATCH = 'Those details don’t match an account. Check them and try again.';
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 60_000;
@@ -39,13 +45,43 @@ export interface RegisterInput {
   account_type?: 'self' | 'caregiver';
 }
 
-/** Mock of Supabase Auth: a session holds the signed-in profile id. */
+/**
+ * Sign-in, registration and the current user.
+ * Supabase Auth when a project is configured; otherwise a demo session that
+ * holds the signed-in profile id.
+ */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly db = inject(DbService);
+  private readonly supa = inject(SupabaseService);
   private readonly router = inject(Router);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly sessionId = signal<string | null>(this.readSession());
+  private readonly remote = this.db.remote;
+  /** Supabase: undefined until the stored session has been read. */
+  private readonly sessionId = signal<string | null | undefined>(this.remote ? undefined : this.readSession());
+
+  /**
+   * True once we know who is signed in and their own data has loaded.
+   * Guards wait for this so a page reload doesn't bounce people to the login page.
+   */
+  readonly ready = computed(() => {
+    if (!this.remote) return true;
+    if (!this.browser) return true; // server render: treat as signed out
+    const id = this.sessionId();
+    return id !== undefined && this.db.loadedFor() === id;
+  });
+  private readonly ready$ = toObservable(this.ready);
+
+  constructor() {
+    const client = this.supa.client;
+    if (!client) return;
+    client.auth.onAuthStateChange((_event, session) => this.sessionId.set(session?.user.id ?? null));
+  }
+
+  /** Resolves when `ready` is true. */
+  whenReady(): Promise<boolean> {
+    return firstValueFrom(this.ready$.pipe(filter(Boolean)));
+  }
 
   readonly user = computed<Profile | null>(() => {
     const id = this.sessionId();
@@ -60,7 +96,52 @@ export class AuthService {
   private readonly attempts = this.readLocks();
 
   /** Sign in with an email address or a phone number. */
-  signIn(identifier: string, password: string, remember = true): Profile {
+  async signIn(identifier: string, password: string, remember = true): Promise<Profile> {
+    if (this.remote) return this.signInRemote(identifier, password, remember);
+    return this.signInLocal(identifier, password, remember);
+  }
+
+  private async signInRemote(identifier: string, password: string, remember: boolean): Promise<Profile> {
+    if (identifier.length > LIMITS.identifier || password.length > LIMITS.password) throw new Error(NO_MATCH);
+    const id = identifier.trim().toLowerCase();
+    const client = this.supa.db;
+    setRemember(remember);
+    if (EMAIL_RE.test(id)) {
+      const { error } = await client.auth.signInWithPassword({ email: id, password });
+      if (error) {
+        if (error.status === 429) throw new RateLimitedError('Too many attempts. Wait a few minutes, then try again.');
+        if (/confirm/i.test(error.message)) throw new Error('Confirm your email first: open the link we sent you, then sign in.');
+        if (error.status === 400) throw new Error(NO_MATCH);
+        throw toAppError(error);
+      }
+    } else {
+      if (phoneKey(id).length < 10) throw new Error(NO_MATCH);
+      const { data, error } = await client.functions.invoke<{ access_token: string; refresh_token: string }>('phone-login', {
+        body: { phone: id, password },
+      });
+      if (error || !data?.access_token) {
+        const res = (error as { context?: Response } | null)?.context;
+        if (res instanceof Response && res.status !== 404) {
+          const body = (await res.json().catch(() => ({}))) as { error?: string };
+          throw res.status === 429 ? new RateLimitedError(body.error ?? 'Too many attempts.') : new Error(body.error ?? NO_MATCH);
+        }
+        throw new Error('Phone sign-in isn’t switched on yet. Sign in with your email address instead.');
+      }
+      const set = await client.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+      if (set.error) throw toAppError(set.error);
+    }
+    const { data: user } = await client.auth.getUser();
+    if (user.user) this.sessionId.set(user.user.id);
+    await this.db.refresh();
+    const profile = this.user();
+    if (!profile) {
+      await client.auth.signOut();
+      throw new Error('This account has no Life-Grid profile yet. Contact the hospital administrator.');
+    }
+    return profile;
+  }
+
+  private signInLocal(identifier: string, password: string, remember = true): Profile {
     if (identifier.length > LIMITS.identifier || password.length > LIMITS.password) {
       throw new Error('Those details don’t match an account. Check them and try again.');
     }
@@ -95,12 +176,54 @@ export class AuthService {
     return profile;
   }
 
-  /** Demo shortcut used by the role picker on the sign-in page. */
-  signInAs(email: string): Profile {
+  /** Demo shortcut used by the role picker on the sign-in page (demo store only). */
+  signInAs(email: string): Promise<Profile> {
     return this.signIn(email, DEMO_PASSWORD);
   }
 
-  register(input: RegisterInput): Profile {
+  /** True when the role picker can sign straight in (demo store passwords are known). */
+  get demoPasswordsKnown(): boolean {
+    return !this.remote;
+  }
+
+  /**
+   * Creates a patient account. Returns null when Supabase needs the person to
+   * confirm their email before they can sign in.
+   */
+  async register(input: RegisterInput): Promise<Profile | null> {
+    this.checkRegistration(input);
+    if (!this.remote) return this.registerLocal(input);
+    const email = input.email.trim().toLowerCase();
+    const free = await this.supa.rpc<boolean>('phone_available', { p_phone: input.phone_number.trim() });
+    if (!free) throw new Error('This phone number is already linked to an account. Sign in instead.');
+    setRemember(true);
+    const { data, error } = await this.supa.db.auth.signUp({
+      email,
+      password: input.password,
+      options: {
+        data: {
+          first_name: input.first_name.trim(),
+          last_name: input.last_name.trim(),
+          phone_number: input.phone_number.trim(),
+          account_type: input.account_type ?? 'self',
+        },
+      },
+    });
+    if (error) {
+      if (/already registered|already exists/i.test(error.message)) throw new Error('An account with this email already exists. Sign in instead.');
+      if (error.status === 429) throw new RateLimitedError('Too many sign-ups from this connection. Wait a while, then try again.');
+      if (/password/i.test(error.message)) throw new Error('That password isn’t strong enough. Use at least 8 characters with letters and numbers.');
+      if (/database error/i.test(error.message)) throw new Error('This phone number or email is already in use. Sign in instead.');
+      throw toAppError(error);
+    }
+    if (!data.session) return null;
+    this.sessionId.set(data.session.user.id);
+    await this.db.refresh();
+    return this.user();
+  }
+
+  /** Same checks in both modes, so people get instant, specific feedback. */
+  private checkRegistration(input: RegisterInput): void {
     const email = input.email.trim().toLowerCase();
     const first = input.first_name.trim();
     const last = input.last_name.trim();
@@ -117,6 +240,12 @@ export class AuthService {
     if (pw.toLowerCase().includes(email.split('@')[0]) && email.split('@')[0].length >= 4) {
       throw new Error('Don’t use your email name in your password. Pick something only you would know.');
     }
+  }
+
+  private registerLocal(input: RegisterInput): Profile {
+    const email = input.email.trim().toLowerCase();
+    const first = input.first_name.trim();
+    const last = input.last_name.trim();
     if (this.db.profiles().some((p) => p.email.trim().toLowerCase() === email)) {
       throw new Error('An account with this email already exists. Sign in instead.');
     }
@@ -143,7 +272,7 @@ export class AuthService {
     return profile;
   }
 
-  updateProfile(patch: Partial<Pick<Profile, 'first_name' | 'last_name' | 'phone_number'>>): void {
+  async updateProfile(patch: Partial<Pick<Profile, 'first_name' | 'last_name' | 'phone_number'>>): Promise<void> {
     const id = this.sessionId();
     if (!id) throw new Error('Sign in again to update your profile.');
     const clean: typeof patch = {};
@@ -163,13 +292,27 @@ export class AuthService {
       if (taken) throw new Error('That phone number belongs to another account.');
       clean.phone_number = patch.phone_number.trim();
     }
+    if (this.remote) {
+      await this.supa.rpc('update_my_profile', {
+        p_first_name: clean.first_name ?? null, p_last_name: clean.last_name ?? null, p_phone_number: clean.phone_number ?? null,
+      });
+      await this.db.refresh();
+      return;
+    }
     this.db.mutate((d) => {
       const p = d.profiles.find((x) => x.id === id);
       if (p) Object.assign(p, clean);
     });
   }
 
-  signOut(): void {
+  async signOut(): Promise<void> {
+    if (this.remote) {
+      await this.supa.client?.auth.signOut().catch(() => undefined);
+      this.sessionId.set(null);
+      this.router.navigateByUrl('/');
+      await this.db.refresh().catch(() => undefined);
+      return;
+    }
     this.setSession(null);
     this.router.navigateByUrl('/');
   }

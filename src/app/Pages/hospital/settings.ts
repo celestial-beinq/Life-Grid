@@ -106,10 +106,10 @@ export class FacilitySettingsPage {
     }
   }
 
-  protected setIntake(on: boolean): void {
+  protected async setIntake(on: boolean): Promise<void> {
     this.confirmPause.set(false);
     try {
-      this.hs.setIntake(this.hospital()!.id, on, this.auth.user()!.id);
+      await this.hs.setIntake(this.hospital()!.id, on, this.auth.user()!.id);
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;
@@ -117,10 +117,10 @@ export class FacilitySettingsPage {
     this.toast.show(on ? 'Emergency intake resumed.' : 'Emergency intake paused.', 'success');
   }
 
-  protected saveCapacity(): void {
+  protected async saveCapacity(): Promise<void> {
     if (this.free() > this.total()) return;
     try {
-      this.hs.updateCapacity(
+      await this.hs.updateCapacity(
         this.hospital()!.id,
         { beds_total: this.total(), beds_available: this.free(), icu_available: this.icu(), emergency_phone: this.phone().trim() },
         this.auth.user()!.id,

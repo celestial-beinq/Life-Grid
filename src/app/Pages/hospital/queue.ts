@@ -91,9 +91,9 @@ export class LiveQueuePage {
     return minutesSince(iso, this.db.now());
   }
 
-  protected checkIn(appointmentId: string): void {
+  protected async checkIn(appointmentId: string): Promise<void> {
     try {
-      const e = this.appts.checkIn(appointmentId, this.auth.user()!.id);
+      const e = await this.appts.checkIn(appointmentId, this.auth.user()!.id);
       this.toast.show(`Checked in as ${e.token_code}. The patient has been sent their token.`, 'success');
     } catch (err) {
       this.toast.show((err as Error).message, 'danger');

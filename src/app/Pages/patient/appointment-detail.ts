@@ -52,10 +52,10 @@ export class AppointmentDetailPage {
   });
   protected readonly directionsUrl = directionsUrl;
 
-  protected cancel(): void {
+  protected async cancel(): Promise<void> {
     this.confirming.set(false);
     try {
-      this.appts.cancel(this.id(), this.auth.user()!.id);
+      await this.appts.cancel(this.id(), this.auth.user()!.id);
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;

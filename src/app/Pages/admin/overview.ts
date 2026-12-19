@@ -18,11 +18,13 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
           <h1>Platform overview</h1>
           <p>All registered hospitals on Life-Grid.</p>
         </div>
-        <div class="page-actions">
-          <button type="button" class="btn btn-quiet" (click)="confirmReset.set(true)">
-            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reset demo data
-          </button>
-        </div>
+        @if (!db.remote) {
+          <div class="page-actions">
+            <button type="button" class="btn btn-quiet" (click)="confirmReset.set(true)">
+              <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reset demo data
+            </button>
+          </div>
+        }
       </div>
 
       <div class="panel metric-grid mb-4">

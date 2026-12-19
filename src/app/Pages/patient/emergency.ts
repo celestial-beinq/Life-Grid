@@ -106,14 +106,14 @@ export class EmergencyPage {
     this.geo.set('approx');
   }
 
-  protected send(): void {
+  protected async send(): Promise<void> {
     this.tried.set(true);
     if (this.missing().length || this.sending()) return;
     this.sending.set(true);
     const { lat, lng } = this.coords();
     let req;
     try {
-      req = this.emergencies.submit({
+      req = await this.emergencies.submit({
       patient_id: this.auth.user()!.id,
       hospital_id: this.selected()!,
       triage_category: this.category()!,

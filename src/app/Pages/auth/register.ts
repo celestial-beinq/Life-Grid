@@ -69,14 +69,14 @@ export class RegisterPage {
     this.step.set(2);
   }
 
-  protected submit(): void {
+  protected async submit(): Promise<void> {
     this.tried.update((t) => ({ ...t, 2: true }));
     this.error.set(null);
     if (this.security.invalid) return;
     const d = this.details.getRawValue();
     const [first, ...rest] = d.full_name.trim().split(/\s+/);
     try {
-      const p = this.auth.register({
+      const p = await this.auth.register({
         first_name: first,
         last_name: rest.join(' '),
         email: d.email,
@@ -84,6 +84,11 @@ export class RegisterPage {
         password: this.security.getRawValue().password,
         account_type: this.type(),
       });
+      if (!p) {
+        this.toast.show('Account created. Open the link we emailed you to confirm it, then sign in.', 'success');
+        this.router.navigateByUrl('/login');
+        return;
+      }
       this.toast.show(`Welcome, ${p.first_name}. Your account is ready.`, 'success');
       this.router.navigateByUrl('/patient');
     } catch (e) {

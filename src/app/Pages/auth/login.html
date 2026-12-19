@@ -47,7 +47,7 @@
           <label class="check"><input type="checkbox" formControlName="remember" /> Remember me</label>
         </div>
 
-        <button type="submit" class="submit">Sign in</button>
+        <button type="submit" class="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
       </form>
 
       <button type="button" class="sos-row" aria-haspopup="dialog" (click)="sos.open()">
@@ -64,7 +64,11 @@
           </button>
         }
       </div>
-      <p class="demo-note">Prototype accounts. Password for all of them: demo1234</p>
+      @if (demoSignIn) {
+        <p class="demo-note">Prototype accounts. Password for all of them: demo1234</p>
+      } @else {
+        <p class="demo-note">Pick a role to fill in its email, then enter the demo password.</p>
+      }
 
       <p class="foot">New to Life-Grid?<a routerLink="/register">Create an account</a></p>
     </div>

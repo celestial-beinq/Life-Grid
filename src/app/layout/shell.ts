@@ -141,7 +141,7 @@ export class ShellComponent {
   protected markAllRead(): void {
     const id = this.user()?.id;
     if (!id || !this.unread()) return;
-    this.db.mutate((d) => d.notifications.forEach((n) => n.user_id === id && (n.read = true)));
+    this.db.markNotificationsRead(id).catch(() => undefined);
   }
 
   protected openAlert(): void {

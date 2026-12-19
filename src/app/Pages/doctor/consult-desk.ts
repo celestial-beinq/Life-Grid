@@ -68,9 +68,9 @@ export class ConsultDeskPage {
     return minutesSince(q.started_at ?? q.called_at ?? q.checked_in_at, this.db.now());
   }
 
-  protected callNext(): void {
+  protected async callNext(): Promise<void> {
     try {
-      const q = this.queue.callNext(this.hospitalId(), this.me().id);
+      const q = await this.queue.callNext(this.hospitalId(), this.me().id);
       if (q) this.toast.show(`Called ${q.token_code}. The patient has been alerted.`);
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
@@ -78,37 +78,37 @@ export class ConsultDeskPage {
   }
 
   protected recall(q: QueueEntry): void {
-    this.run(() => {
-      this.queue.recall(q.id, this.me().id);
+    this.run(async () => {
+      await this.queue.recall(q.id, this.me().id);
       this.toast.show(`Called ${q.token_code} again.`);
     });
   }
 
   protected start(q: QueueEntry): void {
-    this.run(() => {
-      this.queue.start(q.id, this.me().id);
+    this.run(async () => {
+      await this.queue.start(q.id, this.me().id);
       this.notes.set('');
     });
   }
 
   protected finish(q: QueueEntry): void {
-    this.run(() => {
-      this.queue.complete(q.id, this.me().id, this.notes());
+    this.run(async () => {
+      await this.queue.complete(q.id, this.me().id, this.notes());
       this.notes.set('');
       this.toast.show(`Finished ${q.token_code}. Notes saved.`, 'success');
     });
   }
 
   protected flag(q: QueueEntry): void {
-    this.run(() => {
-      const outcome = this.queue.flagAbsent(q.id, this.me().id);
+    this.run(async () => {
+      const outcome = await this.queue.flagAbsent(q.id, this.me().id);
       this.toast.show(outcome === 'no_show' ? `${q.token_code} marked as no-show.` : `${q.token_code} moved to the back of the line.`);
     });
   }
 
-  private run(action: () => void): void {
+  private async run(action: () => Promise<void>): Promise<void> {
     try {
-      action();
+      await action();
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
     }

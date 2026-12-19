@@ -64,19 +64,21 @@ export class SchedulePage {
     this.dirty.set(true);
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     if (this.rows().some((r) => this.invalid(r))) {
       this.toast.show('Some days end before the first slot finishes. Fix the highlighted rows.', 'danger');
       return;
     }
     const me = this.auth.user()!.id;
-    this.db.mutate((d) => {
-      d.schedules = d.schedules.filter((s) => s.doctor_id !== me);
-      for (const r of this.rows().filter((x) => x.on)) {
-        d.schedules.push({ id: uid(), doctor_id: me, day_of_week: r.day, start_time: r.start, end_time: r.end, slot_duration_minutes: r.slot });
-      }
-      this.db.log(me, { action: 'Updated hospital hours', entity: 'profile', entity_id: me, detail: `${this.weekly()} slots a week` }, d);
-    });
+    const rows = this.rows()
+      .filter((x) => x.on)
+      .map((r) => ({ day_of_week: r.day, start_time: r.start, end_time: r.end, slot_duration_minutes: r.slot }));
+    try {
+      await this.hs.saveSchedule(me, rows, this.weekly());
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    }
     this.dirty.set(false);
     this.toast.show('Hospital hours saved. Patients can book the new slots now.', 'success');
   }

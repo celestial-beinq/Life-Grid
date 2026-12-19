@@ -42,21 +42,36 @@ export class LoginPage {
     return c.invalid && (c.touched || this.submitted());
   }
 
-  protected submit(): void {
+  protected readonly busy = signal(false);
+
+  /** The role picker signs straight in on demo data; on a live project it fills the email. */
+  protected readonly demoSignIn = this.auth.demoPasswordsKnown;
+
+  protected async submit(): Promise<void> {
     this.submitted.set(true);
     this.error.set(null);
     if (this.form.invalid) return;
+    if (this.busy()) return;
     const { identifier, password, remember } = this.form.getRawValue();
+    this.busy.set(true);
     try {
-      this.go(this.auth.signIn(identifier, password, remember));
+      this.go(await this.auth.signIn(identifier, password, remember));
     } catch (e) {
       this.error.set((e as Error).message);
+    } finally {
+      this.busy.set(false);
     }
   }
 
-  protected useDemo(email: string): void {
+  protected async useDemo(email: string): Promise<void> {
+    if (!this.demoSignIn) {
+      this.form.patchValue({ identifier: email, password: '' });
+      this.error.set(null);
+      document.getElementById('password')?.focus();
+      return;
+    }
     try {
-      this.go(this.auth.signInAs(email));
+      this.go(await this.auth.signInAs(email));
     } catch (e) {
       this.error.set((e as Error).message);
     }

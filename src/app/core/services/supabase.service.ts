@@ -1,0 +1,134 @@
+import { Injectable, InjectionToken, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { DuplicateSosError, NotAllowedError, RateLimitedError, SlotTakenError } from '../errors';
+
+export interface SupabaseConfig {
+  url: string;
+  key: string;
+}
+
+/**
+ * The project to talk to. Null (the default, and in unit tests) means the app
+ * runs on its built-in demo store instead.
+ */
+export const SUPABASE_CONFIG = new InjectionToken<SupabaseConfig | null>('SUPABASE_CONFIG', { factory: () => null });
+
+const REMEMBER_KEY = 'lifegrid.remember';
+
+/**
+ * Session storage for Supabase Auth that honours "Keep me signed in":
+ * remembered sessions live in localStorage, others in sessionStorage (gone
+ * when the browser closes).
+ */
+const authStorage = {
+  getItem(key: string): string | null {
+    try {
+      return localStorage.getItem(key) ?? sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem(key: string, value: string): void {
+    try {
+      const remember = localStorage.getItem(REMEMBER_KEY) !== '0';
+      (remember ? localStorage : sessionStorage).setItem(key, value);
+      (remember ? sessionStorage : localStorage).removeItem(key);
+    } catch {
+      /* session stays in memory */
+    }
+  },
+  removeItem(key: string): void {
+    try {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    } catch {
+      /* nothing stored */
+    }
+  },
+};
+
+export function setRemember(on: boolean): void {
+  try {
+    localStorage.setItem(REMEMBER_KEY, on ? '1' : '0');
+  } catch {
+    /* default: remembered */
+  }
+}
+
+interface ServerError {
+  message?: string;
+  hint?: string | null;
+  details?: string | null;
+  code?: string;
+}
+
+const OFFLINE = 'We can’t reach the server. Check your connection and try again.';
+
+/** Turns a Supabase/PostgREST error into the app's error types and plain-language messages. */
+export function toAppError(e: ServerError | Error | null | undefined): Error {
+  const err = (e ?? {}) as ServerError;
+  const msg = err.message ?? '';
+  switch (err.hint) {
+    case 'not_allowed':
+      return new NotAllowedError(msg || undefined);
+    case 'slot_taken':
+      return new SlotTakenError(msg || undefined);
+    case 'rate_limited':
+      return new RateLimitedError(msg);
+    case 'duplicate_sos': {
+      let reference = '';
+      try {
+        reference = (JSON.parse(err.details ?? '{}') as { reference?: string }).reference ?? '';
+      } catch {
+        /* keep the message */
+      }
+      return new DuplicateSosError(null, reference, msg);
+    }
+    case 'invalid':
+      return new Error(msg);
+  }
+  if (/fetch|network|load failed/i.test(msg)) return new Error(OFFLINE);
+  if (err.code === '42501' || /permission denied/i.test(msg)) return new NotAllowedError();
+  // Anything else is unexpected: keep internals out of the UI.
+  console.error('Supabase error', e);
+  return new Error('Something went wrong on our side. Try again in a moment.');
+}
+
+/** The Supabase client, created in the browser only when a project is configured. */
+@Injectable({ providedIn: 'root' })
+export class SupabaseService {
+  private readonly config = inject(SUPABASE_CONFIG);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  /**
+   * True when the app runs against Supabase. Also true during server
+   * rendering, which then renders empty lists that the browser fills in,
+   * so the demo data never flashes up before the real data.
+   */
+  readonly enabled = !!this.config?.url && !!this.config?.key;
+
+  readonly client: SupabaseClient | null =
+    this.enabled && this.browser
+      ? createClient(this.config!.url, this.config!.key, {
+          auth: { storage: authStorage, storageKey: 'lifegrid.auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+        })
+      : null;
+
+  get db(): SupabaseClient {
+    if (!this.client) throw new Error(OFFLINE);
+    return this.client;
+  }
+
+  /** Calls a database function and throws the app's error types on failure. */
+  async rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+    let res;
+    try {
+      res = await this.db.rpc(fn, args);
+    } catch (e) {
+      throw toAppError(e as Error);
+    }
+    if (res.error) throw toAppError(res.error);
+    return res.data as T;
+  }
+}

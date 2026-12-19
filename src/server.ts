@@ -6,6 +6,7 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { supabaseConfig } from './environments/supabase.config';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -21,10 +22,10 @@ app.disable('x-powered-by');
  * Angular's `autoCsp` build option can't be combined with SSR, so the whole
  * policy lives here: frame-ancestors (clickjacking) plus tight limits on where
  * scripts, images, frames and requests may come from.
- * Set SUPABASE_URL on the server so the browser may reach that project
- * (https for the API, wss for Realtime) and nothing else.
+ * The browser may reach the configured Supabase project (https for the API,
+ * wss for Realtime) and nothing else. SUPABASE_URL overrides the config file.
  */
-const SUPABASE = (process.env['SUPABASE_URL'] ?? '').match(/^https:\/\/[a-z0-9-]+\.supabase\.co/)?.[0] ?? '';
+const SUPABASE = (process.env['SUPABASE_URL'] || supabaseConfig.url).match(/^https:\/\/[a-z0-9-]+\.supabase\.co/)?.[0] ?? '';
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'", // SSR event-replay and hydration scripts are inline

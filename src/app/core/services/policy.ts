@@ -1,16 +1,13 @@
 import { DbState, Profile, UserRole } from '../models';
+import { NotAllowedError } from '../errors';
+
+export { NotAllowedError };
 
 /**
  * Who-may-do-what checks, run inside each write.
  * With Supabase these become Row Level Security policies; keeping them in
  * one place makes that move a straight translation.
  */
-export class NotAllowedError extends Error {
-  constructor(message = 'You don’t have access to do that. Sign in with the right account and try again.') {
-    super(message);
-  }
-}
-
 export function actorIn(d: DbState, actorId: string, ...roles: UserRole[]): Profile {
   const actor = d.profiles.find((p) => p.id === actorId);
   if (!actor || (roles.length && !roles.includes(actor.role))) throw new NotAllowedError();

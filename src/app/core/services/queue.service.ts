@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { DbService } from './db.service';
+import { DbService, fromDb } from './db.service';
+import { SupabaseService } from './supabase.service';
 import { DbState, QueueEntry, QueueStatus } from '../models';
 import { NotAllowedError, actorIn } from './policy';
 import { minutesSince, todayISO } from '../utils';
@@ -20,6 +21,7 @@ export function lineKey(q: QueueEntry): number {
 @Injectable({ providedIn: 'root' })
 export class QueueService {
   private readonly db = inject(DbService);
+  private readonly supa = inject(SupabaseService);
 
   today(hospitalId: string): QueueEntry[] {
     const t = todayISO();
@@ -62,6 +64,12 @@ export class QueueService {
   }
 
   avgConsultMinutes(doctorId?: string): number {
+    if (this.db.remote) {
+      // Visitors can't read past days' queue rows, so the server averages them.
+      const avgs = this.db.consultAverages();
+      const xs = doctorId ? [avgs[doctorId]].filter((x) => x !== undefined) : Object.values(avgs);
+      return xs.length ? Math.max(5, Math.round(xs.reduce((a, b) => a + b, 0) / xs.length)) : DEFAULT_CONSULT_MIN;
+    }
     const done = this.db
       .queues()
       .filter((q) => q.status === 'completed' && q.started_at && q.completed_at && (!doctorId || q.doctor_id === doctorId))
@@ -87,7 +95,12 @@ export class QueueService {
     return { ahead, position: ahead + 1, waitMin: Math.round(ahead * avg + remaining) };
   }
 
-  callNext(hospitalId: string, doctorId: string): QueueEntry | undefined {
+  async callNext(hospitalId: string, doctorId: string): Promise<QueueEntry | undefined> {
+    if (this.db.remote) {
+      const row = await this.supa.rpc<{ id: string | null } | null>('call_next');
+      await this.db.refresh();
+      return row?.id ? fromDb<QueueEntry>(row) : undefined;
+    }
     const doc = this.db.profiles().find((p) => p.id === doctorId);
     if (!doc || doc.role !== 'doctor' || doc.hospital_id !== hospitalId) throw new NotAllowedError();
     if (this.activeFor(hospitalId, doctorId)) {
@@ -107,7 +120,8 @@ export class QueueService {
     return next;
   }
 
-  recall(entryId: string, doctorId: string): void {
+  async recall(entryId: string, doctorId: string): Promise<void> {
+    if (this.db.remote) return this.server('recall_token', { p_entry: entryId });
     this.transition(entryId, doctorId, ['called'], (q, d) => {
       q.call_count += 1;
       q.called_at = new Date().toISOString();
@@ -116,7 +130,8 @@ export class QueueService {
     });
   }
 
-  start(entryId: string, doctorId: string): void {
+  async start(entryId: string, doctorId: string): Promise<void> {
+    if (this.db.remote) return this.server('start_consult', { p_entry: entryId });
     this.transition(entryId, doctorId, ['called'], (q) => {
       q.status = 'in_consultation';
       q.started_at = new Date().toISOString();
@@ -124,7 +139,8 @@ export class QueueService {
     });
   }
 
-  complete(entryId: string, doctorId: string, notes: string): void {
+  async complete(entryId: string, doctorId: string, notes: string): Promise<void> {
+    if (this.db.remote) return this.server('complete_consult', { p_entry: entryId, p_notes: notes.trim().slice(0, 2000) });
     this.transition(entryId, doctorId, ['in_consultation'], (q, d) => {
       q.status = 'completed';
       q.completed_at = new Date().toISOString();
@@ -137,7 +153,12 @@ export class QueueService {
   }
 
   /** 12a: after two calls, a no-show; otherwise move to the back of the line. */
-  flagAbsent(entryId: string, doctorId: string): 'requeued' | 'no_show' {
+  async flagAbsent(entryId: string, doctorId: string): Promise<'requeued' | 'no_show'> {
+    if (this.db.remote) {
+      const outcome = await this.supa.rpc<'requeued' | 'no_show'>('flag_absent', { p_entry: entryId });
+      await this.db.refresh();
+      return outcome;
+    }
     let outcome: 'requeued' | 'no_show' = 'requeued';
     this.transition(entryId, doctorId, ['called'], (q, d) => {
       if (q.call_count >= 2) {
@@ -155,6 +176,11 @@ export class QueueService {
       return 'Moved to back of line';
     });
     return outcome;
+  }
+
+  private async server(fn: string, args: Record<string, unknown>): Promise<void> {
+    await this.supa.rpc(fn, args);
+    await this.db.refresh();
   }
 
   /**

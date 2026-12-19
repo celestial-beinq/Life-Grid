@@ -72,11 +72,11 @@ export class ProfilePage {
     return c.invalid && (c.touched || this.submitted());
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     this.submitted.set(true);
     if (this.form.invalid) return;
     try {
-      this.auth.updateProfile(this.form.getRawValue());
+      await this.auth.updateProfile(this.form.getRawValue());
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;

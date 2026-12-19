@@ -70,9 +70,9 @@ export class AdminHospitalsPage {
     return c.invalid && (c.touched || this.submitted());
   }
 
-  protected toggleIntake(id: string, active: boolean): void {
+  protected async toggleIntake(id: string, active: boolean): Promise<void> {
     try {
-      this.hs.setIntake(id, !active, this.auth.user()!.id);
+      await this.hs.setIntake(id, !active, this.auth.user()!.id);
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
     }
@@ -85,12 +85,12 @@ export class AdminHospitalsPage {
     if (!this.form.controls.longitude.dirty) this.form.controls.longitude.setValue(opt.lng);
   }
 
-  protected save(): void {
+  protected async save(): Promise<void> {
     this.submitted.set(true);
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
     try {
-      this.hs.addHospital(
+      await this.hs.addHospital(
         { id: uid(), ...v, is_intake_active: true, beds_available: v.beds_total, icu_available: 0, created_at: new Date().toISOString() },
         this.auth.user()!.id,
       );

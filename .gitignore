@@ -45,3 +45,4 @@ Thumbs.db
 
 # Supabase project settings (local only)
 /src/environments/supabase.config.ts
+/supabase/setup-all.sql

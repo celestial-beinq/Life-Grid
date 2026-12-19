@@ -1,5 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { DbService } from './db.service';
+import { DbService, fromDb } from './db.service';
+import { SupabaseService } from './supabase.service';
+import { SlotTakenError } from '../errors';
 import { Appointment, QueueEntry } from '../models';
 import { addDays, hhmm, minutesOf, pad, prettyTime, todayISO, uid } from '../utils';
 import { NotAllowedError, actorIn, ownerOrDesk } from './policy';
@@ -19,11 +21,7 @@ export interface Slot {
   available: boolean;
 }
 
-export class SlotTakenError extends Error {
-  constructor() {
-    super('Someone booked this time a moment ago. Pick another slot.');
-  }
-}
+export { SlotTakenError };
 
 export interface BookingInput {
   patient_id: string;
@@ -39,6 +37,7 @@ export interface BookingInput {
 @Injectable({ providedIn: 'root' })
 export class AppointmentService {
   private readonly db = inject(DbService);
+  private readonly supa = inject(SupabaseService);
 
   forPatient(patientId: string): Appointment[] {
     return this.db
@@ -55,11 +54,15 @@ export class AppointmentService {
     const dow = new Date(date + 'T00:00:00').getDay();
     const sched = this.db.schedules().find((s) => s.doctor_id === doctorId && s.day_of_week === dow);
     if (!sched) return [];
+    // With Supabase, other patients' bookings aren't readable, so use the
+    // anonymous list of taken slots instead.
     const taken = new Set(
-      this.db
-        .appointments()
-        .filter((a) => a.doctor_id === doctorId && a.appointment_date === date && a.status !== 'cancelled')
-        .map((a) => a.appointment_time),
+      this.db.remote
+        ? this.db.bookedSlots().filter((b) => b.doctor_id === doctorId && b.appointment_date === date).map((b) => b.appointment_time)
+        : this.db
+            .appointments()
+            .filter((a) => a.doctor_id === doctorId && a.appointment_date === date && a.status !== 'cancelled')
+            .map((a) => a.appointment_time),
     );
     const isToday = date === todayISO();
     const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
@@ -75,7 +78,7 @@ export class AppointmentService {
    * Books atomically: the slot is re-checked inside the same write, which is
    * the client-side twin of the database-level unique constraint (FR-03).
    */
-  book(input: BookingInput): Appointment {
+  async book(input: BookingInput): Promise<Appointment> {
     let created: Appointment | undefined;
     // Validated against the live slot list before the write, so a past,
     // off-schedule or made-up time can never be stored.
@@ -90,6 +93,14 @@ export class AppointmentService {
     if (!slot) throw new Error('That time isn’t in the doctor’s schedule. Pick one of the listed slots.');
     if (!slot.available) throw new SlotTakenError();
     const reason = (input.reason ?? '').trim().slice(0, 500);
+    if (this.db.remote) {
+      const row = await this.supa.rpc<unknown>('book_appointment', {
+        p_hospital: input.hospital_id, p_department: input.department_id, p_doctor: input.doctor_id,
+        p_date: input.appointment_date, p_time: input.appointment_time, p_reason: reason,
+      });
+      await this.db.refresh();
+      return fromDb<Appointment>(row);
+    }
     this.db.mutate((d) => {
       actorIn(d, input.patient_id, 'patient');
       const doctor = d.profiles.find((p) => p.id === input.doctor_id && p.role === 'doctor');
@@ -136,7 +147,11 @@ export class AppointmentService {
     return created!;
   }
 
-  cancel(id: string, actorId: string): void {
+  async cancel(id: string, actorId: string): Promise<void> {
+    if (this.db.remote) {
+      await this.supa.rpc('cancel_appointment', { p_id: id });
+      return this.db.refresh();
+    }
     this.db.mutate((d) => {
       const a = d.appointments.find((x) => x.id === id);
       if (!a) throw new Error('This appointment no longer exists.');
@@ -153,7 +168,12 @@ export class AppointmentService {
   }
 
   /** FR-05: validate arrival and activate a position in the live queue. */
-  checkIn(appointmentId: string, actorId: string): QueueEntry {
+  async checkIn(appointmentId: string, actorId: string): Promise<QueueEntry> {
+    if (this.db.remote) {
+      const row = await this.supa.rpc<unknown>('check_in', { p_appointment: appointmentId });
+      await this.db.refresh();
+      return fromDb<QueueEntry>(row);
+    }
     let entry: QueueEntry | undefined;
     this.db.mutate((d) => {
       const a = d.appointments.find((x) => x.id === appointmentId);

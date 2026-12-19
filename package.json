@@ -8,7 +8,11 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:Life-Grid": "node dist/Life-Grid/server/server.mjs",
-    "db:seed-sql": "node scripts/gen-seed.mjs"
+    "db:seed-sql": "node scripts/gen-seed.mjs",
+    "prestart": "node scripts/ensure-supabase-config.mjs",
+    "prebuild": "node scripts/ensure-supabase-config.mjs",
+    "pretest": "node scripts/ensure-supabase-config.mjs",
+    "db:bundle": "node scripts/bundle-sql.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.1",
@@ -21,6 +25,7 @@
     "@angular/platform-server": "^21.2.0",
     "@angular/router": "^21.2.0",
     "@angular/ssr": "^21.2.9",
+    "@supabase/supabase-js": "^2.120.1",
     "bootstrap": "^5.3.3",
     "bootstrap-icons": "^1.11.3",
     "express": "^5.1.0",

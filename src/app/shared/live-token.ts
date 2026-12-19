@@ -64,9 +64,9 @@ export class LiveTokenComponent {
     return Array.from({ length: ahead + 1 }, (_, i) => i === ahead);
   });
 
-  protected checkIn(): void {
+  protected async checkIn(): Promise<void> {
     try {
-      const e = this.appts.checkIn(this.appointment().id, this.auth.user()!.id);
+      const e = await this.appts.checkIn(this.appointment().id, this.auth.user()!.id);
       this.toast.show(`Checked in. Your token is ${e.token_code}.`, 'success');
     } catch (err) {
       this.toast.show((err as Error).message, 'danger');

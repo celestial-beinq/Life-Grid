@@ -82,11 +82,11 @@ export class EmergencyStatusPage {
     return out;
   });
 
-  protected reroute(hospitalId: string): void {
+  protected async reroute(hospitalId: string): Promise<void> {
     const r = this.req()!;
     let next;
     try {
-      next = this.emergencies.submit({
+      next = await this.emergencies.submit({
       patient_id: r.patient_id,
       hospital_id: hospitalId,
       triage_category: r.triage_category,
@@ -104,10 +104,10 @@ export class EmergencyStatusPage {
     this.router.navigate(['/patient/emergency', next.id]);
   }
 
-  protected cancel(): void {
+  protected async cancel(): Promise<void> {
     this.cancelling.set(false);
     try {
-      this.emergencies.cancel(this.id(), this.auth.user()!.id);
+      await this.emergencies.cancel(this.id(), this.auth.user()!.id);
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;
