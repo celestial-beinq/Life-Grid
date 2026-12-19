@@ -126,7 +126,7 @@ insert into auth.identities (id, user_id, provider_id, identity_data, provider, 
 values (gen_random_uuid(), ${id}, ${id}, jsonb_build_object('sub', ${id}, 'email', ${q(p.email.toLowerCase())}, 'email_verified', true), 'email', now(), now(), now());
 `;
 }
-sql += `\ncommit;\n`;
+sql += `\ncommit;\n\n-- Make the new rows visible to the API straight away.\nnotify pgrst, 'reload schema';\n`;
 
 const target = join(root, 'supabase', 'seed.sql');
 writeFileSync(target, sql);
