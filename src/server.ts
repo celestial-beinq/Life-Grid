@@ -21,15 +21,17 @@ app.disable('x-powered-by');
  * Angular's `autoCsp` build option can't be combined with SSR, so the whole
  * policy lives here: frame-ancestors (clickjacking) plus tight limits on where
  * scripts, images, frames and requests may come from.
- * When Supabase is wired in, add its project URL (https and wss) to connect-src.
+ * Set SUPABASE_URL on the server so the browser may reach that project
+ * (https for the API, wss for Realtime) and nothing else.
  */
+const SUPABASE = (process.env['SUPABASE_URL'] ?? '').match(/^https:\/\/[a-z0-9-]+\.supabase\.co/)?.[0] ?? '';
 const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'", // SSR event-replay and hydration scripts are inline
   "style-src 'self' 'unsafe-inline'", // Angular component styles and Leaflet positioning
   "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
   "font-src 'self'",
-  "connect-src 'self'",
+  `connect-src 'self'${SUPABASE ? ` ${SUPABASE} ${SUPABASE.replace('https://', 'wss://')}` : ''}`,
   'frame-src https://maps.google.com https://www.google.com', // keyless Google Maps embeds (maps.google.com redirects to www.google.com)
   "object-src 'none'",
   "base-uri 'self'",
