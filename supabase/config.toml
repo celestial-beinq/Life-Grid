@@ -1,0 +1,10 @@
+# Supabase CLI settings for Life-Grid (used by `supabase link`, `db push`, `functions deploy`).
+project_id = "life-grid"
+
+# Called by a database webhook (checks its own shared secret).
+[functions.notify]
+verify_jwt = false
+
+# Called before sign-in, so there is no user token yet.
+[functions.phone-login]
+verify_jwt = false
