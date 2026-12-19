@@ -64,6 +64,8 @@ interface ServerError {
 }
 
 const OFFLINE = 'We can’t reach the server. Check your connection and try again.';
+/** Shown while the Supabase project has no Life-Grid tables yet. */
+export const NOT_SET_UP = 'Live data isn’t available yet: the database hasn’t been set up. Run supabase/setup-all.sql and supabase/seed.sql in the Supabase SQL Editor.';
 
 /** Turns a Supabase/PostgREST error into the app's error types and plain-language messages. */
 export function toAppError(e: ServerError | Error | null | undefined): Error {
@@ -89,6 +91,8 @@ export function toAppError(e: ServerError | Error | null | undefined): Error {
       return new Error(msg);
   }
   if (/fetch|network|load failed/i.test(msg)) return new Error(OFFLINE);
+  // Table or function missing: the project's SQL hasn't been run (or is older than this app).
+  if (err.code === 'PGRST205' || err.code === 'PGRST202' || err.code === '42P01' || err.code === '42883') return new Error(NOT_SET_UP);
   if (err.code === '42501' || /permission denied/i.test(msg)) return new NotAllowedError();
   // Anything else is unexpected: keep internals out of the UI.
   console.error('Supabase error', e);
