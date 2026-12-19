@@ -245,7 +245,7 @@ export function buildSeed(): DbState {
   const appointments: Appointment[] = [];
   const queues: QueueEntry[] = [];
   const emergencies: EmergencyRequest[] = [];
-  let aptSeq = 8400;
+  let aptSeq = 8600; // starts above the fixed APT-8492 used for Ada's booking today
   const ref = () => `APT-${++aptSeq}`;
 
   const H1 = 'h-rivers-crest';
