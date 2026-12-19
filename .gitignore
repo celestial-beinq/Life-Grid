@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Supabase project settings (local only)
+/src/environments/supabase.config.ts
