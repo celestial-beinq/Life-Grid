@@ -86,6 +86,8 @@ export class DbService {
   readonly bookedSlots = signal<BookedSlot[]>([]);
   /** Server-side average consult minutes per doctor (wait estimates for visitors). */
   readonly consultAverages = signal<Record<string, number>>({});
+  /** Why the last load failed (offline, project not set up…); null once a load succeeds. */
+  readonly loadError = signal<string | null>(null);
 
   readonly profiles = computed(() => this.state().profiles);
   readonly hospitals = computed(() => this.state().hospitals);
@@ -144,6 +146,17 @@ export class DbService {
           this.again = false;
           await this.fetchAll();
         } while (this.again);
+        this.loadError.set(null);
+      } catch (e) {
+        // Say why, and still let pages render (empty) instead of waiting forever
+        // on a load that may never succeed. The poll keeps retrying.
+        this.loadError.set(e instanceof Error ? e.message : String(e));
+        const { data } = await this.supa.db.auth.getSession().catch(() => ({ data: { session: null } }));
+        const who = data.session?.user.id ?? null;
+        // Never leave one person's rows on screen after someone else signs in or out.
+        if (this.loadedFor() !== who) this.state.set(this.withExtra(emptyState()));
+        this.loadedFor.set(who);
+        throw e;
       } finally {
         this.inFlight = null;
       }
