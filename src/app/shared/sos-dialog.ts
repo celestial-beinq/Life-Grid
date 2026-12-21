@@ -430,8 +430,10 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
       .cards-2 { grid-template-columns: minmax(0, 1fr); }
       .cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .sos-grid { grid-template-columns: minmax(0, 1fr); }
-      .sos-112 { align-items: flex-start; }
-      .t112-call { min-height: 28px; padding: 0 0.6rem; }
+      .sos-112 { align-items: flex-start; flex-wrap: wrap; }
+      .t112-txt { flex: 1 1 calc(100% - 40px); }
+      /* The hospital number is long: give the call button its own full-width row. */
+      .t112-call { flex: 1 1 100%; justify-content: center; min-height: 40px; }
       .sos-foot .btn { flex: 1; min-width: 0; }
     }
   `,
