@@ -30,22 +30,12 @@ export class LoginPage {
     remember: [true],
   });
 
-  protected readonly demos = [
-    { email: 'patient@lifegrid.ng', label: 'Patient', icon: 'bi-person' },
-    { email: 'doctor@lifegrid.ng', label: 'Doctor', icon: 'bi-clipboard2-pulse' },
-    { email: 'triage@lifegrid.ng', label: 'Hospital admin', icon: 'bi-hospital' },
-    { email: 'admin@lifegrid.ng', label: 'System admin', icon: 'bi-shield-lock' },
-  ];
-
   protected bad(name: 'identifier' | 'password'): boolean {
     const c = this.form.controls[name];
     return c.invalid && (c.touched || this.submitted());
   }
 
   protected readonly busy = signal(false);
-
-  /** The role picker signs straight in on demo data; on a live project it fills the email. */
-  protected readonly demoSignIn = this.auth.demoPasswordsKnown;
 
   protected async submit(): Promise<void> {
     this.submitted.set(true);
@@ -60,20 +50,6 @@ export class LoginPage {
       this.error.set((e as Error).message);
     } finally {
       this.busy.set(false);
-    }
-  }
-
-  protected async useDemo(email: string): Promise<void> {
-    if (!this.demoSignIn) {
-      this.form.patchValue({ identifier: email, password: '' });
-      this.error.set(null);
-      document.getElementById('password')?.focus();
-      return;
-    }
-    try {
-      this.go(await this.auth.signInAs(email));
-    } catch (e) {
-      this.error.set((e as Error).message);
     }
   }
 

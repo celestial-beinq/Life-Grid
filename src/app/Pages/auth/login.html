@@ -56,20 +56,6 @@
         <i class="bi bi-chevron-right" aria-hidden="true"></i>
       </button>
 
-      <div class="or-divider">Or try a demo account</div>
-      <div class="demos">
-        @for (d of demos; track d.email) {
-          <button type="button" class="demo" (click)="useDemo(d.email)">
-            <i class="bi" [class]="'bi ' + d.icon" aria-hidden="true"></i>{{ d.label }}
-          </button>
-        }
-      </div>
-      @if (demoSignIn) {
-        <p class="demo-note">Prototype accounts. Password for all of them: demo1234</p>
-      } @else {
-        <p class="demo-note">Pick a role to fill in its email, then enter the demo password.</p>
-      }
-
       <p class="foot">New to Life-Grid?<a routerLink="/register">Create an account</a></p>
     </div>
   </section>
