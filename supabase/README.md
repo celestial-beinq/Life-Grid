@@ -12,6 +12,7 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
 | `migrations/…_hardening.sql` | Rate limits, the SOS private key, a name-free public queue board, an append-only audit log, and private-by-default grants. See [Security](#security). |
 | `migrations/…_grants.sql` | Read access for the API roles, table by table. Newer Supabase projects grant nothing on new tables by default; Row Level Security still filters the rows. |
 | `seed.sql` | Demo data (17 hospitals, 84 accounts, today's live queue). Generated; rebuild with `npm run db:seed-sql`. |
+| `clear-sample-activity.sql` | Empties the dashboards: deletes every appointment, queue token, emergency, note, notification and audit entry, the 12 sample patients and SOS guest records. Keeps hospitals, departments, schedules, staff and the four demo sign-in accounts. Permanent; run it in the SQL Editor. |
 | `functions/notify` | Sends notifications by SMS (Termii) and email (Resend). |
 | `functions/phone-login` | Signs in with a phone number and password without exposing anyone's email. |
 

@@ -1,16 +1,14 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DbService } from '../../core/services/db.service';
 import { AuthService } from '../../core/services/auth.service';
-import { ToastService } from '../../core/services/toast.service';
 import { ROLE_LABEL, UserRole } from '../../core/models';
 import { todayISO } from '../../core/utils';
-import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
 
 /** Pattern 4 — Dashboard: platform health at a glance. */
 @Component({
   selector: 'app-admin-overview',
-  imports: [RouterLink, ConfirmDialogComponent],
+  imports: [RouterLink],
   template: `
     <div class="page">
       <div class="page-head">
@@ -18,13 +16,6 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
           <h1>Platform overview</h1>
           <p>All registered hospitals on Life-Grid.</p>
         </div>
-        @if (!db.remote) {
-          <div class="page-actions">
-            <button type="button" class="btn btn-quiet" (click)="confirmReset.set(true)">
-              <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reset demo data
-            </button>
-          </div>
-        }
       </div>
 
       <div class="panel metric-grid mb-4">
@@ -62,13 +53,6 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
         </section>
       </div>
     </div>
-
-    @if (confirmReset()) {
-      <app-confirm-dialog title="Reset all demo data?"
-        body="Every booking, queue token, emergency request and account created during testing will be replaced with the original sample data. Everyone will stay signed in."
-        confirmLabel="Reset demo data" cancelLabel="Keep current data" [danger]="true"
-        (confirm)="reset()" (cancel)="confirmReset.set(false)" />
-    }
   `,
   styles: `
     .cap { list-style: none; margin: 0; padding: 0; }
@@ -84,9 +68,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
 export class AdminOverviewPage {
   protected readonly db = inject(DbService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(ToastService);
 
-  protected readonly confirmReset = signal(false);
   protected readonly roles: UserRole[] = ['patient', 'doctor', 'hospital_admin', 'system_admin'];
   protected readonly label = ROLE_LABEL;
 
@@ -105,11 +87,5 @@ export class AdminOverviewPage {
 
   protected roleCount(r: UserRole): number {
     return this.db.profiles().filter((p) => p.role === r).length;
-  }
-
-  protected reset(): void {
-    this.db.reset();
-    this.confirmReset.set(false);
-    this.toast.show('Demo data reset.', 'success');
   }
 }
