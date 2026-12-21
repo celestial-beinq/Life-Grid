@@ -4,13 +4,13 @@ import { AppNotification, AuditEntry, DbState, Department, DoctorSchedule, Emerg
 import { DB_VERSION, buildSeed } from '../seed';
 import { addDays, todayISO, uid } from '../utils';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { SupabaseService, toAppError } from './supabase.service';
+import { NOT_SET_UP, SupabaseService, toAppError } from './supabase.service';
 
 const STORAGE_KEY = 'lifegrid.db';
 
 const TABLES = ['profiles', 'hospitals', 'departments', 'schedules', 'appointments', 'emergencies', 'queues', 'notifications', 'audit'] as const;
 
-/** Columns of the public queue board that signed-out visitors may read. */
+/** Columns of the public queue board (the queue_board view), readable by everyone. */
 const BOARD_COLUMNS =
   'id,hospital_id,department_id,doctor_id,token_code,queue_type,token_number,sort_key,queue_date,status,call_count,checked_in_at,called_at,started_at,completed_at';
 /** Staff analytics look back this far. */
@@ -218,7 +218,22 @@ export class DbService {
         me ? all<Profile>(db.from('profiles').select('*')) : none<Profile>(),
         me ? all<Appointment>(db.from('appointments').select('*').gte('appointment_date', since)) : none<Appointment>(),
         me ? all<EmergencyRequest>(db.from('emergency_requests').select('*').gte('created_at', since)) : none<EmergencyRequest>(),
-        all<QueueEntry>(db.from('queue_entries').select(me ? '*' : BOARD_COLUMNS).gte('queue_date', since).order('queue_date').range(0, 4999)),
+        // Today's board for everyone (no patient columns), then the full rows this
+        // session may read (own visits, or the facility's for staff) layered on top.
+        Promise.all([
+          all<QueueEntry>(db.from('queue_board').select(BOARD_COLUMNS).range(0, 4999)).catch((e) => {
+            // Project not yet migrated to the queue_board view: read the board the old way.
+            if (!(e instanceof Error) || e.message !== NOT_SET_UP) throw e;
+            return all<QueueEntry>(db.from('queue_entries').select(BOARD_COLUMNS).eq('queue_date', todayISO()).range(0, 4999));
+          }),
+          me
+            ? all<QueueEntry>(db.from('queue_entries').select('*').gte('queue_date', since).order('queue_date').range(0, 4999))
+            : none<QueueEntry>(),
+        ]).then(([board, full]) => {
+          const rows = new Map(board.map((q) => [q.id, q]));
+          for (const q of full) rows.set(q.id, q);
+          return [...rows.values()];
+        }),
         me ? all<{ queue_entry_id: string; notes: string }>(db.from('consult_notes').select('queue_entry_id,notes')) : none<{ queue_entry_id: string; notes: string }>(),
         me ? all<AppNotification>(db.from('notifications').select('*').order('created_at', { ascending: false }).limit(200)) : none<AppNotification>(),
         me ? all<AuditEntry>(db.from('audit_log').select('*').order('created_at', { ascending: false }).limit(300)) : none<AuditEntry>(),
@@ -271,7 +286,7 @@ export class DbService {
       }, 250);
     };
     let channel = db.channel('lifegrid-db');
-    for (const table of ['hospitals', 'departments', 'doctor_schedules', 'appointments', 'emergency_requests', 'queue_entries', 'notifications', 'profiles']) {
+    for (const table of ['hospitals', 'departments', 'doctor_schedules', 'appointments', 'emergency_requests', 'queue_entries', 'queue_board_pulse', 'notifications', 'profiles']) {
       channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => soon(true));
     }
     channel.subscribe();
