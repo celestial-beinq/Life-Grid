@@ -225,6 +225,17 @@ export function buildSeed(): DbState {
   profiles.push(...patients);
 
   const doctors = profiles.filter((p) => p.role === 'doctor');
+  /**
+   * `days` from today, moved onto a Monday–Friday (every doctor's working days),
+   * stepping in the same direction, so seeded bookings never land on a day off
+   * whatever weekday the demo is seeded on.
+   */
+  const workday = (days: number): string => {
+    const step = days < 0 ? -1 : 1;
+    let d = addDays(today, days);
+    while ([0, 6].includes(new Date(d + 'T00:00:00').getDay())) d = addDays(d, step);
+    return d;
+  };
   const schedules: DoctorSchedule[] = [];
   for (const doc of doctors) {
     for (const day of [1, 2, 3, 4, 5]) {
@@ -292,19 +303,19 @@ export function buildSeed(): DbState {
   const pedDoc = doctors.find((d) => d.department_id === 'd-rivers-crest-ped')!;
   appointments.push({
     id: 'a-ada-next', patient_id: 'u-ada', hospital_id: H1, department_id: 'd-rivers-crest-ped', doctor_id: pedDoc.id,
-    appointment_date: addDays(today, 6), appointment_time: '11:20', status: 'scheduled', booking_reference: ref(),
+    appointment_date: workday(6), appointment_time: '11:20', status: 'scheduled', booking_reference: ref(),
     reason: 'Routine check for my daughter (age 4)', created_at: iso(60 * 5),
   });
   const gcDoc = doctors.find((d) => d.department_id === 'd-garden-city-car')!;
   appointments.push(
     {
       id: 'a-ada-past1', patient_id: 'u-ada', hospital_id: 'h-garden-city', department_id: 'd-garden-city-car',
-      doctor_id: gcDoc.id, appointment_date: addDays(today, -21), appointment_time: '09:40', status: 'completed',
+      doctor_id: gcDoc.id, appointment_date: workday(-21), appointment_time: '09:40', status: 'completed',
       booking_reference: ref(), reason: 'Palpitations', created_at: iso(60 * 24 * 25),
     },
     {
       id: 'a-ada-past2', patient_id: 'u-ada', hospital_id: H1, department_id: GEN, doctor_id: BAKARE,
-      appointment_date: addDays(today, -48), appointment_time: '13:00', status: 'cancelled',
+      appointment_date: workday(-48), appointment_time: '13:00', status: 'cancelled',
       booking_reference: ref(), reason: 'Annual check-up', created_at: iso(60 * 24 * 55),
     },
   );
