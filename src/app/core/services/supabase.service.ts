@@ -1,6 +1,7 @@
 import { Injectable, InjectionToken, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+// Type-only: the library itself is loaded on demand (see SupabaseService.load) so it stays out of the initial bundle.
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { DuplicateSosError, NotAllowedError, RateLimitedError, SlotTakenError } from '../errors';
 
 export interface SupabaseConfig {
@@ -112,23 +113,44 @@ export class SupabaseService {
    */
   readonly enabled = !!this.config?.url && !!this.config?.key;
 
-  readonly client: SupabaseClient | null =
-    this.enabled && this.browser
-      ? createClient(this.config!.url, this.config!.key, {
-          auth: { storage: authStorage, storageKey: 'lifegrid.auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-        })
-      : null;
+  /** True when a client can exist here: a project is configured and we're in the browser. */
+  readonly available = this.enabled && this.browser;
 
-  get db(): SupabaseClient {
-    if (!this.client) throw new Error(OFFLINE);
-    return this.client;
+  private loading: Promise<SupabaseClient | null> | null = null;
+
+  /**
+   * The client, or null when there is none (no project, or server rendering).
+   * The supabase-js library is downloaded on first call, then reused.
+   */
+  load(): Promise<SupabaseClient | null> {
+    if (!this.available) return Promise.resolve(null);
+    this.loading ??= import('@supabase/supabase-js').then(({ createClient }) =>
+      createClient(this.config!.url, this.config!.key, {
+        auth: { storage: authStorage, storageKey: 'lifegrid.auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      }),
+    );
+    return this.loading;
+  }
+
+  /** The client; throws the offline message when there isn't one. */
+  async db(): Promise<SupabaseClient> {
+    let client: SupabaseClient | null;
+    try {
+      client = await this.load();
+    } catch {
+      this.loading = null; // a failed download (e.g. offline) can be retried
+      throw new Error(OFFLINE);
+    }
+    if (!client) throw new Error(OFFLINE);
+    return client;
   }
 
   /** Calls a database function and throws the app's error types on failure. */
   async rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+    const db = await this.db();
     let res;
     try {
-      res = await this.db.rpc(fn, args);
+      res = await db.rpc(fn, args);
     } catch (e) {
       throw toAppError(e as Error);
     }

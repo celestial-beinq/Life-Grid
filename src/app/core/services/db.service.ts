@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { AppNotification, AuditEntry, DbState, Department, DoctorSchedule, EmergencyRequest, Hospital, Profile, QueueEntry, Appointment } from '../models';
 import { DB_VERSION, buildSeed } from '../seed';
 import { addDays, todayISO, uid } from '../utils';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { SupabaseService, toAppError } from './supabase.service';
 
 const STORAGE_KEY = 'lifegrid.db';
@@ -135,7 +136,7 @@ export class DbService {
    * promise resolves once data at least as new as their call has arrived.
    */
   refresh(): Promise<void> {
-    if (!this.remote || !this.supa.client) return Promise.resolve();
+    if (!this.remote || !this.supa.available) return Promise.resolve();
     if (this.inFlight) {
       this.again = true;
       return this.inFlight;
@@ -151,7 +152,10 @@ export class DbService {
         // Say why, and still let pages render (empty) instead of waiting forever
         // on a load that may never succeed. The poll keeps retrying.
         this.loadError.set(e instanceof Error ? e.message : String(e));
-        const { data } = await this.supa.db.auth.getSession().catch(() => ({ data: { session: null } }));
+        const { data } = await this.supa
+          .db()
+          .then((db) => db.auth.getSession())
+          .catch(() => ({ data: { session: null } }));
         const who = data.session?.user.id ?? null;
         // Never leave one person's rows on screen after someone else signs in or out.
         if (this.loadedFor() !== who) this.state.set(this.withExtra(emptyState()));
@@ -194,7 +198,7 @@ export class DbService {
   }
 
   private async fetchAll(): Promise<void> {
-    const db = this.supa.db;
+    const db = await this.supa.db();
     const { data: auth } = await db.auth.getSession();
     const me = auth.session?.user.id ?? null;
     const since = addDays(todayISO(), -HISTORY_DAYS);
@@ -248,8 +252,16 @@ export class DbService {
 
   /** Realtime: any change someone may see triggers one coalesced reload. */
   private listen(): void {
-    const db = this.supa.client;
-    if (!db) return;
+    this.supa
+      .load()
+      .then((db) => db && this.subscribe(db))
+      .catch(() => undefined); // offline: the poll below keeps retrying via refresh()
+    setInterval(() => {
+      if (document.visibilityState === 'visible') this.refresh().catch(() => undefined);
+    }, POLL_MS);
+  }
+
+  private subscribe(db: SupabaseClient): void {
     const soon = (external: boolean) => {
       if (external) this.remoteWrites.update((n) => n + 1);
       if (this.pending) clearTimeout(this.pending);
@@ -269,9 +281,6 @@ export class DbService {
       if (event === 'TOKEN_REFRESHED') return;
       soon(false);
     });
-    setInterval(() => {
-      if (document.visibilityState === 'visible') this.refresh().catch(() => undefined);
-    }, POLL_MS);
   }
 
   /** Marks the signed-in person's inbox as read. */
@@ -279,7 +288,7 @@ export class DbService {
     if (this.remote) {
       // Show it straight away; the server confirms in the background.
       this.state.update((s) => ({ ...s, notifications: s.notifications.map((n) => (n.user_id === userId ? { ...n, read: true } : n)) }));
-      const { error } = await this.supa.db.rpc('mark_notifications_read');
+      const { error } = await (await this.supa.db()).rpc('mark_notifications_read');
       if (error) throw toAppError(error);
       return;
     }

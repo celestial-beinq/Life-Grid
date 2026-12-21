@@ -25,9 +25,6 @@
 .calling-dept { margin: 0; font-size: 0.75rem; color: #8f9bc0; }
 .calling-foot { display: flex; gap: 1.5rem; margin-top: 1.3rem; padding-top: 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.82rem; color: #aab4d4; }
 .calling-foot b { color: #fff; font-size: 1.15rem; font-weight: 500; margin-right: 0.25rem; }
-.calling .flaps > span { background: rgba(255, 255, 255, 0.1); color: #fff; }
-.calling .flaps > span.sep { background: transparent; color: #8f9bc0; }
-.calling .flaps-emg > span { background: #fff; color: var(--alert); }
 .stage-board { min-width: 0; grid-column: 2; grid-row: 1 / span 2; }
 .stage-toast { position: absolute; top: 0.6rem; right: 1.5rem; margin: 0; z-index: 2; }
 .patient-card { grid-column: 1; grid-row: 2; align-self: start; position: relative; margin: -1.25rem -0.5rem 0 1.75rem; z-index: 2; background: var(--paper); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); padding: 1rem 1.1rem; }

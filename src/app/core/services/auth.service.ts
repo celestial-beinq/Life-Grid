@@ -73,9 +73,10 @@ export class AuthService {
   private readonly ready$ = toObservable(this.ready);
 
   constructor() {
-    const client = this.supa.client;
-    if (!client) return;
-    client.auth.onAuthStateChange((_event, session) => this.sessionId.set(session?.user.id ?? null));
+    this.supa
+      .load()
+      .then((client) => client?.auth.onAuthStateChange((_event, session) => this.sessionId.set(session?.user.id ?? null)))
+      .catch(() => this.sessionId.set(null)); // library couldn't load (offline): treat as signed out
   }
 
   /** Resolves when `ready` is true. */
@@ -104,7 +105,7 @@ export class AuthService {
   private async signInRemote(identifier: string, password: string, remember: boolean): Promise<Profile> {
     if (identifier.length > LIMITS.identifier || password.length > LIMITS.password) throw new Error(NO_MATCH);
     const id = identifier.trim().toLowerCase();
-    const client = this.supa.db;
+    const client = await this.supa.db();
     setRemember(remember);
     if (EMAIL_RE.test(id)) {
       const { error } = await client.auth.signInWithPassword({ email: id, password });
@@ -197,7 +198,7 @@ export class AuthService {
     const free = await this.supa.rpc<boolean>('phone_available', { p_phone: input.phone_number.trim() });
     if (!free) throw new Error('This phone number is already linked to an account. Sign in instead.');
     setRemember(true);
-    const { data, error } = await this.supa.db.auth.signUp({
+    const { data, error } = await (await this.supa.db()).auth.signUp({
       email,
       password: input.password,
       options: {
@@ -307,7 +308,10 @@ export class AuthService {
 
   async signOut(): Promise<void> {
     if (this.remote) {
-      await this.supa.client?.auth.signOut().catch(() => undefined);
+      await this.supa
+        .load()
+        .then((client) => client?.auth.signOut())
+        .catch(() => undefined);
       this.sessionId.set(null);
       this.router.navigateByUrl('/');
       await this.db.refresh().catch(() => undefined);
