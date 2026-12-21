@@ -79,8 +79,15 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
                 @case (1) {
                   <div class="sos-112">
                     <span class="t112-ico" aria-hidden="true"><i class="bi bi-telephone-fill"></i></span>
-                    <span class="t112-txt"><b>Not breathing, unconscious or bleeding heavily?</b> Call 112 first, then send this.</span>
-                    <a href="tel:112" class="t112-call">Call <span class="mono">112</span></a>
+                    @if (target()?.hospital; as th) {
+                      <span class="t112-txt"><b>Not breathing, unconscious or bleeding heavily?</b> Call {{ th.name }}’s emergency line now, then send this.</span>
+                      <a [href]="'tel:' + th.emergency_phone" class="t112-call" [attr.aria-label]="'Call ' + th.name + ' emergency line, ' + th.emergency_phone">
+                        <i class="bi bi-telephone-fill" aria-hidden="true"></i> <span class="mono">{{ th.emergency_phone }}</span>
+                      </a>
+                    } @else {
+                      <span class="t112-txt"><b>Not breathing, unconscious or bleeding heavily?</b> Call 112 first, then send this.</span>
+                      <a href="tel:112" class="t112-call">Call <span class="mono">112</span></a>
+                    }
                   </div>
 
                   <fieldset class="field">
