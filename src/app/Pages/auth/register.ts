@@ -1,15 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, LIMITS } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LocationService } from '../../core/services/location.service';
 import { AuthBrandComponent } from './auth-brand';
 
-type Field = 'full_name' | 'phone_number' | 'email' | 'password' | 'confirm' | 'agree';
-
-const matchPassword = (g: AbstractControl): ValidationErrors | null =>
-  g.get('password')?.value === g.get('confirm')?.value ? null : { mismatch: true };
+type Field = 'full_name' | 'phone_number' | 'email' | 'password' | 'agree';
 
 /** Pattern 3 — Form (auth), two steps. Patients self-register; staff are created by admins. */
 @Component({
@@ -37,21 +34,16 @@ export class RegisterPage {
     phone_number: [this.prefill.get('phone') ?? '', [Validators.required, Validators.pattern(/^\+?[0-9\s-]{10,16}$/)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(LIMITS.email)]],
   });
-  protected readonly security = this.fb.group(
-    {
-      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(LIMITS.password)]],
-      confirm: ['', Validators.required],
-      agree: [false, Validators.requiredTrue],
-    },
-    { validators: matchPassword },
-  );
+  protected readonly security = this.fb.group({
+    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(LIMITS.password)]],
+    agree: [false, Validators.requiredTrue],
+  });
 
   protected readonly messages: Record<Field, string> = {
     full_name: 'Enter your first and last name.',
     phone_number: 'Enter a phone number like 0803 123 4567.',
     email: 'Enter an email address like name@example.com.',
     password: `Use between 8 and ${LIMITS.password} characters.`,
-    confirm: 'The two passwords don’t match.',
     agree: 'Tick this to continue.',
   };
 
@@ -59,7 +51,6 @@ export class RegisterPage {
     const inDetails = name in this.details.controls;
     const c = inDetails ? this.details.get(name)! : this.security.get(name)!;
     const tried = this.tried()[inDetails ? 1 : 2];
-    if (name === 'confirm') return (c.touched || tried) && (c.invalid || this.security.hasError('mismatch'));
     return c.invalid && (c.touched || tried);
   }
 

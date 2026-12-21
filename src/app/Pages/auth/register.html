@@ -89,16 +89,6 @@
             @if (bad('password')) { <p class="err" id="pw-msg">{{ messages.password }}</p> }
           </div>
 
-          <div class="field">
-            <label for="confirm">Confirm password</label>
-            <div class="input-ico">
-              <i class="bi bi-lock" aria-hidden="true"></i>
-              <input id="confirm" [type]="showPw() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password"
-                     placeholder="Type it again" [class.bad]="bad('confirm')" aria-describedby="cf-err" />
-            </div>
-            @if (bad('confirm')) { <p class="err" id="cf-err">{{ messages.confirm }}</p> }
-          </div>
-
           <label class="check mt-3">
             <input type="checkbox" formControlName="agree" />
             I understand Life-Grid doesn’t replace emergency services (112).
