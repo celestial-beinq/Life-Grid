@@ -6,7 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DbService } from '../../core/services/db.service';
 import { HospitalService, fullName, initials } from '../../core/services/hospital.service';
-import { ROLE_LABEL, UserRole } from '../../core/models';
+import { Profile, ROLE_LABEL, UserRole } from '../../core/models';
 import { Paged, PagerComponent } from '../../shared/pager';
 
 type RoleFilter = UserRole | 'all';
@@ -52,6 +52,7 @@ type Field = 'role' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'h
                 <th scope="col" class="d-none d-md-table-cell">Facility</th>
                 <th scope="col" class="d-none d-lg-table-cell">Phone</th>
                 <th scope="col" class="d-none d-lg-table-cell">Joined</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -67,9 +68,16 @@ type Field = 'role' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'h
                   <td class="d-none d-md-table-cell">{{ hs.hospital(u.hospital_id)?.name ?? '' }}</td>
                   <td class="d-none d-lg-table-cell tabular">{{ u.phone_number }}</td>
                   <td class="d-none d-lg-table-cell">{{ u.created_at | date: 'd MMM y' }}</td>
+                  <td class="text-end">
+                    @if (u.role === 'doctor' || u.role === 'hospital_admin') {
+                      <button type="button" class="btn btn-quiet btn-sm text-nowrap" (click)="openReset(u)" [attr.aria-label]="'Reset password for ' + fullName(u)">
+                        <i class="bi bi-key" aria-hidden="true"></i> Reset password
+                      </button>
+                    }
+                  </td>
                 </tr>
               } @empty {
-                <tr><td colspan="5"><div class="empty"><h3>No users match</h3><p>Try another name, or switch the role filter to All.</p></div></td></tr>
+                <tr><td colspan="6"><div class="empty"><h3>No users match</h3><p>Try another name, or switch the role filter to All.</p></div></td></tr>
               }
             </tbody>
           </table>
@@ -77,6 +85,34 @@ type Field = 'role' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'h
         <app-pager [pager]="pg" noun="users" />
       </div>
     </div>
+
+    @if (resetFor(); as r) {
+      <div class="sheet-scrim" (click)="closeReset()"></div>
+      <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="rp-h" (keydown.escape)="closeReset()">
+        <div class="sheet-head">
+          <h2 id="rp-h">Reset password</h2>
+          <button type="button" class="btn btn-icon btn-ghost" aria-label="Close" (click)="closeReset()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <form class="sheet-body" (ngSubmit)="saveReset()" novalidate>
+          <p class="mb-3">
+            <span class="fw-medium">{{ fullName(r) }}</span> · {{ label[r.role] }}<br />
+            <span class="text-meta">{{ r.email }}</span>
+          </p>
+          <p class="text-small mb-3">Their current password stops working straight away. Nobody can see a password, so give them this new one yourself. They must choose their own the next time they sign in.</p>
+          <div class="mb-4">
+            <label class="form-label" for="rp-pw">New temporary password</label>
+            <input id="rp-pw" name="rp-pw" type="text" class="form-control" maxlength="72" autocomplete="new-password" spellcheck="false"
+                   [value]="resetPw()" (input)="resetPw.set($any($event.target).value); resetErr.set(null)" [class.is-invalid]="!!resetErr()" />
+            @if (resetErr(); as msg) { <div class="invalid-feedback d-block">{{ msg }}</div> }
+            @else { <div class="form-text">At least 8 characters. Don’t reuse a password you’ve given anyone else.</div> }
+          </div>
+          <div class="d-flex gap-2 justify-content-end">
+            <button type="button" class="btn btn-quiet" (click)="closeReset()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Resetting…' : 'Reset password' }}</button>
+          </div>
+        </form>
+      </aside>
+    }
 
     @if (open()) {
       <div class="sheet-scrim" (click)="close()"></div>
@@ -225,6 +261,36 @@ export class AdminUsersPage {
     const c = this.form.controls[f];
     const missingDept = f === 'department_id' && this.isDoctor() && !c.value;
     return (c.invalid || missingDept) && (c.touched || this.submitted());
+  }
+
+  protected readonly resetFor = signal<Profile | null>(null);
+  protected readonly resetPw = signal('');
+  protected readonly resetErr = signal<string | null>(null);
+
+  protected openReset(u: Profile): void {
+    this.resetPw.set('');
+    this.resetErr.set(null);
+    this.resetFor.set(u);
+  }
+
+  protected closeReset(): void {
+    this.resetFor.set(null);
+  }
+
+  protected async saveReset(): Promise<void> {
+    const u = this.resetFor();
+    if (!u || this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.auth.resetStaffPassword(u.id, u.email, this.resetPw());
+    } catch (e) {
+      this.resetErr.set((e as Error).message);
+      return;
+    } finally {
+      this.busy.set(false);
+    }
+    this.toast.show(`Password reset for ${fullName(u)}. Give them the new temporary password; they’ll choose their own at next sign-in.`, 'success');
+    this.closeReset();
   }
 
   protected close(): void {

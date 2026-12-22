@@ -18,6 +18,7 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
 | `clear-sample-activity.sql` | Empties the dashboards after testing: deletes every appointment, queue token, emergency, note, notification and audit entry, and SOS guest records. Keeps hospitals, departments, schedules and accounts. Permanent; run it in the SQL Editor. |
 | `functions/notify` | Sends notifications by SMS (Termii) and email (Resend). |
 | `functions/create-account` | Admin only: creates a doctor or hospital staff login with a temporary password, then gives it its role and hospital. |
+| `functions/reset-password` | Admin only: gives a doctor or hospital staff member a new temporary password. |
 | `functions/phone-login` | Signs in with a phone number and password without exposing anyone's email. |
 
 ## Set up a project
@@ -35,7 +36,7 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
 4. In **SQL Editor**, run `seed.sql`. It adds 3 hospitals and their departments and makes that user the admin. It stops with a message if the admin user is missing. It empties the Life-Grid tables first, so run it only when starting fresh.
 
    Optional test accounts: create `patient@lifegrid.ng`, `doctor@lifegrid.ng` or `triage@lifegrid.ng` the same way before running `seed.sql`, and it links them as a patient, a doctor and hospital staff. Otherwise make them in the app (step 6).
-5. Deploy the `create-account` Edge Function (see [Edge Functions](#edge-functions)), so the admin can add doctors and staff.
+5. Deploy the `create-account` and `reset-password` Edge Functions (see [Edge Functions](#edge-functions)), so the admin can add doctors and staff and reset their passwords.
 6. Accounts from now on:
 
    | Role | Who creates it |
@@ -46,6 +47,8 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
    | Patient | The patient, on **Create account** |
 
    The admin picks a temporary password and gives it to the person. They must choose their own the first time they sign in.
+
+   If a doctor or staff member forgets their password, the admin uses **Reset password** on their row in **Users** to give them a new temporary one. Nobody can see a password, the admin included: Supabase stores only a hash.
 7. Work through the [dashboard checklist](#dashboard-checklist) below.
 
 ## Edge Functions
@@ -56,6 +59,7 @@ These steps use the [Supabase CLI](https://supabase.com/docs/guides/cli):
 npx supabase login
 npx supabase link --project-ref <your-project-ref>
 npx supabase functions deploy create-account   # needed for the admin to add doctors and staff
+npx supabase functions deploy reset-password   # needed for the admin to reset their passwords
 npx supabase functions deploy notify
 npx supabase functions deploy phone-login
 npx supabase secrets set NOTIFY_WEBHOOK_SECRET=<a random string of 32+ characters>
@@ -95,6 +99,7 @@ Without SMS or email keys, notifications still appear in the app's inbox.
 ### What the Edge Functions do
 
 - `create-account` verifies the caller's token and admin role before creating anything, and removes the new login again if the profile can't be created.
+- `reset-password` verifies the caller's token and admin role, and `admin_mark_password_reset` refuses anything but doctor and staff accounts. Every reset is in the audit log, and the person must choose their own password at next sign-in.
 - `phone-login` counts every attempt with `login_gate` before looking anything up. Every reply takes at least 0.9 s and uses one generic error, so it doesn't reveal which phone numbers have accounts. Set `ALLOWED_ORIGINS` to your site's address so only your site can call it from a browser.
 - `notify` checks the webhook secret in constant time and won't run with a secret shorter than 32 characters. It re-reads the notification from the database instead of trusting the request body.
 

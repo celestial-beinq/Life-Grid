@@ -131,6 +131,12 @@ describe('services', () => {
       await expect(auth.createStaffAccount(staff({ password: 'kemi.ade-99' }))).rejects.toThrow(/email name/);
     });
 
+    it('checks a reset password before asking the server', async () => {
+      const auth = TestBed.inject(AuthService);
+      await expect(auth.resetStaffPassword('u-dr-musa', 'ibrahim.musa@example.test', 'short')).rejects.toThrow(/at least 8/);
+      await expect(auth.resetStaffPassword('u-dr-musa', 'ibrahim.musa@example.test', 'password123')).rejects.toThrow(/too easy/);
+    });
+
     it('rates passwords the same way everywhere', () => {
       expect(passwordProblem('short')).toMatch(/at least 8/);
       expect(passwordProblem('x'.repeat(73))).toMatch(/at most 72/);

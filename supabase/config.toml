@@ -12,3 +12,7 @@ verify_jwt = false
 # Admin creates doctor and staff accounts. Needs a signed-in user's token.
 [functions.create-account]
 verify_jwt = true
+
+# Admin resets a doctor's or staff member's password. Needs a signed-in user's token.
+[functions.reset-password]
+verify_jwt = true

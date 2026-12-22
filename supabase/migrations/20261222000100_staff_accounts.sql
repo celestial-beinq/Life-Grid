@@ -1,4 +1,4 @@
--- Staff accounts. Run after 20261221000100_queue_board.sql. Safe to run more than once.
+-- Staff accounts and password resets. Run after 20261221000100_queue_board.sql. Safe to run more than once.
 --
 -- Who creates which account:
 --   * Patients sign themselves up on the register page (handle_new_user).
@@ -66,3 +66,27 @@ revoke execute on function public.admin_create_profile(uuid, uuid, text, text, t
 grant execute on function public.admin_create_profile(uuid, uuid, text, text, text, text, public.user_role, uuid, uuid, text) to service_role;
 revoke execute on function public.password_changed() from public, anon;
 grant execute on function public.password_changed() to authenticated;
+
+-- Called only by the reset-password Edge Function (service role), before it
+-- sets the new temporary password. Only doctor and hospital staff accounts can
+-- be reset this way; the person must choose their own password at next sign-in.
+create or replace function public.admin_mark_password_reset(p_caller uuid, p_user uuid) returns public.profiles
+language plpgsql security definer set search_path = public as $$
+declare target public.profiles;
+begin
+  if not exists (select 1 from public.profiles where id = p_caller and role = 'system_admin' and not is_guest) then
+    perform public.not_allowed('Only an admin can reset passwords.');
+  end if;
+  select * into target from public.profiles where id = p_user and not is_guest for update;
+  if not found or target.role not in ('doctor', 'hospital_admin') then
+    perform public.fail('Only doctor and hospital staff passwords can be reset here. Patients use “Forgot password” on the sign-in page.');
+  end if;
+  update public.profiles set must_change_password = true where id = p_user returning * into target;
+  perform public.log_audit(p_caller, 'Reset password', 'profile', target.id::text, target.email);
+  perform public.push_notification(target.id, 'Your password was reset',
+    'An administrator gave you a temporary password. Choose your own when you next sign in.', array['in_app']);
+  return target;
+end $$;
+
+revoke execute on function public.admin_mark_password_reset(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.admin_mark_password_reset(uuid, uuid) to service_role;
