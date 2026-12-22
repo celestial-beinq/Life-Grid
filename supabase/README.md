@@ -111,7 +111,7 @@ Do these in your Supabase project; they can't be set from SQL:
 2. **Authentication → Sign In / Providers → Email:** turn **Confirm email** on for real use. Turn it off only for a classroom demo.
 3. **Authentication → Policies (Passwords):** set the minimum length to 8 and require letters and digits. Turn on **leaked password protection** if your plan has it.
 4. **Authentication → Rate Limits:** phone sign-ins all reach Auth from the `phone-login` function's address, so raise **sign-ins per 5 minutes** to about 150. `login_gate` already limits each person and connection.
-5. **Authentication → URL Configuration:** set **Site URL** to your deployed address, and list only your own addresses under **Redirect URLs**.
+5. **Authentication → URL Configuration:** set **Site URL** to your deployed address, and list only your own addresses under **Redirect URLs**. Patients' "Forgot password" links open `/reset-password`, so add `http://localhost:4200/reset-password` and `https://<your-domain>/reset-password` there. Under **Emails → Reset Password** the default template works; links expire after an hour (**Auth → Providers → Email → Email OTP Expiration**).
 6. **Secrets:** `npx supabase secrets set NOTIFY_WEBHOOK_SECRET=$(openssl rand -hex 32) ALLOWED_ORIGINS=https://your-site.example`.
 7. **Your Supabase account:** turn on two-factor authentication.
 8. **Advisors → Security Advisor:** run it after the migrations. It flags the three public views (`staff_directory`, `booked_slots`, `consult_averages`) as "security definer views". That is deliberate: they expose only the listed columns.

@@ -45,6 +45,7 @@
 
         <div class="row-between">
           <label class="check"><input type="checkbox" formControlName="remember" /> Remember me</label>
+          <a routerLink="/forgot-password" [queryParams]="resetQuery()" class="forgot">Forgot password?</a>
         </div>
 
         <button type="submit" class="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>

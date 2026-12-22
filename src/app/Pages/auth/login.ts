@@ -37,6 +37,12 @@ export class LoginPage {
 
   protected readonly busy = signal(false);
 
+  /** Carries a typed email over to the reset page (phone numbers aren't used there). */
+  protected resetQuery(): Record<string, string> {
+    const id = this.form.controls.identifier.value.trim();
+    return id.includes('@') ? { email: id } : {};
+  }
+
   protected async submit(): Promise<void> {
     this.submitted.set(true);
     this.error.set(null);
