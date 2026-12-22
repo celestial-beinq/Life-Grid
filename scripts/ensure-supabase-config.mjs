@@ -2,8 +2,8 @@
 //
 // The file is git-ignored so project keys never reach GitHub. On a fresh
 // clone or a hosting service it is written from the SUPABASE_URL and
-// SUPABASE_KEY environment variables; with neither set, the app runs on its
-// built-in demo data. An existing file is never touched.
+// SUPABASE_KEY environment variables; with neither set, the app builds but shows
+// that it isn't connected to a database. An existing file is never touched.
 import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,4 +18,4 @@ if (key.startsWith('sb_secret_') || /service_role/.test(Buffer.from(key.split('.
   process.exit(1);
 }
 writeFileSync(target, `// Written by scripts/ensure-supabase-config.mjs. Git-ignored.\nexport const supabaseConfig = {\n  url: ${JSON.stringify(url)},\n  key: ${JSON.stringify(key)},\n};\n`);
-console.log(url ? 'Wrote supabase.config.ts from environment variables.' : 'No Supabase keys set: the app will use its built-in demo data.');
+console.log(url ? 'Wrote supabase.config.ts from environment variables.' : 'No Supabase keys set: the app will show that it isn’t connected to a database.');
