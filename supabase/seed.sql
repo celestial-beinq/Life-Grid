@@ -1,13 +1,21 @@
--- Life-Grid starting data: 3 hospitals and 3 staff/patient accounts. Nothing else:
--- no sample bookings, queues, emergencies or notifications.
+-- Life-Grid starting data: 3 hospitals with departments, and the admin account.
+-- Nothing else: no sample bookings, queues, emergencies or notifications.
+--
+-- Who makes which account:
+--   * Admin: you, once, in the Supabase dashboard (below).
+--   * Doctors and hospital staff: the admin, from Users -> Add doctor or staff in the app.
+--   * Patients: themselves, on the app's Create account page.
 --
 -- No password is stored here. Before you run this file:
 --   1. Run the migrations (or setup-all.sql).
---   2. In Supabase, open Authentication -> Users -> Add user -> Create new user
---      and create the three emails listed under "Accounts" below, each with a
---      password of your own. Tick "Auto Confirm User".
---   3. Run this file in the SQL Editor. It links each user to their role and
---      hospital. If you used different emails, change them below first.
+--   2. In Supabase, open Authentication -> Users -> Add user -> Create new user,
+--      create admin@lifegrid.ng with a password of your own, and tick
+--      "Auto Confirm User". (Use another email? Change it below first.)
+--   3. Run this file in the SQL Editor.
+--
+-- Optional test accounts: if you also create patient@lifegrid.ng,
+-- doctor@lifegrid.ng or triage@lifegrid.ng in Authentication the same way,
+-- this file links them too. Skip them to make those accounts in the app instead.
 --
 -- WARNING: this empties every Life-Grid table first. Sign-in users in
 -- Authentication are kept; anyone not listed below loses their profile.
@@ -46,18 +54,18 @@ create temporary table seed_accounts (
 ) on commit drop;
 
 insert into seed_accounts values
+  ('admin@lifegrid.ng',   'Life-Grid', 'Admin', '+234 803 000 0001', 'system_admin', null, null, null),
   ('patient@lifegrid.ng', 'Ada',   'Okafor', '+234 803 000 1101', 'patient',        null, null, null),
   ('doctor@lifegrid.ng',  'Tunde', 'Bakare', '+234 803 000 2201', 'doctor',         '6a1f0c3e-2b4d-4e8f-9a01-000000000001', '6a1f0c3e-2b4d-4e8f-9a02-000000000101', 'Dr.'),
   ('triage@lifegrid.ng',  'Ngozi', 'Eze',    '+234 803 000 3301', 'hospital_admin', '6a1f0c3e-2b4d-4e8f-9a01-000000000001', null, null);
 
+-- The admin is required; the other three are optional test accounts.
 do $$
-declare missing text;
 begin
-  select string_agg(s.email, ', ') into missing
-  from seed_accounts s
-  where not exists (select 1 from auth.users u where lower(u.email) = lower(s.email));
-  if missing is not null then
-    raise exception 'Create these users in Authentication -> Users first, then run seed.sql again: %', missing;
+  if not exists (
+    select 1 from auth.users u join seed_accounts s on lower(u.email) = lower(s.email) where s.role = 'system_admin'
+  ) then
+    raise exception 'Create the admin user (admin@lifegrid.ng) in Authentication -> Users first, then run seed.sql again.';
   end if;
 end $$;
 
