@@ -65,6 +65,16 @@ export function passwordProblem(pw: string, email = ''): string | null {
   return null;
 }
 
+/** The reason in a Supabase email link that failed, e.g. "#error_code=otp_expired". */
+function linkError(): string | null {
+  const params = new URLSearchParams(location.hash.replace(/^#/, '') + '&' + location.search.replace(/^\?/, ''));
+  const code = params.get('error_code') ?? params.get('error');
+  if (!code) return null;
+  return code === 'otp_expired'
+    ? 'This reset link has expired or was already used. Ask for a new one below.'
+    : 'This reset link didn’t work. Ask for a new one below.';
+}
+
 /** Sign-in, registration and the current user, through Supabase Auth. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -87,10 +97,30 @@ export class AuthService {
   });
   private readonly ready$ = toObservable(this.ready);
 
+  /**
+   * True after someone opens the link from a "Forgot password" email: they are
+   * signed in by that link and may set a new password on /reset-password.
+   * Read from the URL at start-up, because the Supabase client removes the
+   * link's tokens from the address bar as soon as it has used them.
+   */
+  readonly recovering = signal(this.browser && /(^|[#&?])type=recovery(&|$)/.test(location.hash + location.search));
+  /** Why a reset link didn't work (expired or already used), from the link itself. */
+  readonly recoveryError = signal<string | null>(this.browser ? linkError() : null);
+
   constructor() {
     this.supa
       .load()
-      .then((client) => client?.auth.onAuthStateChange((_event, session) => this.sessionId.set(session?.user.id ?? null)))
+      .then((client) =>
+        client?.auth.onAuthStateChange((event, session) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            this.recovering.set(true);
+            // The link may land elsewhere (e.g. the Site URL); the new password is chosen here.
+            if (location.pathname !== '/reset-password') setTimeout(() => this.router.navigateByUrl('/reset-password'));
+          }
+          if (event === 'SIGNED_OUT') this.recovering.set(false);
+          this.sessionId.set(session?.user.id ?? null);
+        }),
+      )
       .catch(() => this.sessionId.set(null)); // library couldn't load (offline): treat as signed out
   }
 
@@ -257,6 +287,43 @@ export class AuthService {
       throw toAppError(error);
     }
     await this.supa.rpc('password_changed');
+    await this.db.refresh();
+  }
+
+  /**
+   * "Forgot password": emails a one-time link to /reset-password. Says the
+   * same thing whether or not the email has an account, so the form can't be
+   * used to find out who is registered.
+   */
+  async requestPasswordReset(email: string): Promise<void> {
+    const address = email.trim().toLowerCase();
+    if (address.length > LIMITS.email || !EMAIL_RE.test(address)) throw new Error('Enter a valid email address.');
+    const client = await this.supa.db();
+    const { error } = await client.auth.resetPasswordForEmail(address, { redirectTo: `${location.origin}/reset-password` });
+    if (!error) return;
+    if (error.status === 429) throw new RateLimitedError('Too many reset emails. Wait a few minutes, then try again.');
+    // Unknown address and similar are deliberately not reported.
+    if (error.status && error.status < 500) return;
+    throw toAppError(error);
+  }
+
+  /** Sets a new password after opening the link from a reset email. */
+  async resetPassword(password: string): Promise<void> {
+    const me = this.user();
+    if (!me || !this.recovering()) throw new Error('This reset link has expired. Ask for a new one.');
+    const problem = passwordProblem(password, me.email);
+    if (problem) throw new Error(problem);
+    const client = await this.supa.db();
+    const { error } = await client.auth.updateUser({ password });
+    if (error) {
+      if (/different|same/i.test(error.message)) throw new Error('Choose a password different from your old one.');
+      if (/password/i.test(error.message)) throw new Error('That password isn’t strong enough. Use at least 8 characters with letters and numbers.');
+      if (error.status === 401 || /session|jwt/i.test(error.message)) throw new Error('This reset link has expired. Ask for a new one.');
+      throw toAppError(error);
+    }
+    // A temporary password from an admin is replaced too.
+    if (me.must_change_password) await this.supa.rpc('password_changed');
+    this.recovering.set(false);
     await this.db.refresh();
   }
 
