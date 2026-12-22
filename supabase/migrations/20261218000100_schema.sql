@@ -1,17 +1,18 @@
 -- Life-Grid schema (Chapter 3 data dictionary, 3.6.2).
 -- Field names match src/app/core/models.ts so the Angular models map 1:1.
+-- Safe to run more than once: anything that already exists is left as it is.
 
 create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------------------
 -- Types
 -- ---------------------------------------------------------------------------
-create type public.user_role as enum ('patient', 'doctor', 'hospital_admin', 'system_admin');
-create type public.appointment_status as enum ('scheduled', 'confirmed', 'cancelled', 'completed', 'no_show');
-create type public.emergency_status as enum ('pending', 'accepted', 'declined', 'cancelled');
-create type public.severity as enum ('critical', 'urgent', 'standard');
-create type public.queue_status as enum ('waiting', 'called', 'in_consultation', 'completed', 'no_show');
-create type public.queue_type as enum ('regular', 'emergency');
+do $$ begin create type public.user_role as enum ('patient', 'doctor', 'hospital_admin', 'system_admin'); exception when duplicate_object then null; end $$;
+do $$ begin create type public.appointment_status as enum ('scheduled', 'confirmed', 'cancelled', 'completed', 'no_show'); exception when duplicate_object then null; end $$;
+do $$ begin create type public.emergency_status as enum ('pending', 'accepted', 'declined', 'cancelled'); exception when duplicate_object then null; end $$;
+do $$ begin create type public.severity as enum ('critical', 'urgent', 'standard'); exception when duplicate_object then null; end $$;
+do $$ begin create type public.queue_status as enum ('waiting', 'called', 'in_consultation', 'completed', 'no_show'); exception when duplicate_object then null; end $$;
+do $$ begin create type public.queue_type as enum ('regular', 'emergency'); exception when duplicate_object then null; end $$;
 
 -- "Today" is a hospital day in Nigeria, whatever the server's time zone.
 create or replace function public.today_ng() returns date
@@ -34,7 +35,7 @@ language sql immutable as $$ select split_part(t, ':', 1)::int * 60 + split_part
 -- ---------------------------------------------------------------------------
 -- Tables
 -- ---------------------------------------------------------------------------
-create table public.hospitals (
+create table if not exists public.hospitals (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(btrim(name)) between 1 and 120),
   address text not null check (char_length(btrim(address)) between 1 and 200),
@@ -49,9 +50,9 @@ create table public.hospitals (
   created_at timestamptz not null default now(),
   constraint beds_within_total check (beds_available <= beds_total and icu_available <= beds_total)
 );
-create unique index hospitals_name_key on public.hospitals (lower(btrim(name)));
+create unique index if not exists hospitals_name_key on public.hospitals (lower(btrim(name)));
 
-create table public.departments (
+create table if not exists public.departments (
   id uuid primary key default gen_random_uuid(),
   hospital_id uuid not null references public.hospitals (id) on delete cascade,
   name text not null check (char_length(btrim(name)) between 1 and 80),
@@ -59,11 +60,11 @@ create table public.departments (
   created_at timestamptz not null default now(),
   unique (hospital_id, code)
 );
-create unique index departments_name_key on public.departments (hospital_id, lower(name));
+create unique index if not exists departments_name_key on public.departments (hospital_id, lower(name));
 
 -- One row per person. For real accounts id = auth.users.id (made by a trigger
 -- on sign-up). SOS guests have no auth user: they can't sign in.
-create table public.profiles (
+create table if not exists public.profiles (
   id uuid primary key default gen_random_uuid(),
   first_name text not null check (char_length(first_name) between 1 and 60),
   last_name text not null check (char_length(last_name) between 1 and 60),
@@ -80,13 +81,13 @@ create table public.profiles (
   constraint staff_have_hospital check (role in ('patient', 'system_admin') or hospital_id is not null),
   constraint guests_are_patients check (not is_guest or role = 'patient')
 );
-create unique index profiles_email_key on public.profiles (lower(email)) where email <> '';
+create unique index if not exists profiles_email_key on public.profiles (lower(email)) where email <> '';
 -- A phone belongs to one real account; SOS guest records never block it.
-create unique index profiles_phone_account_key on public.profiles (phone_key) where not is_guest;
-create unique index profiles_phone_guest_key on public.profiles (phone_key) where is_guest;
-create index profiles_hospital_idx on public.profiles (hospital_id);
+create unique index if not exists profiles_phone_account_key on public.profiles (phone_key) where not is_guest;
+create unique index if not exists profiles_phone_guest_key on public.profiles (phone_key) where is_guest;
+create index if not exists profiles_hospital_idx on public.profiles (hospital_id);
 
-create table public.doctor_schedules (
+create table if not exists public.doctor_schedules (
   id uuid primary key default gen_random_uuid(),
   doctor_id uuid not null references public.profiles (id) on delete cascade,
   day_of_week int not null check (day_of_week between 0 and 6), -- 0 = Sunday
@@ -97,7 +98,7 @@ create table public.doctor_schedules (
   constraint schedule_fits_a_slot check (public.hhmm_minutes(end_time) - public.hhmm_minutes(start_time) >= slot_duration_minutes)
 );
 
-create table public.appointments (
+create table if not exists public.appointments (
   id uuid primary key default gen_random_uuid(),
   patient_id uuid not null references public.profiles (id) on delete cascade,
   hospital_id uuid not null references public.hospitals (id),
@@ -111,12 +112,12 @@ create table public.appointments (
   created_at timestamptz not null default now()
 );
 -- FR-03: a doctor's slot can be held by one live booking only, even under a race.
-create unique index appointments_one_per_slot on public.appointments (doctor_id, appointment_date, appointment_time)
+create unique index if not exists appointments_one_per_slot on public.appointments (doctor_id, appointment_date, appointment_time)
   where status <> 'cancelled';
-create index appointments_patient_idx on public.appointments (patient_id, appointment_date);
-create index appointments_hospital_idx on public.appointments (hospital_id, appointment_date);
+create index if not exists appointments_patient_idx on public.appointments (patient_id, appointment_date);
+create index if not exists appointments_hospital_idx on public.appointments (hospital_id, appointment_date);
 
-create table public.emergency_requests (
+create table if not exists public.emergency_requests (
   id uuid primary key default gen_random_uuid(),
   reference text not null unique,
   patient_id uuid not null references public.profiles (id) on delete cascade,
@@ -137,10 +138,10 @@ create table public.emergency_requests (
   decided_at timestamptz
 );
 -- One open request per person at a time.
-create unique index emergency_one_pending on public.emergency_requests (patient_id) where status = 'pending';
-create index emergency_hospital_idx on public.emergency_requests (hospital_id, created_at desc);
+create unique index if not exists emergency_one_pending on public.emergency_requests (patient_id) where status = 'pending';
+create index if not exists emergency_hospital_idx on public.emergency_requests (hospital_id, created_at desc);
 
-create table public.queue_entries (
+create table if not exists public.queue_entries (
   id uuid primary key default gen_random_uuid(),
   hospital_id uuid not null references public.hospitals (id),
   department_id uuid references public.departments (id),
@@ -161,17 +162,17 @@ create table public.queue_entries (
   completed_at timestamptz,
   unique (hospital_id, queue_date, queue_type, token_number)
 );
-create index queue_day_idx on public.queue_entries (hospital_id, queue_date, status);
-create index queue_doctor_idx on public.queue_entries (doctor_id, status);
+create index if not exists queue_day_idx on public.queue_entries (hospital_id, queue_date, status);
+create index if not exists queue_doctor_idx on public.queue_entries (doctor_id, status);
 
 -- Consultation notes are clinical, so they live apart from the public queue board.
-create table public.consult_notes (
+create table if not exists public.consult_notes (
   queue_entry_id uuid primary key references public.queue_entries (id) on delete cascade,
   notes text not null check (char_length(notes) <= 2000),
   updated_at timestamptz not null default now()
 );
 
-create table public.notifications (
+create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles (id) on delete cascade,
   title text not null,
@@ -180,9 +181,9 @@ create table public.notifications (
   read boolean not null default false,
   created_at timestamptz not null default now()
 );
-create index notifications_user_idx on public.notifications (user_id, created_at desc);
+create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
 
-create table public.audit_log (
+create table if not exists public.audit_log (
   id uuid primary key default gen_random_uuid(),
   actor_id uuid references public.profiles (id) on delete set null,
   action text not null,
@@ -191,11 +192,11 @@ create table public.audit_log (
   detail text not null default '',
   created_at timestamptz not null default now()
 );
-create index audit_created_idx on public.audit_log (created_at desc);
+create index if not exists audit_created_idx on public.audit_log (created_at desc);
 
 -- Throttle for the public SOS button (no account, so limit by phone).
-create table public.sos_attempts (
+create table if not exists public.sos_attempts (
   phone_key text not null,
   created_at timestamptz not null default now()
 );
-create index sos_attempts_idx on public.sos_attempts (phone_key, created_at);
+create index if not exists sos_attempts_idx on public.sos_attempts (phone_key, created_at);
