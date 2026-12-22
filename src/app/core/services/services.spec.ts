@@ -5,7 +5,7 @@ import { SupabaseService } from './supabase.service';
 import { QueueService } from './queue.service';
 import { AppointmentService } from './appointment.service';
 import { EmergencyService } from './emergency.service';
-import { AuthService } from './auth.service';
+import { AuthService, passwordProblem } from './auth.service';
 import { fixtures } from '../../../testing/fixtures';
 import { addDays, todayISO } from '../utils';
 
@@ -113,6 +113,28 @@ describe('services', () => {
       await expect(auth.register(reg('aaaaaaaaaa'))).rejects.toThrow(/too easy/);
       await expect(auth.register(reg('ada.okafor-2026'))).rejects.toThrow(/email name/);
       expect(rpc).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('staff accounts', () => {
+    const staff = (patch: Record<string, string> = {}) => ({
+      first_name: 'Kemi', last_name: 'Ade', email: 'kemi.ade@example.test', phone_number: '0803 222 3344',
+      password: 'Harbour-lamp-42', role: 'doctor' as const, hospital_id: 'h-lagos-island', department_id: 'd-lagos-gen', ...patch,
+    });
+
+    it('checks the form before asking the server to create the login', async () => {
+      const auth = TestBed.inject(AuthService);
+      await expect(auth.createStaffAccount(staff({ email: 'nope' }))).rejects.toThrow(/valid email/);
+      await expect(auth.createStaffAccount(staff({ hospital_id: '' }))).rejects.toThrow(/hospital/);
+      await expect(auth.createStaffAccount(staff({ department_id: '' }))).rejects.toThrow(/department/);
+      await expect(auth.createStaffAccount(staff({ password: '12345678' }))).rejects.toThrow(/too easy/);
+      await expect(auth.createStaffAccount(staff({ password: 'kemi.ade-99' }))).rejects.toThrow(/email name/);
+    });
+
+    it('rates passwords the same way everywhere', () => {
+      expect(passwordProblem('short')).toMatch(/at least 8/);
+      expect(passwordProblem('x'.repeat(73))).toMatch(/at most 72/);
+      expect(passwordProblem('Harbour-lamp-42', 'kemi@example.test')).toBeNull();
     });
   });
 });
