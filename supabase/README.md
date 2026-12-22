@@ -13,6 +13,7 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
 | `migrations/…_grants.sql` | Read access for the API roles, table by table. Newer Supabase projects grant nothing on new tables by default; Row Level Security still filters the rows. |
 | `migrations/…_queue_board.sql` | The public queue board as a view (`queue_board`) with no patient columns. `queue_entries` itself is readable only by the patient and their facility's staff, and a `queue_board_pulse` table keeps the board live over Realtime without broadcasting queue rows. |
 | `seed.sql` | Starting data: 3 hospitals with departments, and 3 accounts (patient, doctor, hospital admin) linked by email to users you create in Supabase Auth. No sample activity and no passwords. |
+| `reset.sql` | Removes every Life-Grid table, view, type and function so the setup can run again from scratch. Keeps the users in Authentication. Permanent; run it in the SQL Editor, then `setup-all.sql`, then `seed.sql`. |
 | `clear-sample-activity.sql` | Empties the dashboards after testing: deletes every appointment, queue token, emergency, note, notification and audit entry, and SOS guest records. Keeps hospitals, departments, schedules and accounts. Permanent; run it in the SQL Editor. |
 | `functions/notify` | Sends notifications by SMS (Termii) and email (Resend). |
 | `functions/phone-login` | Signs in with a phone number and password without exposing anyone's email. |
