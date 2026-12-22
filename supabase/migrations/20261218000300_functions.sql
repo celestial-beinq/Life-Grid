@@ -77,6 +77,13 @@ declare m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
 begin
   -- Seeded staff already have a profile (checks run before ON CONFLICT, so skip early).
   if exists (select 1 from public.profiles where id = new.id) then return new; end if;
+  -- Users added in the Supabase dashboard carry no sign-up details (name, phone).
+  -- Leave them without a profile so creating them doesn't fail; seed.sql gives
+  -- the staff accounts their profile and role. The app's register form always
+  -- sends these details.
+  if btrim(coalesce(m ->> 'first_name', '')) = '' or btrim(coalesce(m ->> 'phone_number', '')) = '' then
+    return new;
+  end if;
   insert into public.profiles (id, first_name, last_name, email, phone_number, role, account_type)
   values (
     new.id,

@@ -8,7 +8,6 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:Life-Grid": "node dist/Life-Grid/server/server.mjs",
-    "db:seed-sql": "node scripts/gen-seed.mjs",
     "prestart": "node scripts/ensure-supabase-config.mjs",
     "prebuild": "node scripts/ensure-supabase-config.mjs",
     "pretest": "node scripts/ensure-supabase-config.mjs",

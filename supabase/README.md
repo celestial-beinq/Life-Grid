@@ -12,8 +12,8 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
 | `migrations/…_hardening.sql` | Rate limits, the SOS private key, a name-free public queue board, an append-only audit log, and private-by-default grants. See [Security](#security). |
 | `migrations/…_grants.sql` | Read access for the API roles, table by table. Newer Supabase projects grant nothing on new tables by default; Row Level Security still filters the rows. |
 | `migrations/…_queue_board.sql` | The public queue board as a view (`queue_board`) with no patient columns. `queue_entries` itself is readable only by the patient and their facility's staff, and a `queue_board_pulse` table keeps the board live over Realtime without broadcasting queue rows. |
-| `seed.sql` | Demo data (17 hospitals, 84 accounts, today's live queue). Generated; rebuild with `npm run db:seed-sql`. |
-| `clear-sample-activity.sql` | Empties the dashboards: deletes every appointment, queue token, emergency, note, notification and audit entry, the 12 sample patients and SOS guest records. Keeps hospitals, departments, schedules, staff and the four demo sign-in accounts. Permanent; run it in the SQL Editor. |
+| `seed.sql` | Starting data: 3 hospitals with departments, and 3 accounts (patient, doctor, hospital admin) linked by email to users you create in Supabase Auth. No sample activity and no passwords. |
+| `clear-sample-activity.sql` | Empties the dashboards after testing: deletes every appointment, queue token, emergency, note, notification and audit entry, and SOS guest records. Keeps hospitals, departments, schedules and accounts. Permanent; run it in the SQL Editor. |
 | `functions/notify` | Sends notifications by SMS (Termii) and email (Resend). |
 | `functions/phone-login` | Signs in with a phone number and password without exposing anyone's email. |
 
@@ -27,16 +27,17 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
    4. `migrations/20261218000400_hardening.sql`
    5. `migrations/20261218000500_grants.sql`
    6. `migrations/20261221000100_queue_board.sql`
-   7. `seed.sql`. Run `npm run db:seed-sql` first so "today" in the demo is today. This empties the Life-Grid tables, so only use it on a demo project. **Before running it,** replace `CHOOSE-A-PASSWORD` on its `set_config` line with a password of your own (10+ characters) in the SQL Editor. Don't save that change back to git: this repository is public. The seed refuses to run with the placeholder.
-3. Work through the [dashboard checklist](#dashboard-checklist) below.
-4. Every demo account signs in with the password you chose in step 2.7:
+3. Open **Authentication → Users → Add user → Create new user** and create these three users, each with a password of your own. Tick **Auto Confirm User**. No password is stored anywhere in this repository.
 
    | Role | Email |
    | --- | --- |
    | Patient | patient@lifegrid.ng |
    | Doctor | doctor@lifegrid.ng |
    | Hospital admin | triage@lifegrid.ng |
-   | System admin | admin@lifegrid.ng |
+
+   To use other emails, change them in the `seed_accounts` list in `seed.sql` before step 4.
+4. In **SQL Editor**, run `seed.sql`. It adds 3 hospitals and their departments, gives the three users their profile and role, and sets the doctor's Monday–Friday hours. It stops with a message if a user from step 3 is missing. It empties the Life-Grid tables first, so run it only when starting fresh.
+5. Work through the [dashboard checklist](#dashboard-checklist) below.
 
 ## Edge Functions (optional until you want SMS/email)
 
@@ -78,7 +79,7 @@ Without SMS or email keys, notifications still appear in the app's inbox.
 - **SOS alerts have two levels of access.** `submit_sos` returns `{ request, key }`. The app keeps `key` on the phone that raised the alert and never puts it in the link or QR code. With the key, `sos_status(id, key)` shows everything and `cancel_sos(id, key)` and re-routing work. With only the link, a relative sees the status, hospital, referral chain and token, but the phone is masked (`0809 *** **12`), the last name is an initial, symptoms and landmark are hidden, and the location is rounded to about 1 km. A duplicate alert returns only the reference, not the id.
 - **The public queue board** shows tokens, status, doctor and times. Signed-out visitors can't read which patient, booking or alert a token belongs to. They must name columns in their queries instead of using `select=*`.
 - **The audit log is append-only.** No role can edit or delete it, including the database owner.
-- **The seed never contains a password.** You choose one when you run it.
+- **No password is stored in the repository.** You create each account in Supabase Auth with your own password; `seed.sql` only links accounts by email.
 
 ### What the Edge Functions do
 
