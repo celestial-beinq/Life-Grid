@@ -223,6 +223,26 @@ export class AuthService {
     await this.db.refresh();
   }
 
+  /**
+   * Admin only: gives a doctor or staff member a new temporary password through
+   * the reset-password Edge Function. They must choose their own at next sign-in.
+   */
+  async resetStaffPassword(userId: string, email: string, password: string): Promise<void> {
+    const problem = passwordProblem(password ?? '', email);
+    if (problem) throw new Error(problem.startsWith('Don’t use') ? 'Don’t use their email name in the temporary password.' : problem);
+    const client = await this.supa.db();
+    const { error } = await client.functions.invoke('reset-password', { body: { user_id: userId, password } });
+    if (error) {
+      const res = (error as { context?: Response }).context;
+      if (res instanceof Response && res.status !== 404) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? 'The password couldn’t be reset. Try again in a moment.');
+      }
+      throw new Error('Password reset isn’t switched on yet. Deploy the reset-password Edge Function (see supabase/README.md).');
+    }
+    await this.db.refresh();
+  }
+
   /** Replaces the signed-in person's password (first sign-in after an admin made the account). */
   async changePassword(password: string): Promise<void> {
     const me = this.user();
