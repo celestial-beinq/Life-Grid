@@ -1,22 +1,31 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { AuthService } from '../../core/services/auth.service';
+import { ToastService } from '../../core/services/toast.service';
 import { DbService } from '../../core/services/db.service';
 import { HospitalService, fullName, initials } from '../../core/services/hospital.service';
 import { ROLE_LABEL, UserRole } from '../../core/models';
 import { Paged, PagerComponent } from '../../shared/pager';
 
 type RoleFilter = UserRole | 'all';
+type Field = 'role' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'hospital_id' | 'department_id' | 'password';
 
-/** Pattern 1 — List / Index of accounts. */
+/** Pattern 1 — List / Index of accounts, with doctor and staff sign-up in a slide-over. Patients register themselves. */
 @Component({
   selector: 'app-admin-users',
-  imports: [DatePipe, PagerComponent],
+  imports: [DatePipe, PagerComponent, ReactiveFormsModule],
+  styleUrl: '../hospital/queue.css',
   template: `
     <div class="page">
       <div class="page-head">
         <div>
           <h1>Users</h1>
-          <p>Every account and what it can access. Roles are enforced by row level security in the database.</p>
+          <p>Every account and what it can access. Patients create their own accounts; you add doctors and hospital staff.</p>
+        </div>
+        <div class="page-actions">
+          <button type="button" class="btn btn-primary" (click)="open.set(true)"><i class="bi bi-person-plus" aria-hidden="true"></i> Add doctor or staff</button>
         </div>
       </div>
 
@@ -68,10 +77,91 @@ type RoleFilter = UserRole | 'all';
         <app-pager [pager]="pg" noun="users" />
       </div>
     </div>
+
+    @if (open()) {
+      <div class="sheet-scrim" (click)="close()"></div>
+      <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="au-h" (keydown.escape)="close()">
+        <div class="sheet-head">
+          <h2 id="au-h">Add doctor or staff</h2>
+          <button type="button" class="btn btn-icon btn-ghost" aria-label="Close" (click)="close()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <form class="sheet-body" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <div class="mb-3">
+            <div class="form-label" id="au-type">Account type</div>
+            <div class="seg" role="group" aria-labelledby="au-type">
+              <button type="button" [attr.aria-pressed]="isDoctor()" (click)="form.controls.role.setValue('doctor')">Doctor</button>
+              <button type="button" [attr.aria-pressed]="!isDoctor()" (click)="form.controls.role.setValue('hospital_admin')">Hospital staff</button>
+            </div>
+            <div class="form-text">{{ isDoctor() ? 'Sees their own queue and sets their weekly hours.' : 'Runs the hospital’s triage, live queue, departments and settings.' }}</div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="au-first">First name</label>
+              <input id="au-first" class="form-control" formControlName="first_name" maxlength="60" autocomplete="off" [class.is-invalid]="bad('first_name')" />
+              @if (bad('first_name')) { <div class="invalid-feedback d-block">{{ messages.first_name }}</div> }
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="au-last">Last name</label>
+              <input id="au-last" class="form-control" formControlName="last_name" maxlength="60" autocomplete="off" [class.is-invalid]="bad('last_name')" />
+              @if (bad('last_name')) { <div class="invalid-feedback d-block">{{ messages.last_name }}</div> }
+            </div>
+          </div>
+          @if (isDoctor()) {
+            <div class="mb-3">
+              <label class="form-label" for="au-title">Title <span class="text-meta">(optional)</span></label>
+              <input id="au-title" class="form-control" formControlName="title" maxlength="20" placeholder="Dr." />
+            </div>
+          }
+          <div class="mb-3">
+            <label class="form-label" for="au-email">Work email</label>
+            <input id="au-email" type="email" class="form-control" formControlName="email" maxlength="254" autocomplete="off" [class.is-invalid]="bad('email')" />
+            @if (bad('email')) { <div class="invalid-feedback d-block">{{ messages.email }}</div> }
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="au-phone">Phone</label>
+            <input id="au-phone" type="tel" class="form-control" formControlName="phone_number" maxlength="20" autocomplete="off" [class.is-invalid]="bad('phone_number')" />
+            @if (bad('phone_number')) { <div class="invalid-feedback d-block">{{ messages.phone_number }}</div> }
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="au-hosp">Hospital</label>
+            <select id="au-hosp" class="form-select" formControlName="hospital_id" [class.is-invalid]="bad('hospital_id')" (change)="form.controls.department_id.setValue('')">
+              <option value="" disabled>Choose a hospital</option>
+              @for (h of hospitals(); track h.id) { <option [value]="h.id">{{ h.name }}, {{ h.city }}</option> }
+            </select>
+            @if (bad('hospital_id')) { <div class="invalid-feedback d-block">{{ messages.hospital_id }}</div> }
+          </div>
+          @if (isDoctor()) {
+            <div class="mb-3">
+              <label class="form-label" for="au-dept">Department</label>
+              <select id="au-dept" class="form-select" formControlName="department_id" [class.is-invalid]="bad('department_id')">
+                <option value="" disabled>{{ departments().length ? 'Choose a department' : 'Choose a hospital first' }}</option>
+                @for (d of departments(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+              </select>
+              @if (bad('department_id')) { <div class="invalid-feedback d-block">{{ messages.department_id }}</div> }
+            </div>
+          }
+          <div class="mb-4">
+            <label class="form-label" for="au-pw">Temporary password</label>
+            <input id="au-pw" type="text" class="form-control" formControlName="password" maxlength="72" autocomplete="new-password" spellcheck="false" [class.is-invalid]="bad('password')" />
+            @if (bad('password')) {
+              <div class="invalid-feedback d-block">{{ messages.password }}</div>
+            } @else {
+              <div class="form-text">Give it to them in person. They must choose their own password the first time they sign in.</div>
+            }
+          </div>
+          <div class="d-flex gap-2 justify-content-end">
+            <button type="button" class="btn btn-quiet" (click)="close()">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Creating…' : (isDoctor() ? 'Create doctor account' : 'Create staff account') }}</button>
+          </div>
+        </form>
+      </aside>
+    }
   `,
 })
 export class AdminUsersPage {
   private readonly db = inject(DbService);
+  private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
   protected readonly hs = inject(HospitalService);
   protected readonly fullName = fullName;
   protected readonly initials = initials;
@@ -96,6 +186,75 @@ export class AdminUsersPage {
       .filter((p) => !q || [fullName(p), p.email, p.phone_number].join(' ').toLowerCase().includes(q))
       .sort((a, b) => a.last_name.localeCompare(b.last_name));
   });
+  protected readonly open = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly submitted = signal(false);
+
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    role: ['doctor' as 'doctor' | 'hospital_admin'],
+    first_name: ['', Validators.required],
+    last_name: ['', Validators.required],
+    title: ['Dr.'],
+    email: ['', [Validators.required, Validators.email]],
+    phone_number: ['', [Validators.required, Validators.pattern(/^\+?[0-9\s-]{10,16}$/)]],
+    hospital_id: ['', Validators.required],
+    department_id: [''],
+    password: ['', [Validators.required, Validators.minLength(8)]],
+  });
+  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+  protected readonly isDoctor = computed(() => this.value().role !== 'hospital_admin');
+
+  protected readonly messages: Record<Field, string> = {
+    role: 'Choose Doctor or Hospital staff.',
+    first_name: 'Enter their first name.',
+    last_name: 'Enter their last name.',
+    email: 'Enter a valid email address, like name@hospital.ng.',
+    phone_number: 'Enter a phone number like 0803 123 4567.',
+    hospital_id: 'Choose the hospital they work at.',
+    department_id: 'Choose the doctor’s department.',
+    password: 'Use at least 8 characters.',
+  };
+
+  protected readonly hospitals = computed(() => [...this.db.hospitals()].sort((a, b) => a.name.localeCompare(b.name)));
+  protected readonly departments = computed(() => {
+    const h = this.value().hospital_id;
+    return this.db.departments().filter((d) => d.hospital_id === h).sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  protected bad(f: Field): boolean {
+    const c = this.form.controls[f];
+    const missingDept = f === 'department_id' && this.isDoctor() && !c.value;
+    return (c.invalid || missingDept) && (c.touched || this.submitted());
+  }
+
+  protected close(): void {
+    this.open.set(false);
+    this.submitted.set(false);
+  }
+
+  protected async save(): Promise<void> {
+    this.submitted.set(true);
+    const v = this.form.getRawValue();
+    if (this.form.invalid || (v.role === 'doctor' && !v.department_id) || this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.auth.createStaffAccount({
+        ...v,
+        department_id: v.role === 'doctor' ? v.department_id : undefined,
+        title: v.role === 'doctor' ? v.title : undefined,
+      });
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    } finally {
+      this.busy.set(false);
+    }
+    const who = v.role === 'doctor' ? 'Doctor' : 'Staff';
+    this.toast.show(`${who} account created for ${v.email}. Give them the temporary password; they’ll choose their own at first sign-in.`, 'success');
+    this.form.reset({ role: v.role, first_name: '', last_name: '', title: 'Dr.', email: '', phone_number: '', hospital_id: v.hospital_id, department_id: '', password: '' });
+    this.close();
+  }
+
   /** Ten rows per page; back to page 1 when the role or search changes. */
   protected readonly pg = new Paged(() => this.rows(), 10, () => [this.role(), this.query()]);
 }
