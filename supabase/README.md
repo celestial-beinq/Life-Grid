@@ -12,41 +12,50 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
 | `migrations/…_hardening.sql` | Rate limits, the SOS private key, a name-free public queue board, an append-only audit log, and private-by-default grants. See [Security](#security). |
 | `migrations/…_grants.sql` | Read access for the API roles, table by table. Newer Supabase projects grant nothing on new tables by default; Row Level Security still filters the rows. |
 | `migrations/…_queue_board.sql` | The public queue board as a view (`queue_board`) with no patient columns. `queue_entries` itself is readable only by the patient and their facility's staff, and a `queue_board_pulse` table keeps the board live over Realtime without broadcasting queue rows. |
-| `seed.sql` | Starting data: 3 hospitals with departments, and 3 accounts (patient, doctor, hospital admin) linked by email to users you create in Supabase Auth. No sample activity and no passwords. |
+| `migrations/…_staff_accounts.sql` | Lets the admin create doctor and hospital staff accounts (`admin_create_profile`, called only by the `create-account` Edge Function) and makes those people choose their own password at first sign-in. |
+| `seed.sql` | Starting data: 3 hospitals with departments, and the admin account, linked by email to a user you create in Supabase Auth. Optional patient, doctor and staff test accounts are linked too if you created them. No sample activity and no passwords. |
 | `reset.sql` | Removes every Life-Grid table, view, type and function so the setup can run again from scratch. Keeps the users in Authentication. Permanent; run it in the SQL Editor, then `setup-all.sql`, then `seed.sql`. |
 | `clear-sample-activity.sql` | Empties the dashboards after testing: deletes every appointment, queue token, emergency, note, notification and audit entry, and SOS guest records. Keeps hospitals, departments, schedules and accounts. Permanent; run it in the SQL Editor. |
 | `functions/notify` | Sends notifications by SMS (Termii) and email (Resend). |
+| `functions/create-account` | Admin only: creates a doctor or hospital staff login with a temporary password, then gives it its role and hospital. |
 | `functions/phone-login` | Signs in with a phone number and password without exposing anyone's email. |
 
 ## Set up a project
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** and run these files in order, each as a new query (or run steps 1–6 at once from `supabase/setup-all.sql`, made by `npm run db:bundle`). If the editor says the query is too long to save, run it anyway: only the saved copy is skipped.
+2. Open **SQL Editor** and run these files in order, each as a new query (or run steps 1–7 at once from `supabase/setup-all.sql`, made by `npm run db:bundle`). If the editor says the query is too long to save, run it anyway: only the saved copy is skipped.
    1. `migrations/20261218000100_schema.sql`
    2. `migrations/20261218000200_security.sql`
    3. `migrations/20261218000300_functions.sql`
    4. `migrations/20261218000400_hardening.sql`
    5. `migrations/20261218000500_grants.sql`
    6. `migrations/20261221000100_queue_board.sql`
-3. Open **Authentication → Users → Add user → Create new user** and create these three users, each with a password of your own. Tick **Auto Confirm User**. No password is stored anywhere in this repository.
+   7. `migrations/20261222000100_staff_accounts.sql`
+3. Open **Authentication → Users → Add user → Create new user** and create the **admin** user, `admin@lifegrid.ng`, with a password of your own. Tick **Auto Confirm User**. No password is stored anywhere in this repository. To use another email, change it in the `seed_accounts` list in `seed.sql` first.
+4. In **SQL Editor**, run `seed.sql`. It adds 3 hospitals and their departments and makes that user the admin. It stops with a message if the admin user is missing. It empties the Life-Grid tables first, so run it only when starting fresh.
 
-   | Role | Email |
+   Optional test accounts: create `patient@lifegrid.ng`, `doctor@lifegrid.ng` or `triage@lifegrid.ng` the same way before running `seed.sql`, and it links them as a patient, a doctor and hospital staff. Otherwise make them in the app (step 6).
+5. Deploy the `create-account` Edge Function (see [Edge Functions](#edge-functions)), so the admin can add doctors and staff.
+6. Accounts from now on:
+
+   | Role | Who creates it |
    | --- | --- |
-   | Patient | patient@lifegrid.ng |
-   | Doctor | doctor@lifegrid.ng |
-   | Hospital admin | triage@lifegrid.ng |
+   | Admin | You, in the Supabase dashboard (step 3) |
+   | Doctor | The admin: **Users → Add doctor or staff** in the app |
+   | Hospital staff | The admin, the same way |
+   | Patient | The patient, on **Create account** |
 
-   To use other emails, change them in the `seed_accounts` list in `seed.sql` before step 4.
-4. In **SQL Editor**, run `seed.sql`. It adds 3 hospitals and their departments, gives the three users their profile and role, and sets the doctor's Monday–Friday hours. It stops with a message if a user from step 3 is missing. It empties the Life-Grid tables first, so run it only when starting fresh.
-5. Work through the [dashboard checklist](#dashboard-checklist) below.
+   The admin picks a temporary password and gives it to the person. They must choose their own the first time they sign in.
+7. Work through the [dashboard checklist](#dashboard-checklist) below.
 
-## Edge Functions (optional until you want SMS/email)
+## Edge Functions
 
 These steps use the [Supabase CLI](https://supabase.com/docs/guides/cli):
 
 ```sh
 npx supabase login
 npx supabase link --project-ref <your-project-ref>
+npx supabase functions deploy create-account   # needed for the admin to add doctors and staff
 npx supabase functions deploy notify
 npx supabase functions deploy phone-login
 npx supabase secrets set NOTIFY_WEBHOOK_SECRET=<a random string of 32+ characters>
@@ -80,10 +89,12 @@ Without SMS or email keys, notifications still appear in the app's inbox.
 - **SOS alerts have two levels of access.** `submit_sos` returns `{ request, key }`. The app keeps `key` on the phone that raised the alert and never puts it in the link or QR code. With the key, `sos_status(id, key)` shows everything and `cancel_sos(id, key)` and re-routing work. With only the link, a relative sees the status, hospital, referral chain and token, but the phone is masked (`0809 *** **12`), the last name is an initial, symptoms and landmark are hidden, and the location is rounded to about 1 km. A duplicate alert returns only the reference, not the id.
 - **The public queue board** shows tokens, status, doctor and times. Signed-out visitors can't read which patient, booking or alert a token belongs to. They must name columns in their queries instead of using `select=*`.
 - **The audit log is append-only.** No role can edit or delete it, including the database owner.
-- **No password is stored in the repository.** You create each account in Supabase Auth with your own password; `seed.sql` only links accounts by email.
+- **No password is stored in the repository.** You create the admin in Supabase Auth with your own password; `seed.sql` only links accounts by email.
+- **Only the admin can create doctor and staff accounts.** `create-account` checks the caller's token and admin role, and `admin_create_profile` checks again and can only be called with the service role. Patients can only ever sign up as patients. Accounts made by the admin must replace the temporary password before any page opens.
 
 ### What the Edge Functions do
 
+- `create-account` verifies the caller's token and admin role before creating anything, and removes the new login again if the profile can't be created.
 - `phone-login` counts every attempt with `login_gate` before looking anything up. Every reply takes at least 0.9 s and uses one generic error, so it doesn't reveal which phone numbers have accounts. Set `ALLOWED_ORIGINS` to your site's address so only your site can call it from a browser.
 - `notify` checks the webhook secret in constant time and won't run with a secret shorter than 32 characters. It re-reads the notification from the database instead of trusting the request body.
 
