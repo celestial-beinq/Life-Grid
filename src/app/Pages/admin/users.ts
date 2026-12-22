@@ -84,8 +84,8 @@ export class AdminUsersPage {
     { id: 'all', label: 'All' },
     { id: 'patient', label: 'Patients' },
     { id: 'doctor', label: 'Doctors' },
-    { id: 'hospital_admin', label: 'Hospital admins' },
-    { id: 'system_admin', label: 'System admins' },
+    { id: 'hospital_admin', label: 'Hospital staff' },
+    { id: 'system_admin', label: 'Admins' },
   ];
 
   protected readonly rows = computed(() => {

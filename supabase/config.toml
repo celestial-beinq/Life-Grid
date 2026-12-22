@@ -8,3 +8,7 @@ verify_jwt = false
 # Called before sign-in, so there is no user token yet.
 [functions.phone-login]
 verify_jwt = false
+
+# Admin creates doctor and staff accounts. Needs a signed-in user's token.
+[functions.create-account]
+verify_jwt = true

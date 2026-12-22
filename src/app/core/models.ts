@@ -23,6 +23,8 @@ export interface Profile {
    * it can't sign in, and it never blocks a real account using the same phone.
    */
   is_guest?: boolean;
+  /** Set when an admin created the account: the person must choose their own password. */
+  must_change_password?: boolean;
   created_at: string;
 }
 
@@ -166,8 +168,8 @@ export interface DbState {
 export const ROLE_LABEL: Record<UserRole, string> = {
   patient: 'Patient',
   doctor: 'Doctor',
-  hospital_admin: 'Hospital admin',
-  system_admin: 'System admin',
+  hospital_admin: 'Hospital staff',
+  system_admin: 'Admin',
 };
 
 export const ROLE_HOME: Record<UserRole, string> = {

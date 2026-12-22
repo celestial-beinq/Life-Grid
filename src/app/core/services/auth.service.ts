@@ -37,6 +37,34 @@ export interface RegisterInput {
   account_type?: 'self' | 'caregiver';
 }
 
+/** A doctor or hospital staff account, created by an admin. */
+export interface StaffInput {
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone_number: string;
+  /** Temporary: the person replaces it on first sign-in. */
+  password: string;
+  role: 'doctor' | 'hospital_admin';
+  hospital_id: string;
+  department_id?: string;
+  title?: string;
+}
+
+/** Why a password won't do, or null when it's fine. */
+export function passwordProblem(pw: string, email = ''): string | null {
+  const name = email.trim().toLowerCase().split('@')[0];
+  if (pw.length < 8) return 'Use a password of at least 8 characters.';
+  if (pw.length > 72) return 'Use a password of at most 72 characters.';
+  if (/^(.)\1+$/.test(pw) || WEAK_PASSWORDS.has(pw.toLowerCase())) {
+    return 'That password is too easy to guess. Try a longer phrase or mix in numbers and symbols.';
+  }
+  if (name.length >= 4 && pw.toLowerCase().includes(name)) {
+    return 'Don’t use your email name in your password. Pick something only you would know.';
+  }
+  return null;
+}
+
 /** Sign-in, registration and the current user, through Supabase Auth. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -162,15 +190,54 @@ export class AuthService {
     if (first.length > LIMITS.name || last.length > LIMITS.name) throw new Error(`Keep each name under ${LIMITS.name} characters.`);
     if (email.length > LIMITS.email || !EMAIL_RE.test(email)) throw new Error('Enter a valid email address.');
     if (!PHONE_RE.test(input.phone_number.trim())) throw new Error('Enter a valid phone number, like 0803 123 4567.');
-    const pw = input.password ?? '';
-    if (pw.length < 8) throw new Error('Use a password of at least 8 characters.');
-    if (pw.length > LIMITS.password) throw new Error(`Use a password of at most ${LIMITS.password} characters.`);
-    if (/^(.)\1+$/.test(pw) || WEAK_PASSWORDS.has(pw.toLowerCase())) {
-      throw new Error('That password is too easy to guess. Try a longer phrase or mix in numbers and symbols.');
+    const problem = passwordProblem(input.password ?? '', email);
+    if (problem) throw new Error(problem);
+  }
+
+  /**
+   * Admin only: creates a doctor or hospital staff login through the
+   * create-account Edge Function, which re-checks that the caller is an admin.
+   */
+  async createStaffAccount(input: StaffInput): Promise<void> {
+    const email = input.email.trim().toLowerCase();
+    if (!input.first_name.trim() || !input.last_name.trim()) throw new Error('Enter their first and last name.');
+    if (email.length > LIMITS.email || !EMAIL_RE.test(email)) throw new Error('Enter a valid email address.');
+    if (!PHONE_RE.test(input.phone_number.trim())) throw new Error('Enter a valid phone number, like 0803 123 4567.');
+    if (!input.hospital_id) throw new Error('Choose the hospital this account works at.');
+    if (input.role === 'doctor' && !input.department_id) throw new Error('Choose the doctor’s department.');
+    const problem = passwordProblem(input.password ?? '', email);
+    if (problem) throw new Error(problem.startsWith('Don’t use') ? 'Don’t use their email name in the temporary password.' : problem);
+
+    const client = await this.supa.db();
+    const { error } = await client.functions.invoke('create-account', {
+      body: { ...input, email, first_name: input.first_name.trim(), last_name: input.last_name.trim(), phone_number: input.phone_number.trim() },
+    });
+    if (error) {
+      const res = (error as { context?: Response }).context;
+      if (res instanceof Response && res.status !== 404) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? 'The account couldn’t be created. Try again in a moment.');
+      }
+      throw new Error('Account creation isn’t switched on yet. Deploy the create-account Edge Function (see supabase/README.md).');
     }
-    if (pw.toLowerCase().includes(email.split('@')[0]) && email.split('@')[0].length >= 4) {
-      throw new Error('Don’t use your email name in your password. Pick something only you would know.');
+    await this.db.refresh();
+  }
+
+  /** Replaces the signed-in person's password (first sign-in after an admin made the account). */
+  async changePassword(password: string): Promise<void> {
+    const me = this.user();
+    if (!me) throw new Error('Sign in again to change your password.');
+    const problem = passwordProblem(password, me.email);
+    if (problem) throw new Error(problem);
+    const client = await this.supa.db();
+    const { error } = await client.auth.updateUser({ password });
+    if (error) {
+      if (/different|same/i.test(error.message)) throw new Error('Choose a password different from the temporary one.');
+      if (/password/i.test(error.message)) throw new Error('That password isn’t strong enough. Use at least 8 characters with letters and numbers.');
+      throw toAppError(error);
     }
+    await this.supa.rpc('password_changed');
+    await this.db.refresh();
   }
 
   async updateProfile(patch: Partial<Pick<Profile, 'first_name' | 'last_name' | 'phone_number'>>): Promise<void> {
