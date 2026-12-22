@@ -105,7 +105,7 @@ type Lookup =
         </div>
       </section>
 
-      <div class="pub-wrap"><app-live-queue [scope]="scope()" [limit]="0" [showIntro]="false" /></div>
+      <div class="pub-wrap pub-board"><app-live-queue [scope]="scope()" [limit]="0" [showIntro]="false" /></div>
     </main>
 
     <app-footer [showBanner]="false" />
@@ -132,6 +132,8 @@ type Lookup =
     .finder-foot a { font-weight: 500; }
 
     .pub-body { padding-top: 0.5rem; padding-bottom: 1.25rem; }
+    /* Same gap before the footer as the other public pages. */
+    .pub-board { padding-bottom: 2rem; }
 
     @media (max-width: 991.98px) { .intro { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; } }
     @media (max-width: 479.98px) {
