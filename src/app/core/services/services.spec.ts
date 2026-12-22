@@ -137,6 +137,25 @@ describe('services', () => {
       await expect(auth.resetStaffPassword('u-dr-musa', 'ibrahim.musa@example.test', 'password123')).rejects.toThrow(/too easy/);
     });
 
+    it('patients: asks for a reset link without revealing who has an account', async () => {
+      const auth = TestBed.inject(AuthService);
+      await expect(auth.requestPasswordReset('not-an-email')).rejects.toThrow(/valid email/);
+
+      const resetPasswordForEmail = vi.fn(async () => ({ error: { status: 400, message: 'User not found' } }));
+      (TestBed.inject(SupabaseService) as unknown as { db: () => Promise<unknown> }).db = async () => ({ auth: { resetPasswordForEmail } });
+      await expect(auth.requestPasswordReset('  Ada@Example.test ')).resolves.toBeUndefined();
+      expect(resetPasswordForEmail).toHaveBeenCalledWith('ada@example.test', { redirectTo: `${location.origin}/reset-password` });
+
+      resetPasswordForEmail.mockResolvedValueOnce({ error: { status: 429, message: 'rate limit' } });
+      await expect(auth.requestPasswordReset('ada@example.test')).rejects.toThrow(/Too many/);
+    });
+
+    it('patients: a new password needs a valid reset link', async () => {
+      const auth = TestBed.inject(AuthService);
+      expect(auth.recovering()).toBe(false);
+      await expect(auth.resetPassword('Harbour-lamp-42')).rejects.toThrow(/expired/);
+    });
+
     it('rates passwords the same way everywhere', () => {
       expect(passwordProblem('short')).toMatch(/at least 8/);
       expect(passwordProblem('x'.repeat(73))).toMatch(/at most 72/);
