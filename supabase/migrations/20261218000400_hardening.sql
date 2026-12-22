@@ -132,6 +132,7 @@ $$;
 -- that raised the alert (never in the link or QR code). A re-route must present
 -- the key of the declined alert and keeps the same key.
 drop function if exists public.submit_sos(text, text, boolean, text, uuid, text, text, text, double precision, double precision, uuid);
+drop function if exists public.submit_sos(text, text, boolean, text, uuid, text, text, text, double precision, double precision, uuid, text);
 create function public.submit_sos(
   p_name text, p_phone text, p_on_behalf boolean, p_landmark text,
   p_hospital uuid, p_category text, p_severity text, p_symptoms text,
@@ -198,6 +199,7 @@ end $$;
 -- Follow an alert. With the key: everything, and `owner` = true. With only the
 -- link: status, hospital, referral chain and token, but masked personal details.
 drop function if exists public.sos_status(uuid);
+drop function if exists public.sos_status(uuid, text);
 create function public.sos_status(p_id uuid, p_key text default null) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare e public.emergency_requests; root uuid; caller public.profiles; chain jsonb; queue jsonb; owner boolean;
@@ -236,6 +238,7 @@ end $$;
 
 -- Cancel needs the key, so a relative with the QR code can't call off the team.
 drop function if exists public.cancel_sos(uuid);
+drop function if exists public.cancel_sos(uuid, text);
 create function public.cancel_sos(p_id uuid, p_key text) returns public.emergency_requests
 language plpgsql security definer set search_path = public as $$
 declare e public.emergency_requests;
