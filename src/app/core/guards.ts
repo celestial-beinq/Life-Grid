@@ -27,6 +27,14 @@ export const roleGuard =
       return (user && roles.includes(user.role)) || router.createUrlTree([auth.homeFor(user)]);
     });
 
+/** Accounts an admin created must replace the temporary password before anything else. */
+export const passwordChosenGuard: CanActivateFn = () =>
+  whenReady((auth, router) => !auth.user()?.must_change_password || router.createUrlTree(['/set-password']));
+
+/** Only while the temporary password is still in use. */
+export const mustChangePasswordGuard: CanActivateFn = () =>
+  whenReady((auth, router) => !!auth.user()?.must_change_password || router.createUrlTree([auth.homeFor()]));
+
 /** Keeps signed-in users off the login/register pages. */
 export const guestGuard: CanActivateFn = () =>
   whenReady((auth, router) => (auth.isSignedIn() ? router.createUrlTree([auth.homeFor()]) : true));
