@@ -10,6 +10,9 @@ export const routes: Routes = [
 
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./Pages/auth/login').then((m) => m.LoginPage), title: 'Sign in | Life-Grid' },
   { path: 'register', canActivate: [guestGuard], loadComponent: () => import('./Pages/auth/register').then((m) => m.RegisterPage), title: 'Create account | Life-Grid' },
+  { path: 'forgot-password', canActivate: [guestGuard], loadComponent: () => import('./Pages/auth/forgot-password').then((m) => m.ForgotPasswordPage), title: 'Reset your password | Life-Grid' },
+  // No guard: the link in the reset email signs the person in on arrival.
+  { path: 'reset-password', loadComponent: () => import('./Pages/auth/reset-password').then((m) => m.ResetPasswordPage), title: 'Choose a new password | Life-Grid' },
   { path: 'set-password', canActivate: [authGuard, mustChangePasswordGuard], loadComponent: () => import('./Pages/auth/set-password').then((m) => m.SetPasswordPage), title: 'Choose your password | Life-Grid' },
   { path: 'sos/:id', loadComponent: () => import('./Pages/public/sos-status').then((m) => m.SosStatusPage), title: 'Emergency alert | Life-Grid' },
   { path: 'display/:hospitalId', loadComponent: () => import('./Pages/display/display').then((m) => m.DisplayPage), title: 'Waiting room | Life-Grid' },
