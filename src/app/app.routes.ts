@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, roleGuard } from './core/guards';
+import { authGuard, guestGuard, mustChangePasswordGuard, passwordChosenGuard, roleGuard } from './core/guards';
 import { Home } from './Pages/home/home';
 
 export const routes: Routes = [
@@ -10,12 +10,14 @@ export const routes: Routes = [
 
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./Pages/auth/login').then((m) => m.LoginPage), title: 'Sign in | Life-Grid' },
   { path: 'register', canActivate: [guestGuard], loadComponent: () => import('./Pages/auth/register').then((m) => m.RegisterPage), title: 'Create account | Life-Grid' },
+  { path: 'set-password', canActivate: [authGuard, mustChangePasswordGuard], loadComponent: () => import('./Pages/auth/set-password').then((m) => m.SetPasswordPage), title: 'Choose your password | Life-Grid' },
   { path: 'sos/:id', loadComponent: () => import('./Pages/public/sos-status').then((m) => m.SosStatusPage), title: 'Emergency alert | Life-Grid' },
   { path: 'display/:hospitalId', loadComponent: () => import('./Pages/display/display').then((m) => m.DisplayPage), title: 'Waiting room | Life-Grid' },
 
   {
     path: '',
-    canActivate: [authGuard],
+    canActivate: [authGuard, passwordChosenGuard],
+    canActivateChild: [passwordChosenGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.ShellComponent),
     children: [
       {
