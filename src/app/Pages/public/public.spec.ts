@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { DbService } from '../../core/services/db.service';
+import { fixtures } from '../../../testing/fixtures';
 
 import { PublicHospitalsPage } from './hospitals';
 import { PublicDoctorsPage } from './doctors';
@@ -11,6 +13,7 @@ describe('Life-Grid public directory pages', () => {
       imports: [PublicHospitalsPage, PublicDoctorsPage],
       providers: [provideRouter([])],
     }).compileComponents();
+    TestBed.inject(DbService).useSnapshot(fixtures());
   });
 
   it('renders Registered hospitals page for active city', () => {

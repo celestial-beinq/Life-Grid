@@ -107,7 +107,7 @@ export class EmergencyStatusPage {
   protected async cancel(): Promise<void> {
     this.cancelling.set(false);
     try {
-      await this.emergencies.cancel(this.id(), this.auth.user()!.id);
+      await this.emergencies.cancel(this.id());
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;

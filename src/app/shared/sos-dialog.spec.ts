@@ -2,6 +2,21 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SosDialogComponent } from './sos-dialog';
 import { SosService } from './sos';
+import { vi } from 'vitest';
+import { DbService } from '../core/services/db.service';
+import { SupabaseService } from '../core/services/supabase.service';
+import { fixtures } from '../../testing/fixtures';
+
+/** Stands in for the database: answers submit_sos and sos_status. */
+async function fakeRpc(fn: string, args: Record<string, unknown> = {}): Promise<unknown> {
+  const request = {
+    id: '00000000-0000-4000-8000-000000000001', patient_id: 'guest-1', hospital_id: args['p_hospital'], triage_category: args['p_category'],
+    severity: args['p_severity'], symptoms: args['p_symptoms'], patient_lat: args['p_lat'], patient_lng: args['p_lng'],
+    status: 'pending', created_at: new Date().toISOString(),
+  };
+  if (fn === 'submit_sos') return { request, key: 'a'.repeat(32) };
+  return null;
+}
 
 describe('SosDialog', () => {
   beforeEach(() => localStorage.clear());
@@ -9,7 +24,14 @@ describe('SosDialog', () => {
   const tick = () => new Promise((r) => setTimeout(r));
 
   async function open() {
-    TestBed.configureTestingModule({ imports: [SosDialogComponent], providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      imports: [SosDialogComponent],
+      providers: [
+        provideRouter([]),
+        { provide: SupabaseService, useValue: { enabled: false, available: false, rpc: vi.fn(fakeRpc), load: async () => null } },
+      ],
+    });
+    TestBed.inject(DbService).useSnapshot(fixtures());
     const f = TestBed.createComponent(SosDialogComponent);
     TestBed.inject(SosService).open();
     await f.whenStable();

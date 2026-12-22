@@ -5,7 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { DbService } from '../../core/services/db.service';
 import { HospitalService, fullName } from '../../core/services/hospital.service';
 import { ToastService } from '../../core/services/toast.service';
-import { minutesOf, prettyTime, todayISO, uid } from '../../core/utils';
+import { minutesOf, prettyTime, todayISO } from '../../core/utils';
 
 interface DayRow {
   day: number;
@@ -69,12 +69,11 @@ export class SchedulePage {
       this.toast.show('Some days end before the first slot finishes. Fix the highlighted rows.', 'danger');
       return;
     }
-    const me = this.auth.user()!.id;
     const rows = this.rows()
       .filter((x) => x.on)
       .map((r) => ({ day_of_week: r.day, start_time: r.start, end_time: r.end, slot_duration_minutes: r.slot }));
     try {
-      await this.hs.saveSchedule(me, rows, this.weekly());
+      await this.hs.saveSchedule(rows);
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;

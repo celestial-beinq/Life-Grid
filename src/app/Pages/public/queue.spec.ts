@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PublicQueuePage, normalizeToken } from './queue';
 import { DbService } from '../../core/services/db.service';
+import { fixtures } from '../../../testing/fixtures';
 
 describe('normalizeToken', () => {
   it('accepts loose input and returns a canonical token', () => {
@@ -18,7 +19,7 @@ describe('PublicQueuePage', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({ imports: [PublicQueuePage], providers: [provideRouter([])] });
-    TestBed.inject(DbService).reset();
+    TestBed.inject(DbService).useSnapshot(fixtures());
   });
 
   it('is visible without signing in and finds a token’s place in line', () => {

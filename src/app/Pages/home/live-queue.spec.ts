@@ -3,13 +3,13 @@ import { provideRouter } from '@angular/router';
 import { LiveQueueComponent } from './live-queue';
 import { LocationService } from '../../core/services/location.service';
 import { DbService } from '../../core/services/db.service';
-import { QueueService } from '../../core/services/queue.service';
+import { fixtures, minutesAgo } from '../../../testing/fixtures';
 
 describe('LiveQueueComponent', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({ imports: [LiveQueueComponent], providers: [provideRouter([])] });
-    TestBed.inject(DbService).reset();
+    TestBed.inject(DbService).useSnapshot(fixtures());
   });
 
   it('shows a live board for every city', () => {
@@ -32,9 +32,13 @@ describe('LiveQueueComponent', () => {
       [...fixture.nativeElement.querySelectorAll('.board')].find((b: Element) => b.textContent?.includes('Rivers Crest')) as HTMLElement;
     expect(board().querySelector('.b-token')!.textContent!.trim()).toBe('REG-004');
 
-    const queue = TestBed.inject(QueueService);
-    queue.complete(queue.activeFor('h-rivers-crest', 'u-dr-bakare')!.id, 'u-dr-bakare', '');
-    queue.callNext('h-rivers-crest', 'u-dr-bakare');
+    // The doctor finishes REG-004 and calls the next patient (the server picks the emergency first).
+    const rows = fixtures();
+    rows.queues = rows.queues!.map((q) =>
+      q.id === 'q-r4' ? { ...q, status: 'completed' as const, completed_at: minutesAgo(0) }
+      : q.id === 'q-re1' ? { ...q, status: 'called' as const, doctor_id: 'u-dr-bakare', call_count: 1, called_at: minutesAgo(0) }
+      : q);
+    TestBed.inject(DbService).useSnapshot(rows);
     fixture.detectChanges();
 
     // Emergency tokens are called ahead of regular ones.

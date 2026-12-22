@@ -10,8 +10,8 @@ export interface SupabaseConfig {
 }
 
 /**
- * The project to talk to. Null (the default, and in unit tests) means the app
- * runs on its built-in demo store instead.
+ * The project to talk to. Null (the default, and in unit tests) means none is
+ * configured: the app shows no data and nobody can sign in.
  */
 export const SUPABASE_CONFIG = new InjectionToken<SupabaseConfig | null>('SUPABASE_CONFIG', { factory: () => null });
 
@@ -65,6 +65,8 @@ interface ServerError {
 }
 
 const OFFLINE = 'We can’t reach the server. Check your connection and try again.';
+/** Shown when the app was built without a Supabase project. */
+export const NOT_CONFIGURED = 'Life-Grid isn’t connected to a database. Add the Supabase URL and publishable key (src/environments/supabase.config.ts), then rebuild.';
 /** Shown while the Supabase project has no Life-Grid tables yet. */
 export const NOT_SET_UP = 'Live data isn’t available yet: the database hasn’t been set up. Run supabase/setup-all.sql and supabase/seed.sql in the Supabase SQL Editor.';
 
@@ -107,9 +109,8 @@ export class SupabaseService {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   /**
-   * True when the app runs against Supabase. Also true during server
-   * rendering, which then renders empty lists that the browser fills in,
-   * so the demo data never flashes up before the real data.
+   * True when a Supabase project is configured. Also true during server
+   * rendering, which then renders empty lists that the browser fills in.
    */
   readonly enabled = !!this.config?.url && !!this.config?.key;
 

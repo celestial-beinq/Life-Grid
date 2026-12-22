@@ -109,7 +109,7 @@ export class FacilitySettingsPage {
   protected async setIntake(on: boolean): Promise<void> {
     this.confirmPause.set(false);
     try {
-      await this.hs.setIntake(this.hospital()!.id, on, this.auth.user()!.id);
+      await this.hs.setIntake(this.hospital()!.id, on);
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;
@@ -123,7 +123,6 @@ export class FacilitySettingsPage {
       await this.hs.updateCapacity(
         this.hospital()!.id,
         { beds_total: this.total(), beds_available: this.free(), icu_available: this.icu(), emergency_phone: this.phone().trim() },
-        this.auth.user()!.id,
       );
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');

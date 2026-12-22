@@ -55,7 +55,7 @@ export class AppointmentDetailPage {
   protected async cancel(): Promise<void> {
     this.confirming.set(false);
     try {
-      await this.appts.cancel(this.id(), this.auth.user()!.id);
+      await this.appts.cancel(this.id());
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;

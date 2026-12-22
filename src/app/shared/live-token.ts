@@ -66,7 +66,7 @@ export class LiveTokenComponent {
 
   protected async checkIn(): Promise<void> {
     try {
-      const e = await this.appts.checkIn(this.appointment().id, this.auth.user()!.id);
+      const e = await this.appts.checkIn(this.appointment().id);
       this.toast.show(`Checked in. Your token is ${e.token_code}.`, 'success');
     } catch (err) {
       this.toast.show((err as Error).message, 'danger');

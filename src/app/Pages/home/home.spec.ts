@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { DbService } from '../../core/services/db.service';
+import { fixtures } from '../../../testing/fixtures';
 
 import { Home } from './home';
 import { LocationService } from '../../core/services/location.service';
@@ -15,6 +17,7 @@ describe('Home', () => {
       imports: [Home],
       providers: [provideRouter([])],
     }).compileComponents();
+    TestBed.inject(DbService).useSnapshot(fixtures());
 
     loc = TestBed.inject(LocationService);
     fixture = TestBed.createComponent(Home);

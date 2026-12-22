@@ -15,7 +15,7 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' }),
     ),
     provideClientHydration(withEventReplay()),
-    // Empty values (no project yet) run the app on its built-in demo data.
+    // Empty values (no project yet): the app shows no data and says it isn't connected.
     { provide: SUPABASE_CONFIG, useValue: supabaseConfig.url && supabaseConfig.key ? supabaseConfig : null },
   ],
 };

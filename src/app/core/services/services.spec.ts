@@ -1,0 +1,118 @@
+import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { DbService } from './db.service';
+import { SupabaseService } from './supabase.service';
+import { QueueService } from './queue.service';
+import { AppointmentService } from './appointment.service';
+import { EmergencyService } from './emergency.service';
+import { AuthService } from './auth.service';
+import { fixtures } from '../../../testing/fixtures';
+import { addDays, todayISO } from '../utils';
+
+/**
+ * The rules that protect data (who may book, cancel, accept…) run in the
+ * database functions. These tests cover what the browser does itself: reading
+ * the line, checking input before sending, and calling the right function.
+ */
+describe('services', () => {
+  let rpc: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    localStorage.clear();
+    rpc = vi.fn(async () => null);
+    TestBed.configureTestingModule({
+      providers: [{ provide: SupabaseService, useValue: { enabled: false, available: false, rpc, load: async () => null, db: async () => { throw new Error('offline'); } } }],
+    });
+    TestBed.inject(DbService).useSnapshot(fixtures());
+  });
+
+  describe('queue', () => {
+    it('puts emergencies first, then the doctor’s own tokens in order', () => {
+      const line = TestBed.inject(QueueService).lineFor('h-rivers-crest', 'u-dr-bakare');
+      expect(line.map((q) => q.token_code)).toEqual(['EMG-001', 'REG-005', 'REG-006']);
+    });
+
+    it('gives each waiting token its place and a wait estimate', () => {
+      const queue = TestBed.inject(QueueService);
+      const s = queue.standing(queue.entry('q-r6')!);
+      expect(s.ahead).toBe(2);
+      expect(s.position).toBe(3);
+      expect(s.waitMin).toBeGreaterThan(0);
+      expect(queue.standing(queue.entry('q-r4')!).position).toBe(0); // already in the room
+    });
+
+    it('sends queue moves to the database', async () => {
+      const queue = TestBed.inject(QueueService);
+      await queue.complete('q-r4', '  rest and fluids  ');
+      expect(rpc).toHaveBeenCalledWith('complete_consult', { p_entry: 'q-r4', p_notes: 'rest and fluids' });
+      await queue.callNext();
+      expect(rpc).toHaveBeenCalledWith('call_next');
+    });
+  });
+
+  describe('booking', () => {
+    const nextWeekday = () => {
+      let d = addDays(todayISO(), 1);
+      while ([0, 6].includes(new Date(d + 'T00:00:00').getDay())) d = addDays(d, 1);
+      return d;
+    };
+    const input = (patch: Record<string, string> = {}) => ({
+      patient_id: 'p-segun', hospital_id: 'h-rivers-crest', department_id: 'd-rivers-gen', doctor_id: 'u-dr-bakare',
+      appointment_date: nextWeekday(), appointment_time: '08:20', reason: 'Check-up', ...patch,
+    });
+
+    it('refuses past dates and times outside the schedule without calling the server', async () => {
+      const appts = TestBed.inject(AppointmentService);
+      await expect(appts.book(input({ appointment_date: addDays(todayISO(), -1) }))).rejects.toThrow(/today onwards/);
+      await expect(appts.book(input({ appointment_time: '08:10' }))).rejects.toThrow(/schedule/);
+      await expect(appts.book(input({ appointment_time: '16:00' }))).rejects.toThrow(/schedule/);
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it('books a listed slot through the database', async () => {
+      rpc.mockResolvedValueOnce({ id: 'a1', appointment_time: '08:20' });
+      const a = await TestBed.inject(AppointmentService).book(input());
+      expect(rpc).toHaveBeenCalledWith('book_appointment', expect.objectContaining({ p_doctor: 'u-dr-bakare', p_time: '08:20' }));
+      expect(a.id).toBe('a1');
+    });
+  });
+
+  describe('emergencies', () => {
+    const sos = (patch: Record<string, unknown> = {}) => ({
+      name: 'Ada', phone: '0803 123 4567', on_behalf: false, landmark: '', hospital_id: 'h-rivers-crest',
+      triage_category: 'breathing', severity: 'critical' as const, symptoms: 'Short of breath for an hour',
+      patient_lat: 4.8, patient_lng: 7.0, ...patch,
+    });
+
+    it('rejects junk input and a missing callback number before sending', async () => {
+      const em = TestBed.inject(EmergencyService);
+      await expect(em.submitSos(sos({ phone: '12' }))).rejects.toThrow(/phone number/);
+      await expect(em.submitSos(sos({ symptoms: 'pain' }))).rejects.toThrow(/symptoms/);
+      await expect(em.submitSos(sos({ triage_category: 'x' }))).rejects.toThrow(/kind of emergency/);
+      await expect(em.submitSos(sos({ patient_lat: 200 }))).rejects.toThrow(/location/);
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it('needs a reason to decline', async () => {
+      const em = TestBed.inject(EmergencyService);
+      await expect(em.decline('e1', '   ')).rejects.toThrow(/reason/);
+      await em.decline('e1', 'No ICU bed');
+      expect(rpc).toHaveBeenCalledWith('decline_emergency', { p_id: 'e1', p_reason: 'No ICU bed' });
+    });
+  });
+
+  describe('registration', () => {
+    const reg = (password: string) => ({
+      first_name: 'Ada', last_name: 'Okafor', email: 'ada.okafor@example.test', phone_number: '0803 123 4567', password,
+    });
+
+    it('refuses short, guessable or email-based passwords', async () => {
+      const auth = TestBed.inject(AuthService);
+      await expect(auth.register(reg('short1'))).rejects.toThrow(/at least 8/);
+      await expect(auth.register(reg('password'))).rejects.toThrow(/too easy/);
+      await expect(auth.register(reg('aaaaaaaaaa'))).rejects.toThrow(/too easy/);
+      await expect(auth.register(reg('ada.okafor-2026'))).rejects.toThrow(/email name/);
+      expect(rpc).not.toHaveBeenCalled();
+    });
+  });
+});

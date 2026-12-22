@@ -70,7 +70,7 @@ export class ConsultDeskPage {
 
   protected async callNext(): Promise<void> {
     try {
-      const q = await this.queue.callNext(this.hospitalId(), this.me().id);
+      const q = await this.queue.callNext();
       if (q) this.toast.show(`Called ${q.token_code}. The patient has been alerted.`);
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
@@ -79,21 +79,21 @@ export class ConsultDeskPage {
 
   protected recall(q: QueueEntry): void {
     this.run(async () => {
-      await this.queue.recall(q.id, this.me().id);
+      await this.queue.recall(q.id);
       this.toast.show(`Called ${q.token_code} again.`);
     });
   }
 
   protected start(q: QueueEntry): void {
     this.run(async () => {
-      await this.queue.start(q.id, this.me().id);
+      await this.queue.start(q.id);
       this.notes.set('');
     });
   }
 
   protected finish(q: QueueEntry): void {
     this.run(async () => {
-      await this.queue.complete(q.id, this.me().id, this.notes());
+      await this.queue.complete(q.id, this.notes());
       this.notes.set('');
       this.toast.show(`Finished ${q.token_code}. Notes saved.`, 'success');
     });
@@ -101,7 +101,7 @@ export class ConsultDeskPage {
 
   protected flag(q: QueueEntry): void {
     this.run(async () => {
-      const outcome = await this.queue.flagAbsent(q.id, this.me().id);
+      const outcome = await this.queue.flagAbsent(q.id);
       this.toast.show(outcome === 'no_show' ? `${q.token_code} marked as no-show.` : `${q.token_code} moved to the back of the line.`);
     });
   }

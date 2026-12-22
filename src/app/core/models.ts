@@ -152,8 +152,6 @@ export interface AuditEntry {
 }
 
 export interface DbState {
-  version: number;
-  seeded_on: string;
   profiles: Profile[];
   hospitals: Hospital[];
   departments: Department[];
@@ -163,8 +161,6 @@ export interface DbState {
   queues: QueueEntry[];
   notifications: AppNotification[];
   audit: AuditEntry[];
-  /** Password hashes keyed by profile id. Kept off Profile so listings never carry them. */
-  credentials: Record<string, { salt: string; hash: string }>;
 }
 
 export const ROLE_LABEL: Record<UserRole, string> = {

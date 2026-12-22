@@ -1,14 +1,9 @@
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { AppNotification, AuditEntry, DbState, Department, DoctorSchedule, EmergencyRequest, Hospital, Profile, QueueEntry, Appointment } from '../models';
-import { DB_VERSION, buildSeed } from '../seed';
-import { addDays, todayISO, uid } from '../utils';
+import { addDays, todayISO } from '../utils';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { NOT_SET_UP, SupabaseService, toAppError } from './supabase.service';
-
-const STORAGE_KEY = 'lifegrid.db';
-
-const TABLES = ['profiles', 'hospitals', 'departments', 'schedules', 'appointments', 'emergencies', 'queues', 'notifications', 'audit'] as const;
+import { NOT_CONFIGURED, NOT_SET_UP, SupabaseService, toAppError } from './supabase.service';
 
 /** Columns of the public queue board (the queue_board view), readable by everyone. */
 const BOARD_COLUMNS =
@@ -18,20 +13,10 @@ const HISTORY_DAYS = 90;
 /** Safety net in case a Realtime event is missed (e.g. after the laptop sleeps). */
 const POLL_MS = 30_000;
 
-/** Shape check for data read back from storage, which anyone with devtools can edit. */
-function isDbState(v: unknown): v is DbState {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
-  const s = v as Record<string, unknown>;
-  if (s['version'] !== DB_VERSION) return false;
-  if (!TABLES.every((t) => Array.isArray(s[t]) && (s[t] as unknown[]).every((row) => !!row && typeof row === 'object'))) return false;
-  const creds = s['credentials'];
-  return creds === undefined || (typeof creds === 'object' && creds !== null && !Array.isArray(creds));
-}
-
 function emptyState(): DbState {
   return {
-    version: DB_VERSION, seeded_on: todayISO(), profiles: [], hospitals: [], departments: [], schedules: [],
-    appointments: [], emergencies: [], queues: [], notifications: [], audit: [], credentials: {},
+    profiles: [], hospitals: [], departments: [], schedules: [],
+    appointments: [], emergencies: [], queues: [], notifications: [], audit: [],
   };
 }
 
@@ -58,21 +43,19 @@ export interface BookedSlot {
 /**
  * The app's data, as signals.
  *
- * With a Supabase project configured (supabase.config.ts), every table is
- * loaded through Row Level Security, so each person holds only what they may
- * see, and Realtime keeps it live. Writes go through database functions (see
- * the domain services), followed by `refresh()`.
- *
- * Without one, it's an in-browser demo store persisted to localStorage, where
- * the `storage` event replays writes from other tabs to mimic Realtime.
+ * Every table is loaded from Supabase (supabase.config.ts) through Row Level
+ * Security, so each person holds only what they may see, and Realtime keeps it
+ * live. Writes go through database functions (see the domain services),
+ * followed by `refresh()`. Without a configured project the app stays empty and
+ * says so.
  */
 @Injectable({ providedIn: 'root' })
 export class DbService {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly supa = inject(SupabaseService);
-  /** True when data comes from Supabase rather than the demo store. */
+  /** True when a Supabase project is configured. */
   readonly remote = this.supa.enabled;
-  private readonly state = signal<DbState>(this.remote ? emptyState() : this.load());
+  private readonly state = signal<DbState>(emptyState());
 
   /** Ticks every 15s so "x min ago" and wait estimates stay current. */
   readonly now = signal(Date.now());
@@ -88,7 +71,7 @@ export class DbService {
   /** Server-side average consult minutes per doctor (wait estimates for visitors). */
   readonly consultAverages = signal<Record<string, number>>({});
   /** Why the last load failed (offline, project not set up…); null once a load succeeds. */
-  readonly loadError = signal<string | null>(null);
+  readonly loadError = signal<string | null>(this.remote ? null : NOT_CONFIGURED);
 
   readonly profiles = computed(() => this.state().profiles);
   readonly hospitals = computed(() => this.state().hospitals);
@@ -99,8 +82,6 @@ export class DbService {
   readonly queues = computed(() => this.state().queues);
   readonly notifications = computed(() => this.state().notifications);
   readonly audit = computed(() => this.state().audit);
-  /** Salted password hashes (demo store only; Supabase Auth keeps these server-side). */
-  readonly credentials = computed(() => this.state().credentials ?? {});
 
   private inFlight: Promise<void> | null = null;
   private again = false;
@@ -109,21 +90,7 @@ export class DbService {
   constructor() {
     if (!this.browser) return;
     setInterval(() => this.now.set(Date.now()), 15000);
-    if (this.remote) {
-      this.listen();
-      return;
-    }
-    window.addEventListener('storage', (e) => {
-      if (e.key !== STORAGE_KEY || !e.newValue) return;
-      try {
-        const incoming = JSON.parse(e.newValue) as unknown;
-        if (!isDbState(incoming)) return; // ignore writes that don't look like our data
-        this.state.set(incoming);
-        this.remoteWrites.update((n) => n + 1);
-      } catch {
-        /* ignore malformed writes */
-      }
-    });
+    if (this.remote) this.listen();
   }
 
   // -------------------------------------------------------------------------
@@ -300,64 +267,17 @@ export class DbService {
 
   /** Marks the signed-in person's inbox as read. */
   async markNotificationsRead(userId: string): Promise<void> {
-    if (this.remote) {
-      // Show it straight away; the server confirms in the background.
-      this.state.update((s) => ({ ...s, notifications: s.notifications.map((n) => (n.user_id === userId ? { ...n, read: true } : n)) }));
-      const { error } = await (await this.supa.db()).rpc('mark_notifications_read');
-      if (error) throw toAppError(error);
-      return;
-    }
-    this.mutate((d) => d.notifications.forEach((n) => n.user_id === userId && (n.read = true)));
+    // Show it straight away; the server confirms in the background.
+    this.state.update((s) => ({ ...s, notifications: s.notifications.map((n) => (n.user_id === userId ? { ...n, read: true } : n)) }));
+    const { error } = await (await this.supa.db()).rpc('mark_notifications_read');
+    if (error) throw toAppError(error);
   }
 
-  // -------------------------------------------------------------------------
-  // Demo store
-  // -------------------------------------------------------------------------
-
-  mutate(fn: (draft: DbState) => void): void {
-    if (this.remote) throw new Error('This change must go through the server.');
-    const next = structuredClone(this.state());
-    fn(next);
-    this.state.set(next);
-    this.persist(next);
-  }
-
-  log(actorId: string, entry: Omit<AuditEntry, 'id' | 'actor_id' | 'created_at'>, draft: DbState): void {
-    draft.audit.unshift({ ...entry, id: uid(), actor_id: actorId, created_at: new Date().toISOString() });
-    draft.audit = draft.audit.slice(0, 300);
-  }
-
-  reset(): void {
-    if (this.remote) throw new Error('Live data can’t be reset from the app. Re-run seed.sql in the Supabase SQL Editor instead.');
-    const fresh = buildSeed();
-    this.state.set(fresh);
-    this.persist(fresh);
-  }
-
-  private load(): DbState {
-    if (!this.browser) return buildSeed();
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as unknown;
-        // Re-seed when the data is malformed, the schema changes or the demo
-        // day has rolled over, so the live queue always has a realistic "today".
-        if (isDbState(parsed) && parsed.seeded_on === todayISO()) return parsed;
-      }
-    } catch {
-      /* fall through to seed */
-    }
-    const fresh = buildSeed();
-    this.persist(fresh);
-    return fresh;
-  }
-
-  private persist(s: DbState): void {
-    if (!this.browser) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
-    } catch {
-      /* storage full or blocked — app keeps working in memory */
-    }
+  /**
+   * Replaces the loaded rows without a server. Unit tests use this, since they
+   * run without a Supabase project.
+   */
+  useSnapshot(rows: Partial<DbState>): void {
+    this.state.set({ ...emptyState(), ...rows });
   }
 }

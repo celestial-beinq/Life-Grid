@@ -4,7 +4,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { HospitalService, fullName, initials } from '../../core/services/hospital.service';
 import { DbService } from '../../core/services/db.service';
 import { ToastService } from '../../core/services/toast.service';
-import { todayISO, uid } from '../../core/utils';
+import { todayISO } from '../../core/utils';
 import { Paged, PagerComponent } from '../../shared/pager';
 
 /** Pattern 1 — List / Index of departments and their doctors. */
@@ -56,10 +56,7 @@ export class DepartmentsPage {
     this.tried.set(true);
     if (!this.valid()) return;
     try {
-      await this.hs.addDepartment(
-        { id: uid(), hospital_id: this.hospitalId(), name: this.name().trim(), code: this.code().trim().toUpperCase(), created_at: new Date().toISOString() },
-        this.auth.user()!.id,
-      );
+      await this.hs.addDepartment({ hospital_id: this.hospitalId(), name: this.name().trim(), code: this.code().trim().toUpperCase() });
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;

@@ -15,9 +15,9 @@ export class SlotTakenError extends Error {
 }
 
 /**
- * The same phone already has an alert waiting. `requestId` is known in demo
- * mode only: the server returns just the reference, so a stranger who knows
- * someone's number can't open their alert.
+ * The same phone already has an alert waiting. The server returns just the
+ * reference (`requestId` stays null), so a stranger who knows someone's number
+ * can't open their alert.
  */
 export class DuplicateSosError extends Error {
   constructor(readonly requestId: string | null, readonly reference: string, message?: string) {

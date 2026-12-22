@@ -2,11 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DbService } from '../../core/services/db.service';
-import { AuthService } from '../../core/services/auth.service';
 import { HospitalService } from '../../core/services/hospital.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LocationService } from '../../core/services/location.service';
-import { uid } from '../../core/utils';
 import { Paged, PagerComponent } from '../../shared/pager';
 
 type Field = 'name' | 'address' | 'city' | 'latitude' | 'longitude' | 'emergency_phone' | 'beds_total';
@@ -20,7 +18,6 @@ type Field = 'name' | 'address' | 'city' | 'latitude' | 'longitude' | 'emergency
 })
 export class AdminHospitalsPage {
   private readonly db = inject(DbService);
-  private readonly auth = inject(AuthService);
   protected readonly hs = inject(HospitalService);
   private readonly toast = inject(ToastService);
   protected readonly loc = inject(LocationService);
@@ -72,7 +69,7 @@ export class AdminHospitalsPage {
 
   protected async toggleIntake(id: string, active: boolean): Promise<void> {
     try {
-      await this.hs.setIntake(id, !active, this.auth.user()!.id);
+      await this.hs.setIntake(id, !active);
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
     }
@@ -90,10 +87,7 @@ export class AdminHospitalsPage {
     if (this.form.invalid) return;
     const v = this.form.getRawValue();
     try {
-      await this.hs.addHospital(
-        { id: uid(), ...v, is_intake_active: true, beds_available: v.beds_total, icu_available: 0, created_at: new Date().toISOString() },
-        this.auth.user()!.id,
-      );
+      await this.hs.addHospital({ ...v, is_intake_active: true, beds_available: v.beds_total, icu_available: 0 });
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;
