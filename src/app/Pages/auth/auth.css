@@ -75,6 +75,8 @@
 .submit { width: 100%; height: 50px; border: 0; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 500; font-size: 1rem; margin-top: 1.5rem; box-shadow: var(--shadow-blue); }
 .submit:hover { background: var(--blue-hover); }
 .submit:disabled { opacity: 0.6; }
+.submit-link { display: grid; place-items: center; text-decoration: none; }
+.submit-link:hover { color: #fff; }
 .btn-row { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; margin-top: 1.5rem; }
 .btn-row .submit { margin-top: 0; }
 .ghost { height: 50px; padding: 0 1.3rem; border-radius: var(--radius-xs); border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink); font-weight: 600; }
@@ -82,6 +84,11 @@
 
 .alert-box { display: flex; gap: 0.6rem; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--alert-tint); border: 1px solid #efc2be; color: #7d1a15; font-size: 0.9375rem; margin-bottom: 1.25rem; }
 .alert-box a { color: #7d1a15; font-weight: 500; }
+.sent-box { display: flex; gap: 0.6rem; padding: 0.9rem 1rem; border-radius: var(--radius); background: var(--blue-tint); border: 1px solid var(--teal-line); color: var(--ink); font-size: 0.9375rem; margin-bottom: 1.25rem; }
+.sent-box i { color: var(--blue); }
+.sent-box p { margin: 0; }
+.sent-box p + p { margin-top: 0.4rem; color: var(--ink-2); }
+.forgot { font-size: 0.9375rem; font-weight: 500; }
 
 .foot { color: var(--ink-2); margin: 1.75rem 0 0; }
 .foot a { font-weight: 500; margin-left: 0.25rem; }
