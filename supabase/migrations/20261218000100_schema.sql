@@ -77,6 +77,8 @@ create table if not exists public.profiles (
   department_id uuid references public.departments (id) on delete set null,
   title text check (char_length(title) <= 20),
   is_guest boolean not null default false,
+  -- False once an admin switches the account off (20261226000100_admin_hardening.sql).
+  is_active boolean not null default true,
   created_at timestamptz not null default now(),
   constraint staff_have_hospital check (role in ('patient', 'system_admin') or hospital_id is not null),
   constraint guests_are_patients check (not is_guest or role = 'patient')
@@ -86,6 +88,8 @@ create unique index if not exists profiles_email_key on public.profiles (lower(e
 create unique index if not exists profiles_phone_account_key on public.profiles (phone_key) where not is_guest;
 create unique index if not exists profiles_phone_guest_key on public.profiles (phone_key) where is_guest;
 create index if not exists profiles_hospital_idx on public.profiles (hospital_id);
+-- Databases made before is_active existed.
+alter table public.profiles add column if not exists is_active boolean not null default true;
 
 create table if not exists public.doctor_schedules (
   id uuid primary key default gen_random_uuid(),
