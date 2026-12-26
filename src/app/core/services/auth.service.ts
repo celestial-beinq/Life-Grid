@@ -389,6 +389,7 @@ export class AuthService {
 
   homeFor(profile: Profile | null = this.user()): string {
     if (profile?.must_change_password) return '/set-password';
-    return profile ? ROLE_HOME[profile.role] : '/login';
+    if (!profile || profile.is_active === false) return '/login';
+    return ROLE_HOME[profile.role];
   }
 }
