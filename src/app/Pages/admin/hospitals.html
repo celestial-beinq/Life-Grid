@@ -108,7 +108,7 @@
       </div>
       <div class="d-flex gap-2 justify-content-end">
         <button type="button" class="btn btn-quiet" (click)="open.set(false)">Cancel</button>
-        <button type="submit" class="btn btn-primary">Register hospital</button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Registering…' : 'Register hospital' }}</button>
       </div>
     </form>
   </aside>

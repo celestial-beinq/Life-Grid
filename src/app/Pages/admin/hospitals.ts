@@ -25,6 +25,7 @@ export class AdminHospitalsPage {
   protected readonly query = signal('');
   protected readonly open = signal(false);
   protected readonly submitted = signal(false);
+  protected readonly busy = signal(false);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(3)]],
@@ -84,13 +85,16 @@ export class AdminHospitalsPage {
 
   protected async save(): Promise<void> {
     this.submitted.set(true);
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.busy()) return;
     const v = this.form.getRawValue();
+    this.busy.set(true);
     try {
       await this.hs.addHospital({ ...v, is_intake_active: true, beds_available: v.beds_total, icu_available: 0 });
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;
+    } finally {
+      this.busy.set(false);
     }
     this.toast.show(`Registered ${v.name}. It now appears in booking and referrals.`, 'success');
     const meta = this.loc.meta();
