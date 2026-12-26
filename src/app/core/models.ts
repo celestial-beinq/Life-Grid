@@ -25,6 +25,8 @@ export interface Profile {
   is_guest?: boolean;
   /** Set when an admin created the account: the person must choose their own password. */
   must_change_password?: boolean;
+  /** False once an admin switches the account off: it can't read or change anything. */
+  is_active?: boolean;
   created_at: string;
 }
 

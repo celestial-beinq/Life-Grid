@@ -12,12 +12,12 @@
 -- ---------------------------------------------------------------------------
 create or replace function public.my_role() returns public.user_role
 language sql stable security definer set search_path = public as $$
-  select role from public.profiles where id = auth.uid() and not is_guest
+  select role from public.profiles where id = auth.uid() and not is_guest and is_active
 $$;
 
 create or replace function public.my_hospital() returns uuid
 language sql stable security definer set search_path = public as $$
-  select hospital_id from public.profiles where id = auth.uid() and not is_guest
+  select hospital_id from public.profiles where id = auth.uid() and not is_guest and is_active
 $$;
 
 create or replace function public.is_sysadmin() returns boolean
@@ -135,7 +135,7 @@ create policy "system admin reads audit log" on public.audit_log for select to a
 create or replace view public.staff_directory as
   select id, first_name, last_name, title, role, hospital_id, department_id, created_at
   from public.profiles
-  where role = 'doctor';
+  where role = 'doctor' and is_active;
 
 -- Which slots are already taken, without saying by whom (booking page).
 create or replace view public.booked_slots as

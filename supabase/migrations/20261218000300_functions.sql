@@ -27,6 +27,9 @@ language plpgsql stable security definer set search_path = public as $$
 declare me public.profiles;
 begin
   select * into me from public.profiles where id = auth.uid() and not is_guest;
+  if found and not me.is_active then
+    perform public.not_allowed('This account has been switched off. Contact your administrator.');
+  end if;
   if not found or (roles is not null and not (me.role = any (roles))) then perform public.not_allowed(); end if;
   return me;
 end $$;

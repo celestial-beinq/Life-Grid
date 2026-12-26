@@ -51,6 +51,18 @@ export interface StaffInput {
   title?: string;
 }
 
+/**
+ * A strong random temporary password, like "k7Qm-x4Rt-p9Lw", for the admin to
+ * hand over. No look-alike characters (0/O, 1/l/I).
+ */
+export function tempPassword(): string {
+  const chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint32Array(12);
+  crypto.getRandomValues(bytes);
+  const s = Array.from(bytes, (b) => chars[b % chars.length]).join('');
+  return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8)}`;
+}
+
 /** Why a password won't do, or null when it's fine. */
 export function passwordProblem(pw: string, email = ''): string | null {
   const name = email.trim().toLowerCase().split('@')[0];
@@ -133,7 +145,8 @@ export class AuthService {
     const id = this.sessionId();
     return id ? (this.db.profiles().find((p) => p.id === id) ?? null) : null;
   });
-  readonly isSignedIn = computed(() => this.user() !== null);
+  /** A switched-off account counts as signed out everywhere in the app. */
+  readonly isSignedIn = computed(() => { const u = this.user(); return u !== null && u.is_active !== false; });
 
   /** Sign in with an email address or a phone number. */
   async signIn(identifier: string, password: string, remember = true): Promise<Profile> {
@@ -172,6 +185,11 @@ export class AuthService {
     if (!profile) {
       await client.auth.signOut();
       throw new Error('This account has no Life-Grid profile yet. Contact the hospital administrator.');
+    }
+    if (profile.is_active === false) {
+      await client.auth.signOut();
+      this.sessionId.set(null);
+      throw new Error('This account has been switched off. Contact your administrator.');
     }
     return profile;
   }
@@ -270,6 +288,12 @@ export class AuthService {
       }
       throw new Error('Password reset isn’t switched on yet. Deploy the reset-password Edge Function (see supabase/README.md).');
     }
+    await this.db.refresh();
+  }
+
+  /** Admin only: switches a doctor's or staff member's access off or back on. */
+  async setAccountActive(userId: string, active: boolean): Promise<void> {
+    await this.supa.rpc('set_account_active', { p_user: userId, p_active: active });
     await this.db.refresh();
   }
 
