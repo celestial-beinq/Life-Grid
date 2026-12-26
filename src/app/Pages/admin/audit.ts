@@ -15,7 +15,7 @@ type Scope = 'all' | AuditEntry['entity'];
       <div class="page-head">
         <div>
           <h1>Audit log</h1>
-          <p>Every booking, triage decision and setting change, newest first.</p>
+          <p>Every booking, triage decision, setting change and account change, newest first.</p>
         </div>
       </div>
 
@@ -68,6 +68,7 @@ export class AuditLogPage {
     { id: 'appointment', label: 'Appointments' },
     { id: 'queue', label: 'Queue' },
     { id: 'hospital', label: 'Hospitals' },
+    { id: 'profile', label: 'Accounts' },
   ];
 
   protected readonly grouped = computed(() => {
