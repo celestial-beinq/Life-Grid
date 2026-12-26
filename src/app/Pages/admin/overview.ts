@@ -22,7 +22,7 @@ import { todayISO } from '../../core/utils';
         <div class="metric"><p class="metric-label">Hospitals</p><p class="metric-value">{{ db.hospitals().length }}</p><p class="metric-note">{{ intakeOn() }} taking emergencies</p></div>
         <div class="metric"><p class="metric-label">Visits today</p><p class="metric-value">{{ visitsToday() }}</p><p class="metric-note">Checked-in tokens</p></div>
         <div class="metric"><p class="metric-label">Emergencies today</p><p class="metric-value">{{ emToday().total }}</p><p class="metric-note">{{ emToday().pending }} awaiting a decision</p></div>
-        <div class="metric"><p class="metric-label">Accounts</p><p class="metric-value">{{ db.profiles().length }}</p><p class="metric-note">{{ roleCount('patient') }} patients</p></div>
+        <div class="metric"><p class="metric-label">Accounts</p><p class="metric-value">{{ accounts().length }}</p><p class="metric-note">{{ roleCount('patient') }} patients{{ switchedOff() ? ', ' + switchedOff() + ' switched off' : '' }}</p></div>
       </div>
 
       <div class="row g-4">
@@ -85,7 +85,11 @@ export class AdminOverviewPage {
       .sort((a, b) => b.used - a.used),
   );
 
+  /** Real accounts: SOS callers without an account can't sign in, so they aren't counted. */
+  protected readonly accounts = computed(() => this.db.profiles().filter((p) => !p.is_guest));
+  protected readonly switchedOff = computed(() => this.accounts().filter((p) => p.is_active === false).length);
+
   protected roleCount(r: UserRole): number {
-    return this.db.profiles().filter((p) => p.role === r).length;
+    return this.accounts().filter((p) => p.role === r).length;
   }
 }
