@@ -2,10 +2,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService, tempPassword } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { DbService } from '../../core/services/db.service';
 import { HospitalService, fullName, initials } from '../../core/services/hospital.service';
+import { todayISO } from '../../core/utils';
 import { Profile, ROLE_LABEL, UserRole } from '../../core/models';
 import { Paged, PagerComponent } from '../../shared/pager';
 
@@ -22,7 +23,7 @@ type Field = 'role' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'h
       <div class="page-head">
         <div>
           <h1>Users</h1>
-          <p>Every account and what it can access. Patients create their own accounts; you add doctors and hospital staff.</p>
+          <p>Every account and what it can access. Patients create their own accounts; you add doctors and hospital staff, reset their passwords and switch off access when they leave.</p>
         </div>
         <div class="page-actions">
           <button type="button" class="btn btn-primary" (click)="open.set(true)"><i class="bi bi-person-plus" aria-hidden="true"></i> Add doctor or staff</button>
@@ -64,15 +65,30 @@ type Field = 'role' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'h
                       <span><span class="d-block fw-medium">{{ fullName(u) }}</span><span class="text-meta">{{ u.email }}</span></span>
                     </div>
                   </td>
-                  <td>{{ label[u.role] }}</td>
+                  <td>
+                    {{ label[u.role] }}
+                    @if (u.is_active === false) { <span class="tag tag-alert ms-1">Switched off</span> }
+                    @else if (u.must_change_password) { <span class="tag tag-quiet ms-1" title="Still using the temporary password">Temporary password</span> }
+                  </td>
                   <td class="d-none d-md-table-cell">{{ hs.hospital(u.hospital_id)?.name ?? '' }}</td>
                   <td class="d-none d-lg-table-cell tabular">{{ u.phone_number }}</td>
                   <td class="d-none d-lg-table-cell">{{ u.created_at | date: 'd MMM y' }}</td>
                   <td class="text-end">
                     @if (u.role === 'doctor' || u.role === 'hospital_admin') {
-                      <button type="button" class="btn btn-quiet btn-sm text-nowrap" (click)="openReset(u)" [attr.aria-label]="'Reset password for ' + fullName(u)">
-                        <i class="bi bi-key" aria-hidden="true"></i> Reset password
-                      </button>
+                      <div class="d-inline-flex gap-1">
+                        @if (u.is_active !== false) {
+                          <button type="button" class="btn btn-quiet btn-sm text-nowrap" (click)="openReset(u)" [attr.aria-label]="'Reset password for ' + fullName(u)">
+                            <i class="bi bi-key" aria-hidden="true"></i> Reset password
+                          </button>
+                          <button type="button" class="btn btn-quiet btn-sm text-nowrap" (click)="accessFor.set(u)" [attr.aria-label]="'Switch off access for ' + fullName(u)">
+                            <i class="bi bi-person-slash" aria-hidden="true"></i> Switch off
+                          </button>
+                        } @else {
+                          <button type="button" class="btn btn-quiet btn-sm text-nowrap" (click)="accessFor.set(u)" [attr.aria-label]="'Restore access for ' + fullName(u)">
+                            <i class="bi bi-person-check" aria-hidden="true"></i> Restore access
+                          </button>
+                        }
+                      </div>
                     }
                   </td>
                 </tr>
@@ -101,16 +117,52 @@ type Field = 'role' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'h
           <p class="text-small mb-3">Their current password stops working straight away. Nobody can see a password, so give them this new one yourself. They must choose their own the next time they sign in.</p>
           <div class="mb-4">
             <label class="form-label" for="rp-pw">New temporary password</label>
-            <input id="rp-pw" name="rp-pw" type="text" class="form-control" maxlength="72" autocomplete="new-password" spellcheck="false"
-                   [value]="resetPw()" (input)="resetPw.set($any($event.target).value); resetErr.set(null)" [class.is-invalid]="!!resetErr()" />
+            <div class="d-flex gap-2">
+              <input id="rp-pw" name="rp-pw" type="text" class="form-control" maxlength="72" autocomplete="new-password" spellcheck="false"
+                     [value]="resetPw()" (input)="resetPw.set($any($event.target).value); resetErr.set(null)" [class.is-invalid]="!!resetErr()" />
+              <button type="button" class="btn btn-quiet text-nowrap" (click)="resetPw.set(newTempPassword()); resetErr.set(null)">Generate</button>
+            </div>
             @if (resetErr(); as msg) { <div class="invalid-feedback d-block">{{ msg }}</div> }
-            @else { <div class="form-text">At least 8 characters. Don’t reuse a password you’ve given anyone else.</div> }
+            @else { <div class="form-text">At least 8 characters, or use Generate for a strong one. Don’t reuse a password you’ve given anyone else.</div> }
           </div>
           <div class="d-flex gap-2 justify-content-end">
             <button type="button" class="btn btn-quiet" (click)="closeReset()">Cancel</button>
             <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Resetting…' : 'Reset password' }}</button>
           </div>
         </form>
+      </aside>
+    }
+
+    @if (accessFor(); as a) {
+      <div class="sheet-scrim" (click)="accessFor.set(null)"></div>
+      <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="ac-h" (keydown.escape)="accessFor.set(null)">
+        <div class="sheet-head">
+          <h2 id="ac-h">{{ a.is_active === false ? 'Restore access for ' : 'Switch off ' }}{{ fullName(a) }}</h2>
+          <button type="button" class="btn btn-icon btn-ghost" aria-label="Close" (click)="accessFor.set(null)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <div class="sheet-body">
+          <p class="mb-3">
+            <span class="fw-medium">{{ fullName(a) }}</span> · {{ label[a.role] }}<br />
+            <span class="text-meta">{{ a.email }} · {{ hs.hospital(a.hospital_id)?.name ?? '' }}</span>
+          </p>
+          @if (a.is_active === false) {
+            <p class="text-small mb-4">They can sign in again with their current password and get back the same access as before.{{ a.role === 'doctor' ? ' Patients can book with them again.' : '' }}</p>
+          } @else {
+            <p class="text-small mb-3">They’re signed out on every device and can’t sign in again until you restore access. Their records and the audit log stay as they are.</p>
+            @if (a.role === 'doctor') {
+              <p class="text-small mb-4">
+                Patients can no longer book with them.
+                @if (upcoming(a.id); as n) { <strong>{{ n }} upcoming {{ n === 1 ? 'booking stays' : 'bookings stay' }} in the hospital’s list</strong>: ask the hospital to contact {{ n === 1 ? 'that patient' : 'those patients' }}. }
+              </p>
+            }
+          }
+          <div class="d-flex gap-2 justify-content-end">
+            <button type="button" class="btn btn-quiet" (click)="accessFor.set(null)">Cancel</button>
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="saveAccess(a)">
+              {{ busy() ? 'Saving…' : a.is_active === false ? 'Restore access' : 'Switch off ' + fullName(a) }}
+            </button>
+          </div>
+        </div>
       </aside>
     }
 
@@ -178,7 +230,10 @@ type Field = 'role' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'h
           }
           <div class="mb-4">
             <label class="form-label" for="au-pw">Temporary password</label>
-            <input id="au-pw" type="text" class="form-control" formControlName="password" maxlength="72" autocomplete="new-password" spellcheck="false" [class.is-invalid]="bad('password')" />
+            <div class="d-flex gap-2">
+              <input id="au-pw" type="text" class="form-control" formControlName="password" maxlength="72" autocomplete="new-password" spellcheck="false" [class.is-invalid]="bad('password')" />
+              <button type="button" class="btn btn-quiet text-nowrap" (click)="form.controls.password.setValue(newTempPassword())">Generate</button>
+            </div>
             @if (bad('password')) {
               <div class="invalid-feedback d-block">{{ messages.password }}</div>
             } @else {
@@ -218,6 +273,8 @@ export class AdminUsersPage {
     const q = this.query().trim().toLowerCase();
     return this.db
       .profiles()
+      // SOS callers without an account aren't users: they can't sign in.
+      .filter((p) => !p.is_guest)
       .filter((p) => this.role() === 'all' || p.role === this.role())
       .filter((p) => !q || [fullName(p), p.email, p.phone_number].join(' ').toLowerCase().includes(q))
       .sort((a, b) => a.last_name.localeCompare(b.last_name));
@@ -261,6 +318,32 @@ export class AdminUsersPage {
     const c = this.form.controls[f];
     const missingDept = f === 'department_id' && this.isDoctor() && !c.value;
     return (c.invalid || missingDept) && (c.touched || this.submitted());
+  }
+
+  protected readonly newTempPassword = tempPassword;
+
+  protected readonly accessFor = signal<Profile | null>(null);
+
+  /** Upcoming, live bookings with this doctor. */
+  protected upcoming(doctorId: string): number {
+    const today = todayISO();
+    return this.db.appointments().filter((x) => x.doctor_id === doctorId && x.appointment_date >= today && (x.status === 'scheduled' || x.status === 'confirmed')).length;
+  }
+
+  protected async saveAccess(u: Profile): Promise<void> {
+    if (this.busy()) return;
+    const restore = u.is_active === false;
+    this.busy.set(true);
+    try {
+      await this.auth.setAccountActive(u.id, restore);
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    } finally {
+      this.busy.set(false);
+    }
+    this.toast.show(restore ? `Access restored for ${fullName(u)}.` : `${fullName(u)} is switched off and signed out everywhere.`, 'success');
+    this.accessFor.set(null);
   }
 
   protected readonly resetFor = signal<Profile | null>(null);
