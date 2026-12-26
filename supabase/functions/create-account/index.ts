@@ -50,12 +50,12 @@ Deno.serve(async (req) => {
   const { data: who } = await admin.auth.getUser(jwt);
   const callerId = who?.user?.id;
   if (!callerId) return reply({ error: 'Sign in again, then try again.' }, 401);
-  const { data: caller, error: lookupError } = await admin.from('profiles').select('role, is_guest').eq('id', callerId).maybeSingle();
+  const { data: caller, error: lookupError } = await admin.from('profiles').select('role, is_guest, is_active').eq('id', callerId).maybeSingle();
   if (lookupError) {
     console.error('profile lookup failed', lookupError);
     return reply({ error: 'The server can’t read accounts yet. Run supabase/migrations/20261222000200_service_role_grants.sql in the SQL Editor, then try again.' }, 500);
   }
-  if (caller?.role !== 'system_admin' || caller.is_guest) {
+  if (caller?.role !== 'system_admin' || caller.is_guest || caller.is_active === false) {
     return reply({ error: 'Only an admin can create doctor and staff accounts.' }, 403);
   }
 
