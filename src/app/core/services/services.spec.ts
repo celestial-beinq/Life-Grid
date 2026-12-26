@@ -5,7 +5,7 @@ import { SupabaseService } from './supabase.service';
 import { QueueService } from './queue.service';
 import { AppointmentService } from './appointment.service';
 import { EmergencyService } from './emergency.service';
-import { AuthService, passwordProblem } from './auth.service';
+import { AuthService, passwordProblem, tempPassword } from './auth.service';
 import { fixtures } from '../../../testing/fixtures';
 import { addDays, todayISO } from '../utils';
 
@@ -154,6 +154,19 @@ describe('services', () => {
       const auth = TestBed.inject(AuthService);
       expect(auth.recovering()).toBe(false);
       await expect(auth.resetPassword('Harbour-lamp-42')).rejects.toThrow(/expired/);
+    });
+
+    it('generates strong temporary passwords', () => {
+      const a = tempPassword();
+      expect(a).toMatch(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/);
+      expect(a).not.toMatch(/[01lIO]/);
+      expect(passwordProblem(a)).toBeNull();
+      expect(tempPassword()).not.toBe(a);
+    });
+
+    it('switches access off through the database', async () => {
+      await TestBed.inject(AuthService).setAccountActive('u-dr-musa', false);
+      expect(rpc).toHaveBeenCalledWith('set_account_active', { p_user: 'u-dr-musa', p_active: false });
     });
 
     it('rates passwords the same way everywhere', () => {
