@@ -38,6 +38,7 @@ const day = (iso: string) => todayISO(new Date(iso));
         <div class="metric"><p class="metric-label">Awaiting a decision</p><p class="metric-value">{{ stats().pending }}</p><p class="metric-note">{{ stats().overdue }} waiting over ${OVERDUE_MIN} min</p></div>
         <div class="metric"><p class="metric-label">Received today</p><p class="metric-value">{{ stats().today }}</p><p class="metric-note">All hospitals</p></div>
         <div class="metric"><p class="metric-label">Accepted</p><p class="metric-value">{{ stats().rate === null ? '–' : stats().rate + '%' }}</p><p class="metric-note">{{ stats().accepted }} of {{ stats().decided }} decided</p></div>
+        <div class="metric"><p class="metric-label">Declined</p><p class="metric-value">{{ stats().rate === null ? '–' : 100 - stats().rate! + '%' }}</p><p class="metric-note">{{ stats().declined }} of {{ stats().decided }} decided</p></div>
         <div class="metric"><p class="metric-label">Average response</p><p class="metric-value">{{ stats().response === null ? '–' : stats().response + ' min' }}</p><p class="metric-note">Request to decision</p></div>
       </div>
 
@@ -119,7 +120,8 @@ export class AdminEmergenciesPage {
   protected readonly stats = computed(() => {
     const all = this.db.emergencies();
     const accepted = all.filter((e) => e.status === 'accepted').length;
-    const decided = accepted + all.filter((e) => e.status === 'declined').length;
+    const declined = all.filter((e) => e.status === 'declined').length;
+    const decided = accepted + declined;
     const waits = all
       .filter((e) => e.decided_at && (e.status === 'accepted' || e.status === 'declined'))
       .map((e) => (Date.parse(e.decided_at!) - Date.parse(e.created_at)) / 60_000);
@@ -128,6 +130,7 @@ export class AdminEmergenciesPage {
       overdue: all.filter((e) => this.overdue(e)).length,
       today: all.filter((e) => day(e.created_at) === todayISO()).length,
       accepted,
+      declined,
       decided,
       rate: decided ? Math.round((accepted / decided) * 100) : null,
       response: waits.length ? Math.round(waits.reduce((s, x) => s + x, 0) / waits.length) : null,

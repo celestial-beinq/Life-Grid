@@ -64,7 +64,10 @@ describe('admin sections', () => {
     expect(first.classList).toContain('emg-row');
     expect(first.querySelector('a')!.getAttribute('href')).toContain('tel:');
     expect(el.querySelectorAll('tbody a').length).toBe(1);
-    expect(text()).toContain('1 of 2 decided');
+    const tile = (label: string) => [...el.querySelectorAll('.metric')].find((m) => m.querySelector('.metric-label')!.textContent === label)!.textContent;
+    expect(tile('Accepted')).toContain('1 of 2 decided');
+    expect(tile('Declined')).toContain('50%');
+    expect(tile('Declined')).toContain('1 of 2 decided');
     expect(text()).not.toContain('Private symptoms');
   });
 
