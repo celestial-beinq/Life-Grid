@@ -6,7 +6,22 @@
     </div>
     @if (hospital(); as h) {
       <dl class="cap">
-        <div><dt>Beds free</dt><dd class="tabular">{{ h.beds_available }} / {{ h.beds_total }}</dd></div>
+        <div>
+          <dt>Beds free</dt>
+          <dd class="tabular beds">
+            <button type="button" class="btn btn-quiet btn-sm btn-icon" title="Bed taken" aria-label="Bed taken: one fewer free"
+                    [disabled]="h.beds_available <= 0" [attr.aria-disabled]="bedsBusy()" (click)="adjustBeds(-1)"><i class="bi bi-dash-lg" aria-hidden="true"></i></button>
+            <span aria-live="polite">{{ h.beds_available }} / {{ h.beds_total }}</span>
+            <button type="button" class="btn btn-quiet btn-sm btn-icon" title="Bed freed" aria-label="Bed freed: one more free"
+                    [disabled]="h.beds_available >= h.beds_total" [attr.aria-disabled]="bedsBusy()" (click)="adjustBeds(1)"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+          </dd>
+          @if (bedsAge(); as age) {
+            <dd class="beds-age" [class.stale]="age.stale">
+              {{ age.stale ? 'May be out of date: ' : 'Updated ' }}{{ age.stale ? age.text.toLowerCase() : age.text }}
+              @if (age.stale) { <button type="button" class="ref-btn" (click)="adjustBeds(0)">Confirm count</button> }
+            </dd>
+          }
+        </div>
         <div><dt>ICU free</dt><dd class="tabular" [class.zero]="h.icu_available === 0">{{ h.icu_available }}</dd></div>
         <div><dt>Intake</dt><dd [class.zero]="!h.is_intake_active">{{ h.is_intake_active ? 'Open' : 'Paused' }}</dd></div>
       </dl>

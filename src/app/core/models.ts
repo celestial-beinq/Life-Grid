@@ -44,6 +44,8 @@ export interface Hospital {
   beds_total: number;
   beds_available: number;
   icu_available: number;
+  /** When staff last set or confirmed the bed count. Missing if they haven't since this was tracked. */
+  beds_updated_at?: string;
   created_at: string;
 }
 

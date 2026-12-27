@@ -25,13 +25,14 @@ const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.le
 export class AnalyticsService {
   private readonly db = inject(DbService);
 
-  forHospital(hospitalId: string, days: number, departmentId: string | null = null): HospitalStats {
+  /** Pass null for every hospital together. */
+  forHospital(hospitalId: string | null, days: number, departmentId: string | null = null): HospitalStats {
     const from = addDays(todayISO(), -(days - 1));
     const q = this.db
       .queues()
-      .filter((x) => x.hospital_id === hospitalId && x.queue_date >= from && x.queue_type === 'regular')
+      .filter((x) => (!hospitalId || x.hospital_id === hospitalId) && x.queue_date >= from && x.queue_type === 'regular')
       .filter((x) => !departmentId || x.department_id === departmentId);
-    const em = this.db.emergencies().filter((e) => e.hospital_id === hospitalId && e.created_at.slice(0, 10) >= from);
+    const em = this.db.emergencies().filter((e) => (!hospitalId || e.hospital_id === hospitalId) && e.created_at.slice(0, 10) >= from);
 
     const served = q.filter((x) => x.called_at);
     const done = q.filter((x): x is QueueEntry & { started_at: string; completed_at: string } => !!x.started_at && !!x.completed_at && x.status === 'completed');
@@ -47,7 +48,7 @@ export class AnalyticsService {
       return { hour, wait: Math.round(avg(inHour.map((x) => mins(x.checked_in_at, x.called_at!)))), count: inHour.length };
     });
 
-    const deps = this.db.departments().filter((d) => d.hospital_id === hospitalId);
+    const deps = this.db.departments().filter((d) => !hospitalId || d.hospital_id === hospitalId);
     const byDepartment = deps
       .map((d) => ({ id: d.id, name: d.name, count: q.filter((x) => x.department_id === d.id).length }))
       .sort((a, b) => b.count - a.count);

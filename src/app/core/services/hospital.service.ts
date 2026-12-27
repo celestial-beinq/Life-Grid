@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { DbService } from './db.service';
 import { Department, DoctorSchedule, Hospital, Profile } from '../models';
 import { SupabaseService } from './supabase.service';
-import { distanceKm, driveMinutes } from '../utils';
+import { distanceKm, driveMinutes, minutesSince, relativeTime } from '../utils';
 import { cleanInt } from './policy';
 
 export interface NearbyHospital {
@@ -19,6 +19,15 @@ export function fullName(p: Pick<Profile, 'first_name' | 'last_name' | 'title'> 
 export function initials(p: Pick<Profile, 'first_name' | 'last_name'> | null | undefined): string {
   if (!p) return '?';
   return (p.first_name[0] ?? '') + (p.last_name[0] ?? '');
+}
+
+/** After this long without an update, a bed count may no longer be right. */
+const BEDS_STALE_MIN = 12 * 60;
+
+/** How old a hospital's bed count is, in words, and whether to warn about it. */
+export function bedsAge(h: Pick<Hospital, 'beds_updated_at'>, now: number): { text: string; stale: boolean } {
+  if (!h.beds_updated_at) return { text: 'No update yet', stale: true };
+  return { text: relativeTime(h.beds_updated_at, now), stale: minutesSince(h.beds_updated_at, now) > BEDS_STALE_MIN };
 }
 
 /** Facility, department and staff directory (Hospital & Department Manager, 1.6.1). */
@@ -89,6 +98,12 @@ export class HospitalService {
       p_hospital: hospitalId, p_beds_total: n(patch.beds_total), p_beds_available: n(patch.beds_available),
       p_icu_available: n(patch.icu_available), p_emergency_phone: patch.emergency_phone?.trim() ?? null,
     });
+    return this.db.refresh();
+  }
+
+  /** One bed freed (1), one bed taken (-1), or the count confirmed as still right (0). */
+  async adjustBeds(hospitalId: string, change: -1 | 0 | 1): Promise<void> {
+    await this.supa.rpc('adjust_beds', { p_hospital: hospitalId, p_change: change });
     return this.db.refresh();
   }
 

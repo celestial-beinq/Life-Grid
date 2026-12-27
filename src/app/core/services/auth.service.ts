@@ -297,16 +297,26 @@ export class AuthService {
     await this.db.refresh();
   }
 
-  /** Replaces the signed-in person's password (first sign-in after an admin made the account). */
-  async changePassword(password: string): Promise<void> {
+  /**
+   * Replaces the signed-in person's password. Settings passes the current one,
+   * which is checked first, so an unattended screen can't be used to take over
+   * the account. First sign-in (temporary password) doesn't.
+   */
+  async changePassword(password: string, current?: string): Promise<void> {
     const me = this.user();
     if (!me) throw new Error('Sign in again to change your password.');
     const problem = passwordProblem(password, me.email);
     if (problem) throw new Error(problem);
     const client = await this.supa.db();
+    if (current !== undefined) {
+      const { error: wrong } = await client.auth.signInWithPassword({ email: me.email, password: current });
+      if (wrong?.status === 429) throw new RateLimitedError('Too many attempts. Wait a few minutes, then try again.');
+      if (wrong?.status === 400) throw new Error('That isn’t your current password. Check it and try again.');
+      if (wrong) throw toAppError(wrong);
+    }
     const { error } = await client.auth.updateUser({ password });
     if (error) {
-      if (/different|same/i.test(error.message)) throw new Error('Choose a password different from the temporary one.');
+      if (/different|same/i.test(error.message)) throw new Error(`Choose a password different from ${current === undefined ? 'the temporary' : 'your current'} one.`);
       if (/password/i.test(error.message)) throw new Error('That password isn’t strong enough. Use at least 8 characters with letters and numbers.');
       throw toAppError(error);
     }
@@ -375,6 +385,12 @@ export class AuthService {
       p_first_name: clean.first_name ?? null, p_last_name: clean.last_name ?? null, p_phone_number: clean.phone_number ?? null,
     });
     await this.db.refresh();
+  }
+
+  /** Ends this account's sessions on every other device; this one stays signed in. */
+  async signOutOthers(): Promise<void> {
+    const { error } = await (await this.supa.db()).auth.signOut({ scope: 'others' });
+    if (error) throw toAppError(error);
   }
 
   async signOut(): Promise<void> {

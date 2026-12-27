@@ -18,6 +18,8 @@ interface NavItem {
   badge?: () => number;
   external?: boolean;
   tone?: 'emergency';
+  /** Heading shown above this item; it starts a new group in the sidebar. */
+  group?: string;
 }
 
 @Component({
@@ -50,6 +52,9 @@ export class ShellComponent {
     if (!h || this.user()?.role !== 'hospital_admin') return [];
     return this.db.emergencies().filter((e) => e.hospital_id === h && e.status === 'pending');
   });
+
+  /** Undecided requests at any hospital (admin sidebar badge; hospitals get the alarm). */
+  private readonly platformPending = computed(() => this.db.emergencies().filter((e) => e.status === 'pending').length);
 
   protected readonly notifications = computed(() =>
     this.db.notifications().filter((n) => n.user_id === this.user()?.id).slice(0, 20),
@@ -89,9 +94,15 @@ export class ShellComponent {
       ],
       system_admin: [
         { label: 'Overview', icon: 'bi-grid-1x2', link: '/admin', exact: true },
-        { label: 'Hospitals', icon: 'bi-hospital', link: '/admin/hospitals' },
+        { label: 'Analytics', icon: 'bi-bar-chart-line', link: '/admin/analytics' },
+        { label: 'Emergencies', icon: 'bi-heart-pulse', link: '/admin/emergencies', badge: () => this.platformPending(), tone: 'emergency', group: 'Activity' },
+        { label: 'Appointments', icon: 'bi-calendar3', link: '/admin/appointments' },
+        { label: 'Live queues', icon: 'bi-list-ol', link: '/admin/queues' },
+        { label: 'Hospitals', icon: 'bi-hospital', link: '/admin/hospitals', group: 'Directory' },
+        { label: 'Departments', icon: 'bi-diagram-3', link: '/admin/departments' },
         { label: 'Users', icon: 'bi-people', link: '/admin/users' },
-        { label: 'Audit log', icon: 'bi-journal-text', link: '/admin/audit' },
+        { label: 'Audit log', icon: 'bi-journal-text', link: '/admin/audit', group: 'System' },
+        { label: 'Settings', icon: 'bi-gear', link: '/admin/settings' },
       ],
     };
     return byRole[u.role];

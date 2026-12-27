@@ -3,6 +3,9 @@
 .cap div { display: flex; flex-direction: column; }
 .cap dt { font-size: var(--text-meta); color: var(--ink-3); font-weight: 400; }
 .cap dd { margin: 0; font-size: var(--text-h4); font-weight: 600; }
+.cap .beds { display: flex; align-items: center; gap: .5rem; }
+.cap .beds-age { font-size: var(--text-meta); font-weight: 400; color: var(--ink-3); margin-top: .25rem; }
+.cap .beds-age.stale { color: var(--amber); }
 .cap dd.zero { color: var(--emergency); }
 
 .split { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
@@ -64,7 +67,7 @@ fieldset legend { font-size: var(--text-secondary); }
 @media (max-width: 991.98px) {
   .split, .charts { grid-template-columns: minmax(0, 1fr); }
   .list { position: static; max-height: 360px; }
-  .cap { gap: 1.25rem; }
+  .cap { gap: 1.25rem; flex-wrap: wrap; }
 }
 
 /* Alerts from the public SOS button: caller has no account, call them back. */

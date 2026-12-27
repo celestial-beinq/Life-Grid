@@ -4,6 +4,7 @@ import { DbService } from './db.service';
 import { SupabaseService } from './supabase.service';
 import { QueueService } from './queue.service';
 import { AppointmentService } from './appointment.service';
+import { HospitalService, bedsAge } from './hospital.service';
 import { EmergencyService } from './emergency.service';
 import { AuthService, passwordProblem, tempPassword } from './auth.service';
 import { fixtures } from '../../../testing/fixtures';
@@ -48,6 +49,23 @@ describe('services', () => {
       expect(rpc).toHaveBeenCalledWith('complete_consult', { p_entry: 'q-r4', p_notes: 'rest and fluids' });
       await queue.callNext();
       expect(rpc).toHaveBeenCalledWith('call_next');
+    });
+  });
+
+  describe('bed counts', () => {
+    const now = Date.parse('2026-12-27T12:00:00Z');
+    const at = (hoursAgo: number) => ({ beds_updated_at: new Date(now - hoursAgo * 3_600_000).toISOString() });
+
+    it('warns once a count is over 12 hours old, or was never updated', () => {
+      expect(bedsAge(at(1), now)).toEqual({ text: '1 h ago', stale: false });
+      expect(bedsAge(at(12), now).stale).toBe(false);
+      expect(bedsAge(at(13), now)).toEqual({ text: '13 h ago', stale: true });
+      expect(bedsAge({}, now)).toEqual({ text: 'No update yet', stale: true });
+    });
+
+    it('sends one-bed changes to the database', async () => {
+      await TestBed.inject(HospitalService).adjustBeds('h-rivers-crest', -1);
+      expect(rpc).toHaveBeenCalledWith('adjust_beds', { p_hospital: 'h-rivers-crest', p_change: -1 });
     });
   });
 

@@ -1,8 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Hospital } from '../../core/models';
 import { DbService } from '../../core/services/db.service';
-import { HospitalService } from '../../core/services/hospital.service';
+import { HospitalService, bedsAge } from '../../core/services/hospital.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LocationService } from '../../core/services/location.service';
 import { Paged, PagerComponent } from '../../shared/pager';
@@ -65,6 +66,11 @@ export class AdminHospitalsPage {
         doctors: this.db.profiles().filter((p) => p.role === 'doctor' && p.hospital_id === h.id).length,
       }));
   });
+
+  /** How long ago the hospital's own staff last updated the bed count. */
+  protected bedsAge(h: Hospital) {
+    return bedsAge(h, this.db.now());
+  }
 
   protected bad(f: Field): boolean {
     const c = this.form.controls[f];

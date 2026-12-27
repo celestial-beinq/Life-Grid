@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { EmergencyService } from '../../core/services/emergency.service';
 import { QueueService } from '../../core/services/queue.service';
-import { HospitalService, fullName } from '../../core/services/hospital.service';
+import { HospitalService, bedsAge, fullName } from '../../core/services/hospital.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DbService } from '../../core/services/db.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -52,6 +52,25 @@ export class TriagePage {
 
   protected readonly hospitalId = computed(() => this.auth.user()!.hospital_id!);
   protected readonly hospital = computed(() => this.hs.hospital(this.hospitalId()));
+
+  /** How long ago staff last updated the bed count. */
+  protected readonly bedsAge = computed(() => {
+    const h = this.hospital();
+    return h ? bedsAge(h, this.db.now()) : null;
+  });
+  protected readonly bedsBusy = signal(false);
+
+  protected async adjustBeds(change: -1 | 0 | 1): Promise<void> {
+    if (this.bedsBusy()) return;
+    this.bedsBusy.set(true);
+    try {
+      await this.hs.adjustBeds(this.hospitalId(), change);
+    } catch (err) {
+      this.toast.show((err as Error).message, 'danger');
+    } finally {
+      this.bedsBusy.set(false);
+    }
+  }
 
   private readonly all = computed(() => {
     this.db.emergencies();
