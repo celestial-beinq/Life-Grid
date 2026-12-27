@@ -56,7 +56,7 @@ const cell = (v: string | number | null): string => {
         <section class="panel panel-pad" aria-labelledby="ac2">
           <h2 id="ac2" class="c-h">Average wait by check-in hour</h2>
           <p class="c-sub">Minutes from check-in to being called.</p>
-          <app-bar-chart [data]="hourly()" unit="min" label="Average wait in minutes by check-in hour" />
+          <app-bar-chart [data]="hourly()" label="Average wait in minutes by check-in hour" />
         </section>
 
         <section class="panel panel-pad" aria-labelledby="ac3">
