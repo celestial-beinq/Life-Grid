@@ -39,7 +39,7 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
    8. `migrations/20261222000200_service_role_grants.sql`
    9. `migrations/20261226000100_admin_hardening.sql`
    10. `migrations/20261227000100_hospital_lga.sql`
-   11. `migrations/20261227000200_bed_updates.sql`
+   11. `migrations/20261227000300_bed_updates.sql`
 3. Open **Authentication → Users → Add user → Create new user** and create the **admin** user, `admin@lifegrid.ng`, with a password of your own. Tick **Auto Confirm User**. No password is stored anywhere in this repository. To use another email, change it in the `seed_accounts` list in `seed.sql` first.
 4. In **SQL Editor**, run `seed.sql`. It adds 3 hospitals and their departments and makes that user the admin. It stops with a message if the admin user is missing. It empties the Life-Grid tables first, so run it only when starting fresh.
 
