@@ -59,7 +59,7 @@ type When = 'today' | 'upcoming' | 'past' | 'all';
                   <td class="fw-medium">{{ r.patient }}</td>
                   <td class="tabular">{{ r.a.appointment_date | date: 'EEE d MMM' }}, {{ prettyTime(r.a.appointment_time) }}</td>
                   <td><app-status [value]="r.a.status" /></td>
-                  <td>{{ r.doctor }} <span class="text-meta ms-1">{{ r.department }}</span></td>
+                  <td>{{ r.doctor }} <span class="text-meta ms-1 d-none d-xxl-inline">{{ r.department }}</span></td>
                   <td>{{ r.hospital }}</td>
                   <td><span class="code">{{ r.a.booking_reference }}</span></td>
                 </tr>
