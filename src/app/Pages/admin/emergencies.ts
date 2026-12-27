@@ -81,8 +81,8 @@ const day = (iso: string) => todayISO(new Date(iso));
                   </td>
                   <td class="text-end">
                     @if (e.status === 'pending' && hs.hospital(e.hospital_id); as h) {
-                      <a class="btn btn-quiet btn-sm text-nowrap" [href]="'tel:' + h.emergency_phone" [attr.aria-label]="'Call ' + h.name + ' about ' + e.reference">
-                        <i class="bi bi-telephone" aria-hidden="true"></i> Call hospital
+                      <a class="btn btn-quiet btn-sm btn-icon" [href]="'tel:' + h.emergency_phone" [title]="'Call hospital: ' + h.emergency_phone" [attr.aria-label]="'Call ' + h.name + ' about ' + e.reference">
+                        <i class="bi bi-telephone" aria-hidden="true"></i>
                       </a>
                     }
                   </td>

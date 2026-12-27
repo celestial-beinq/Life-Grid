@@ -23,7 +23,7 @@ const LONG_WAIT_MIN = 60;
       <div class="panel metric-grid mb-4">
         <div class="metric"><p class="metric-label">Waiting now</p><p class="metric-value">{{ totals().waiting }}</p><p class="metric-note">{{ totals().emergency }} emergency</p></div>
         <div class="metric"><p class="metric-label">Being seen</p><p class="metric-value">{{ totals().serving }}</p><p class="metric-note">Called or in consultation</p></div>
-        <div class="metric"><p class="metric-label">Finished today</p><p class="metric-value">{{ totals().completed }}</p><p class="metric-note">{{ totals().noShows }} no-shows</p></div>
+        <div class="metric"><p class="metric-label">Finished today</p><p class="metric-value">{{ totals().completed }}</p><p class="metric-note">{{ totals().noShows }} {{ totals().noShows === 1 ? 'no-show' : 'no-shows' }}</p></div>
         <div class="metric"><p class="metric-label">Longest wait</p><p class="metric-value">{{ totals().waiting ? totals().longest + ' min' : '–' }}</p><p class="metric-note">Since check-in</p></div>
       </div>
 
@@ -53,8 +53,8 @@ const LONG_WAIT_MIN = 60;
                   <td class="text-end tabular">{{ r.noShows }}</td>
                   <td class="text-end tabular" [class.long]="r.longest >= longWait">{{ r.waiting ? r.longest + ' min' : '–' }}</td>
                   <td class="text-end">
-                    <a class="btn btn-quiet btn-sm text-nowrap" [href]="'/display/' + r.h.id" target="_blank" rel="noopener" [attr.aria-label]="'Open the waiting room screen for ' + r.h.name + ' in a new tab'">
-                      <i class="bi bi-display" aria-hidden="true"></i> Open screen
+                    <a class="btn btn-quiet btn-sm btn-icon" title="Open waiting room screen" [href]="'/display/' + r.h.id" target="_blank" rel="noopener" [attr.aria-label]="'Open the waiting room screen for ' + r.h.name + ' in a new tab'">
+                      <i class="bi bi-display" aria-hidden="true"></i>
                     </a>
                   </td>
                 </tr>
