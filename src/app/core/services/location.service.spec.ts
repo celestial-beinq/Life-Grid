@@ -6,11 +6,11 @@ describe('LocationService', () => {
     localStorage.clear();
   });
 
-  it('defaults to Lagos and exposes Lagos, Abuja, and Port Harcourt', () => {
+  it('defaults to Lagos and exposes Lagos, Abuja, Port Harcourt and Ogun', () => {
     TestBed.configureTestingModule({});
     const loc = TestBed.inject(LocationService);
     expect(loc.city()).toBe('Lagos');
-    expect(loc.options.map((o) => o.city)).toEqual(['Lagos', 'Abuja', 'Port Harcourt']);
+    expect(loc.options.map((o) => o.city)).toEqual(['Lagos', 'Abuja', 'Port Harcourt', 'Ogun']);
   });
 
   it('switches and persists the selected location', () => {
@@ -29,6 +29,8 @@ describe('LocationService', () => {
   it('normalizes city names and ignores unsupported cities', () => {
     expect(normalizeLocationCity('lagos')).toBe('Lagos');
     expect(normalizeLocationCity('portharcout')).toBe('Port Harcourt');
+    expect(normalizeLocationCity('Ogun State')).toBe('Ogun');
+    expect(normalizeLocationCity('abeokuta')).toBe('Ogun');
     expect(normalizeLocationCity('Kano')).toBeNull();
   });
 });

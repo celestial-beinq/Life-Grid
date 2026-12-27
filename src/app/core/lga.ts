@@ -3,10 +3,10 @@ import { LocationCity } from './services/location.service';
 /**
  * Local government areas each supported city's hospitals can be in.
  * Lagos: the 20 LGAs of Lagos State. Abuja: the 6 FCT area councils.
- * Port Harcourt: the LGAs that make up greater Port Harcourt.
+ * Port Harcourt: the LGAs that make up greater Port Harcourt. Ogun: the 20 LGAs of Ogun State.
  *
  * The database checks the same list (lga_ok in
- * supabase/migrations/20261227000100_hospital_lga.sql): change both together.
+ * supabase/migrations/20261227000200_ogun_state.sql): change both together.
  */
 export const LGAS: Readonly<Record<LocationCity, readonly string[]>> = {
   Lagos: [
@@ -16,6 +16,11 @@ export const LGAS: Readonly<Record<LocationCity, readonly string[]>> = {
   ],
   Abuja: ['Abaji', 'Abuja Municipal', 'Bwari', 'Gwagwalada', 'Kuje', 'Kwali'],
   'Port Harcourt': ['Eleme', 'Emohua', 'Etche', 'Ikwerre', 'Obio-Akpor', 'Ogu-Bolo', 'Okrika', 'Oyigbo', 'Port Harcourt'],
+  Ogun: [
+    'Abeokuta North', 'Abeokuta South', 'Ado-Odo/Ota', 'Ewekoro', 'Ifo', 'Ijebu East', 'Ijebu North', 'Ijebu North East',
+    'Ijebu Ode', 'Ikenne', 'Imeko Afon', 'Ipokia', 'Obafemi Owode', 'Odeda', 'Odogbolu', 'Ogun Waterside', 'Remo North',
+    'Sagamu', 'Yewa North', 'Yewa South',
+  ],
 };
 
 /** The LGAs for a city name (any case), or none for a city we don't list. */

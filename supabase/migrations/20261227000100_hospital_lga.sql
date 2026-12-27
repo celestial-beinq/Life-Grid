@@ -16,6 +16,9 @@ language sql immutable as $$
       'Oshodi-Isolo', 'Shomolu', 'Surulere']
     when 'abuja' then array['Abaji', 'Abuja Municipal', 'Bwari', 'Gwagwalada', 'Kuje', 'Kwali']
     when 'port harcourt' then array['Eleme', 'Emohua', 'Etche', 'Ikwerre', 'Obio-Akpor', 'Ogu-Bolo', 'Okrika', 'Oyigbo', 'Port Harcourt']
+    when 'ogun' then array['Abeokuta North', 'Abeokuta South', 'Ado-Odo/Ota', 'Ewekoro', 'Ifo', 'Ijebu East', 'Ijebu North',
+      'Ijebu North East', 'Ijebu Ode', 'Ikenne', 'Imeko Afon', 'Ipokia', 'Obafemi Owode', 'Odeda', 'Odogbolu', 'Ogun Waterside',
+      'Remo North', 'Sagamu', 'Yewa North', 'Yewa South']
     else array[]::text[] end), false)
 $$;
 

@@ -10,7 +10,10 @@ const CITY_CENTRES: Record<string, [number, number]> = {
   Lagos: [6.5244, 3.3792],
   Abuja: [9.0765, 7.3986],
   'Port Harcourt': [4.8156, 7.0498],
+  Ogun: [7.0, 3.35],
 };
+/** Ogun is a whole state, so its empty map starts further out than a city's. */
+const EMPTY_ZOOM: Record<string, number> = { Ogun: 9 };
 
 function toneOf(h: Hospital): Tone {
   if (!h.is_intake_active || h.beds_available === 0) return 'none';
@@ -231,7 +234,7 @@ export class HospitalMapComponent {
     const pts = this.hospitals().map((h) => L.latLng(h.latitude, h.longitude));
     if (this.me) pts.push(this.me.getLatLng());
     if (pts.length === 0) {
-      map.setView(CITY_CENTRES[this.city()] ?? [6.5244, 3.3792], 11, { animate });
+      map.setView(CITY_CENTRES[this.city()] ?? [6.5244, 3.3792], EMPTY_ZOOM[this.city()] ?? 11, { animate });
     } else if (pts.length === 1) {
       map.setView(pts[0], 14, { animate });
     } else {

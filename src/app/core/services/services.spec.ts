@@ -200,6 +200,8 @@ describe('services', () => {
       expect(LGAS.Lagos.length).toBe(20);
       expect(LGAS.Abuja.length).toBe(6);
       expect(lgasFor('port harcourt')).toContain('Obio-Akpor');
+      expect(LGAS.Ogun.length).toBe(20);
+      expect(lgasFor('ogun')).toContain('Ado-Odo/Ota');
       expect(lgasFor('Kano')).toEqual([]);
     });
 

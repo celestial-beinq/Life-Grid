@@ -37,7 +37,7 @@ describe('Home', () => {
     expect(el.textContent).not.toContain('Wuse Central Teaching Hospital');
 
     const tabs = Array.from(el.querySelectorAll('.loc-tabs button')) as HTMLButtonElement[];
-    expect(tabs.map((b) => b.textContent?.trim())).toEqual(['Lagos', 'Abuja', 'Port Harcourt']);
+    expect(tabs.map((b) => b.textContent?.trim())).toEqual(['Lagos', 'Abuja', 'Port Harcourt', 'Ogun']);
 
     tabs[1].click(); // Abuja
     fixture.detectChanges();

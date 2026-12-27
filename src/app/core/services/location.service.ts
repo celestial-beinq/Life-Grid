@@ -1,7 +1,8 @@
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
-export type LocationCity = 'Lagos' | 'Abuja' | 'Port Harcourt';
+/** Where Life-Grid lists hospitals: three cities and, for Ogun, the whole state. */
+export type LocationCity = 'Lagos' | 'Abuja' | 'Port Harcourt' | 'Ogun';
 
 export interface LocationOption {
   city: LocationCity;
@@ -16,6 +17,7 @@ export const SUPPORTED_LOCATIONS: readonly LocationOption[] = [
   { city: 'Lagos', state: 'Lagos State', addressLabel: 'Lagos, Lagos State', lat: 6.5244, lng: 3.3792, landmark: 'central Lagos' },
   { city: 'Abuja', state: 'FCT, Abuja', addressLabel: 'Abuja, FCT', lat: 9.0765, lng: 7.3986, landmark: 'central Abuja' },
   { city: 'Port Harcourt', state: 'Rivers State', addressLabel: 'Port Harcourt, Rivers State', lat: 4.8156, lng: 7.0498, landmark: 'central Port Harcourt' },
+  { city: 'Ogun', state: 'Ogun State', addressLabel: 'Ogun State', lat: 7.1475, lng: 3.3619, landmark: 'central Abeokuta' },
 ];
 
 export const DEFAULT_LOCATION: LocationCity = 'Lagos';
@@ -28,6 +30,7 @@ export function normalizeLocationCity(value: string | null | undefined): Locatio
   if (key === 'lagos') return 'Lagos';
   if (key === 'abuja' || key === 'fct') return 'Abuja';
   if (key === 'portharcourt' || key === 'portharcout' || key === 'ph') return 'Port Harcourt';
+  if (key === 'ogun' || key === 'ogunstate' || key === 'abeokuta') return 'Ogun';
   return null;
 }
 

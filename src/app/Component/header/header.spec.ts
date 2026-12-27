@@ -36,7 +36,7 @@ describe('Header', () => {
     trigger.click();
     fixture.detectChanges();
     const options = Array.from(fixture.nativeElement.querySelectorAll('[role="option"]')) as HTMLElement[];
-    expect(options.map((o) => o.querySelector('.name')?.textContent?.trim())).toEqual(['Lagos', 'Abuja', 'Port Harcourt']);
+    expect(options.map((o) => o.querySelector('.name')?.textContent?.trim())).toEqual(['Lagos', 'Abuja', 'Port Harcourt', 'Ogun']);
     expect(options[0].getAttribute('aria-selected')).toBe('true');
 
     options[1].click();
