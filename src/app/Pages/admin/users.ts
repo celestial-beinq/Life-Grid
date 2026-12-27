@@ -76,6 +76,9 @@ type Field = 'role' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'h
                   <td class="text-end">
                     @if (u.role === 'doctor' || u.role === 'hospital_admin') {
                       <div class="d-inline-flex gap-1">
+                        <button type="button" class="btn btn-icon btn-ghost" (click)="openEdit(u)" [title]="'Edit ' + fullName(u)" [attr.aria-label]="'Edit ' + fullName(u)">
+                          <i class="bi bi-pencil" aria-hidden="true"></i>
+                        </button>
                         @if (u.is_active !== false) {
                           <button type="button" class="btn btn-quiet btn-sm text-nowrap" (click)="openReset(u)" [attr.aria-label]="'Reset password for ' + fullName(u)">
                             <i class="bi bi-key" aria-hidden="true"></i> Reset password
@@ -128,6 +131,63 @@ type Field = 'role' | 'first_name' | 'last_name' | 'email' | 'phone_number' | 'h
           <div class="d-flex gap-2 justify-content-end">
             <button type="button" class="btn btn-quiet" (click)="closeReset()">Cancel</button>
             <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Resetting…' : 'Reset password' }}</button>
+          </div>
+        </form>
+      </aside>
+    }
+
+    @if (editFor(); as ed) {
+      <div class="sheet-scrim" (click)="editFor.set(null)"></div>
+      <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="ed-h" (keydown.escape)="editFor.set(null)">
+        <div class="sheet-head">
+          <h2 id="ed-h">Edit {{ label[ed.role].toLowerCase() }}</h2>
+          <button type="button" class="btn btn-icon btn-ghost" aria-label="Close" (click)="editFor.set(null)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <form class="sheet-body" [formGroup]="editForm" (ngSubmit)="saveEdit(ed)" novalidate>
+          <p class="text-small mb-3"><span class="text-meta">Sign-in email:</span> {{ ed.email }}<br /><span class="text-meta">The email can’t be changed: it’s how they sign in.</span></p>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="ed-first">First name</label>
+              <input id="ed-first" class="form-control" formControlName="first_name" maxlength="60" [class.is-invalid]="editBad('first_name')" />
+              @if (editBad('first_name')) { <div class="invalid-feedback d-block">{{ messages.first_name }}</div> }
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="ed-last">Last name</label>
+              <input id="ed-last" class="form-control" formControlName="last_name" maxlength="60" [class.is-invalid]="editBad('last_name')" />
+              @if (editBad('last_name')) { <div class="invalid-feedback d-block">{{ messages.last_name }}</div> }
+            </div>
+          </div>
+          @if (ed.role === 'doctor') {
+            <div class="mb-3">
+              <label class="form-label" for="ed-title">Title <span class="text-meta">(optional)</span></label>
+              <input id="ed-title" class="form-control" formControlName="title" maxlength="20" placeholder="Dr." />
+            </div>
+          }
+          <div class="mb-3">
+            <label class="form-label" for="ed-phone">Phone</label>
+            <input id="ed-phone" type="tel" class="form-control" formControlName="phone_number" maxlength="20" [class.is-invalid]="editBad('phone_number')" />
+            @if (editBad('phone_number')) { <div class="invalid-feedback d-block">{{ messages.phone_number }}</div> }
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="ed-hosp">Hospital</label>
+            <select id="ed-hosp" class="form-select" formControlName="hospital_id" [class.is-invalid]="editBad('hospital_id')" (change)="editForm.controls.department_id.setValue('')">
+              @for (h of hospitals(); track h.id) { <option [value]="h.id">{{ h.name }}, {{ h.city }}</option> }
+            </select>
+          </div>
+          @if (ed.role === 'doctor') {
+            <div class="mb-3">
+              <label class="form-label" for="ed-dept">Department</label>
+              <select id="ed-dept" class="form-select" formControlName="department_id" [class.is-invalid]="editBad('department_id')">
+                <option value="" disabled>Choose a department</option>
+                @for (d of editDepartments(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+              </select>
+              @if (editBad('department_id')) { <div class="invalid-feedback d-block">{{ messages.department_id }}</div> }
+              @else { <div class="form-text">A doctor with upcoming bookings or patients in today’s queue can’t be moved until those are finished.</div> }
+            </div>
+          }
+          <div class="d-flex gap-2 justify-content-end mt-4">
+            <button type="button" class="btn btn-quiet" (click)="editFor.set(null)">Cancel</button>
+            <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save changes' }}</button>
           </div>
         </form>
       </aside>
@@ -321,6 +381,59 @@ export class AdminUsersPage {
   }
 
   protected readonly newTempPassword = tempPassword;
+
+  protected readonly editFor = signal<Profile | null>(null);
+  private readonly fb = inject(FormBuilder).nonNullable;
+  protected readonly editForm = this.fb.group({
+    first_name: ['', Validators.required],
+    last_name: ['', Validators.required],
+    title: [''],
+    phone_number: ['', [Validators.required, Validators.pattern(/^\+?[0-9\s-]{10,16}$/)]],
+    hospital_id: ['', Validators.required],
+    department_id: [''],
+  });
+  private readonly editValue = toSignal(this.editForm.valueChanges, { initialValue: this.editForm.getRawValue() });
+  protected readonly editDepartments = computed(() => {
+    const h = this.editValue().hospital_id;
+    return this.db.departments().filter((d) => d.hospital_id === h).sort((a, b) => a.name.localeCompare(b.name));
+  });
+  private readonly editSubmitted = signal(false);
+
+  protected openEdit(u: Profile): void {
+    this.editForm.reset({
+      first_name: u.first_name, last_name: u.last_name, title: u.title ?? '', phone_number: u.phone_number,
+      hospital_id: u.hospital_id ?? '', department_id: u.department_id ?? '',
+    });
+    this.editSubmitted.set(false);
+    this.editFor.set(u);
+  }
+
+  protected editBad(f: 'first_name' | 'last_name' | 'phone_number' | 'hospital_id' | 'department_id'): boolean {
+    const c = this.editForm.controls[f];
+    const missingDept = f === 'department_id' && this.editFor()?.role === 'doctor' && !c.value;
+    return (c.invalid || missingDept) && (c.touched || this.editSubmitted());
+  }
+
+  protected async saveEdit(u: Profile): Promise<void> {
+    this.editSubmitted.set(true);
+    const v = this.editForm.getRawValue();
+    if (this.editForm.invalid || (u.role === 'doctor' && !v.department_id) || this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.auth.updateStaff(u.id, {
+        ...v,
+        title: u.role === 'doctor' ? v.title : undefined,
+        department_id: u.role === 'doctor' ? v.department_id : undefined,
+      });
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+      return;
+    } finally {
+      this.busy.set(false);
+    }
+    this.toast.show(`Saved changes to ${v.first_name.trim()} ${v.last_name.trim()}.`, 'success');
+    this.editFor.set(null);
+  }
 
   protected readonly accessFor = signal<Profile | null>(null);
 

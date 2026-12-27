@@ -291,6 +291,22 @@ export class AuthService {
     await this.db.refresh();
   }
 
+  /** Admin only: corrects a doctor's or staff member's details (not their email, which is the sign-in). */
+  async updateStaff(
+    userId: string,
+    patch: { first_name: string; last_name: string; phone_number: string; title?: string; hospital_id: string; department_id?: string },
+  ): Promise<void> {
+    if (!patch.first_name.trim() || !patch.last_name.trim()) throw new Error('Enter their first and last name.');
+    if (!PHONE_RE.test(patch.phone_number.trim())) throw new Error('Enter a valid phone number, like 0803 123 4567.');
+    if (!patch.hospital_id) throw new Error('Choose the hospital this account works at.');
+    await this.supa.rpc('admin_update_staff', {
+      p_user: userId, p_first_name: patch.first_name.trim(), p_last_name: patch.last_name.trim(),
+      p_phone: patch.phone_number.trim(), p_title: patch.title?.trim() || null,
+      p_hospital: patch.hospital_id, p_department: patch.department_id || null,
+    });
+    await this.db.refresh();
+  }
+
   /** Admin only: switches a doctor's or staff member's access off or back on. */
   async setAccountActive(userId: string, active: boolean): Promise<void> {
     await this.supa.rpc('set_account_active', { p_user: userId, p_active: active });

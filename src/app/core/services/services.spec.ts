@@ -211,4 +211,27 @@ describe('services', () => {
       expect(rpc).toHaveBeenCalledWith('set_hospital_lga', { p_hospital: 'h-wuse', p_lga: 'Bwari' });
     });
   });
+
+  describe('admin edits', () => {
+    it('sends every hospital detail to the database', async () => {
+      const { HospitalService } = await import('./hospital.service');
+      await TestBed.inject(HospitalService).updateHospital('h-wuse', {
+        name: 'Wuse Central', address: '88 Aminu Kano Crescent', city: 'Abuja', lga: 'Abuja Municipal',
+        latitude: 9.07, longitude: 7.47, emergency_phone: '+234 803 612 9400', beds_total: 50, beds_available: 12, icu_available: 3,
+      });
+      expect(rpc).toHaveBeenCalledWith('admin_update_hospital', expect.objectContaining({
+        p_hospital: 'h-wuse', p_name: 'Wuse Central', p_lga: 'Abuja Municipal', p_beds_available: 12, p_icu_available: 3,
+      }));
+    });
+
+    it('checks staff details before sending them', async () => {
+      const auth = TestBed.inject(AuthService);
+      const ok = { first_name: 'Ibrahim', last_name: 'Musa', phone_number: '0803 444 5566', hospital_id: 'h-wuse', department_id: 'd-wuse-gen' };
+      await expect(auth.updateStaff('u-dr-musa', { ...ok, phone_number: '12' })).rejects.toThrow(/phone/);
+      await expect(auth.updateStaff('u-dr-musa', { ...ok, first_name: ' ' })).rejects.toThrow(/name/);
+      expect(rpc).not.toHaveBeenCalled();
+      await auth.updateStaff('u-dr-musa', ok);
+      expect(rpc).toHaveBeenCalledWith('admin_update_staff', expect.objectContaining({ p_user: 'u-dr-musa', p_hospital: 'h-wuse', p_department: 'd-wuse-gen' }));
+    });
+  });
 });

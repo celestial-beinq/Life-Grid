@@ -5,13 +5,13 @@ import { Hospital } from '../../core/models';
 import { DbService } from '../../core/services/db.service';
 import { HospitalService, bedsAge } from '../../core/services/hospital.service';
 import { ToastService } from '../../core/services/toast.service';
-import { LocationService } from '../../core/services/location.service';
+import { LocationService, normalizeLocationCity } from '../../core/services/location.service';
 import { Paged, PagerComponent } from '../../shared/pager';
 import { lgasFor } from '../../core/lga';
 
-type Field = 'name' | 'address' | 'city' | 'lga' | 'latitude' | 'longitude' | 'emergency_phone' | 'beds_total';
+type Field = 'name' | 'address' | 'city' | 'lga' | 'latitude' | 'longitude' | 'emergency_phone' | 'beds_total' | 'beds_available' | 'icu_available';
 
-/** Pattern 1 — List / Index, with registration in a slide-over. */
+/** Pattern 1 — List / Index, with registration and editing in a slide-over. */
 @Component({
   selector: 'app-admin-hospitals',
   imports: [DatePipe, ReactiveFormsModule, PagerComponent],
@@ -28,6 +28,8 @@ export class AdminHospitalsPage {
   protected readonly open = signal(false);
   protected readonly submitted = signal(false);
   protected readonly busy = signal(false);
+  /** The hospital being edited, or null when registering a new one. */
+  protected readonly editing = signal<Hospital | null>(null);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(3)]],
@@ -38,6 +40,8 @@ export class AdminHospitalsPage {
     longitude: [this.loc.meta().lng, [Validators.required, Validators.min(-180), Validators.max(180)]],
     emergency_phone: ['', [Validators.required, Validators.pattern(/^\+?[0-9\s-]{10,16}$/)]],
     beds_total: [20, [Validators.required, Validators.min(1)]],
+    beds_available: [20, [Validators.required, Validators.min(0)]],
+    icu_available: [0, [Validators.required, Validators.min(0)]],
   });
 
   protected readonly messages: Record<Field, string> = {
@@ -49,6 +53,8 @@ export class AdminHospitalsPage {
     longitude: 'Enter a longitude between -180 and 180, e.g. 3.3792.',
     emergency_phone: 'Enter a phone number like +234 803 123 4567.',
     beds_total: 'Enter at least 1 bed.',
+    beds_available: 'Enter free beds from 0 up to the total.',
+    icu_available: 'Enter ICU beds from 0 up to the total.',
   };
 
   /** Ten rows per page. */
@@ -74,7 +80,32 @@ export class AdminHospitalsPage {
 
   protected bad(f: Field): boolean {
     const c = this.form.controls[f];
-    return c.invalid && (c.touched || this.submitted());
+    const v = this.form.getRawValue();
+    const overTotal = (f === 'beds_available' || f === 'icu_available') && Number(c.value) > Number(v.beds_total);
+    return (c.invalid || overTotal) && (c.touched || this.submitted());
+  }
+
+  protected openNew(): void {
+    const meta = this.loc.meta();
+    this.editing.set(null);
+    this.form.reset({ name: '', address: '', city: meta.city, lga: '', latitude: meta.lat, longitude: meta.lng, emergency_phone: '', beds_total: 20, beds_available: 20, icu_available: 0 });
+    this.submitted.set(false);
+    this.open.set(true);
+  }
+
+  protected openEdit(h: Hospital): void {
+    this.editing.set(h);
+    this.form.reset({
+      name: h.name, address: h.address, city: normalizeLocationCity(h.city) ?? this.loc.city(), lga: h.lga ?? '', latitude: h.latitude, longitude: h.longitude,
+      emergency_phone: h.emergency_phone, beds_total: h.beds_total, beds_available: h.beds_available, icu_available: h.icu_available,
+    });
+    this.submitted.set(false);
+    this.open.set(true);
+  }
+
+  protected close(): void {
+    this.open.set(false);
+    this.editing.set(null);
   }
 
   protected async toggleIntake(id: string, active: boolean): Promise<void> {
@@ -87,40 +118,33 @@ export class AdminHospitalsPage {
 
   protected readonly lgasFor = lgasFor;
 
-  protected async changeLga(id: string, lga: string): Promise<void> {
-    if (!lga) return;
-    try {
-      await this.hs.setHospitalLga(id, lga);
-    } catch (e) {
-      this.toast.show((e as Error).message, 'danger');
-    }
-  }
-
   protected onCityChange(city: string): void {
     this.form.controls.lga.setValue('');
     const opt = this.loc.options.find((o) => o.city === city);
-    if (!opt) return;
+    // Editing keeps the hospital's own map pin; only a new one starts at the city centre.
+    if (!opt || this.editing()) return;
     if (!this.form.controls.latitude.dirty) this.form.controls.latitude.setValue(opt.lat);
     if (!this.form.controls.longitude.dirty) this.form.controls.longitude.setValue(opt.lng);
   }
 
   protected async save(): Promise<void> {
     this.submitted.set(true);
+    const editing = this.editing();
     if (this.form.invalid || this.busy()) return;
+    if (editing && (this.bad('beds_available') || this.bad('icu_available'))) return;
     const v = this.form.getRawValue();
     this.busy.set(true);
     try {
-      await this.hs.addHospital({ ...v, is_intake_active: true, beds_available: v.beds_total, icu_available: 0 });
+      if (editing) await this.hs.updateHospital(editing.id, v);
+      else await this.hs.addHospital({ ...v, is_intake_active: true, beds_available: v.beds_total, icu_available: 0 });
     } catch (e) {
       this.toast.show((e as Error).message, 'danger');
       return;
     } finally {
       this.busy.set(false);
     }
-    this.toast.show(`Registered ${v.name}. It now appears in booking and referrals.`, 'success');
-    const meta = this.loc.meta();
-    this.form.reset({ name: '', address: '', city: meta.city, lga: '', latitude: meta.lat, longitude: meta.lng, emergency_phone: '', beds_total: 20 });
+    this.toast.show(editing ? `Saved changes to ${v.name}.` : `Registered ${v.name}. It now appears in booking and referrals.`, 'success');
     this.submitted.set(false);
-    this.open.set(false);
+    this.close();
   }
 }

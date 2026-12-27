@@ -5,7 +5,7 @@
       <p>Accredited facilities patients can book and be referred to.</p>
     </div>
     <div class="page-actions">
-      <button type="button" class="btn btn-primary" (click)="open.set(true)"><i class="bi bi-plus-lg" aria-hidden="true"></i> Register hospital</button>
+      <button type="button" class="btn btn-primary" (click)="openNew()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Register hospital</button>
     </div>
   </div>
 
@@ -29,6 +29,7 @@
             <th scope="col" class="d-none d-md-table-cell">Beds updated</th>
             <th scope="col" class="d-none d-xl-table-cell">Registered</th>
             <th scope="col">Emergency intake</th>
+            <th scope="col"><span class="visually-hidden">Edit</span></th>
           </tr>
         </thead>
         <tbody>
@@ -36,11 +37,7 @@
             <tr>
               <td><span class="fw-medium">{{ r.h.name }}</span><br /><span class="text-meta">{{ r.h.address }}, {{ r.h.city }}</span></td>
               <td class="d-none d-md-table-cell">
-                <label class="visually-hidden" [for]="'lga-' + r.h.id">Local government area of {{ r.h.name }}</label>
-                <select class="form-select form-select-sm" [id]="'lga-' + r.h.id" [value]="r.h.lga ?? ''" (change)="changeLga(r.h.id, $any($event.target).value)">
-                  @if (!r.h.lga) { <option value="" disabled>Not set</option> }
-                  @for (l of lgasFor(r.h.city); track l) { <option [value]="l" [selected]="l === r.h.lga">{{ l }}</option> }
-                </select>
+                @if (r.h.lga) { {{ r.h.lga }} } @else { <span class="tag tag-alert">Not set</span> }
               </td>
               <td class="d-none d-md-table-cell tabular">{{ r.depts }} <span class="text-meta">({{ r.doctors }} doctors)</span></td>
               <td class="d-none d-md-table-cell tabular">{{ r.h.beds_available }} / {{ r.h.beds_total }}</td>
@@ -58,9 +55,14 @@
                   <label class="form-check-label text-small" [for]="'in-' + r.h.id">{{ r.h.is_intake_active ? 'On' : 'Paused' }}</label>
                 </div>
               </td>
+              <td class="text-end">
+                <button type="button" class="btn btn-icon btn-ghost" (click)="openEdit(r.h)" [title]="'Edit ' + r.h.name" [attr.aria-label]="'Edit ' + r.h.name">
+                  <i class="bi bi-pencil" aria-hidden="true"></i>
+                </button>
+              </td>
             </tr>
           } @empty {
-            <tr><td colspan="7"><div class="empty"><h3>No hospitals match “{{ query() }}”</h3><p>Check the spelling or search by area.</p></div></td></tr>
+            <tr><td colspan="8"><div class="empty"><h3>No hospitals match “{{ query() }}”</h3><p>Check the spelling or search by area.</p></div></td></tr>
           }
         </tbody>
       </table>
@@ -70,11 +72,11 @@
 </div>
 
 @if (open()) {
-  <div class="sheet-scrim" (click)="open.set(false)"></div>
-  <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="rh-h" (keydown.escape)="open.set(false)">
+  <div class="sheet-scrim" (click)="close()"></div>
+  <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="rh-h" (keydown.escape)="close()">
     <div class="sheet-head">
-      <h2 id="rh-h">Register hospital</h2>
-      <button type="button" class="btn btn-icon btn-ghost" aria-label="Close" (click)="open.set(false)"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+      <h2 id="rh-h">{{ editing() ? 'Edit hospital' : 'Register hospital' }}</h2>
+      <button type="button" class="btn btn-icon btn-ghost" aria-label="Close" (click)="close()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </div>
     <form class="sheet-body" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <div class="mb-3">
@@ -124,14 +126,36 @@
         <input id="rh-ph" type="tel" class="form-control" formControlName="emergency_phone" [class.is-invalid]="bad('emergency_phone')" />
         @if (bad('emergency_phone')) { <div class="invalid-feedback d-block">{{ messages.emergency_phone }}</div> }
       </div>
-      <div class="mb-4">
-        <label class="form-label" for="rh-beds">Total beds</label>
-        <input id="rh-beds" type="number" min="1" class="form-control" formControlName="beds_total" [class.is-invalid]="bad('beds_total')" />
-        @if (bad('beds_total')) { <div class="invalid-feedback d-block">{{ messages.beds_total }}</div> }
-      </div>
+      @if (editing()) {
+        <div class="row g-3 mb-4">
+          <div class="col-4">
+            <label class="form-label" for="rh-beds">Total beds</label>
+            <input id="rh-beds" type="number" min="1" class="form-control" formControlName="beds_total" [class.is-invalid]="bad('beds_total')" />
+          </div>
+          <div class="col-4">
+            <label class="form-label" for="rh-free">Beds free</label>
+            <input id="rh-free" type="number" min="0" class="form-control" formControlName="beds_available" [class.is-invalid]="bad('beds_available')" />
+          </div>
+          <div class="col-4">
+            <label class="form-label" for="rh-icu">ICU free</label>
+            <input id="rh-icu" type="number" min="0" class="form-control" formControlName="icu_available" [class.is-invalid]="bad('icu_available')" />
+          </div>
+          @if (bad('beds_total') || bad('beds_available') || bad('icu_available')) {
+            <div class="col-12 invalid-feedback d-block mt-1">{{ bad('beds_total') ? messages.beds_total : bad('beds_available') ? messages.beds_available : messages.icu_available }}</div>
+          } @else {
+            <div class="col-12 form-text mt-1">The hospital’s triage team keeps these up to date day to day. Change them here only to correct a mistake.</div>
+          }
+        </div>
+      } @else {
+        <div class="mb-4">
+          <label class="form-label" for="rh-beds">Total beds</label>
+          <input id="rh-beds" type="number" min="1" class="form-control" formControlName="beds_total" [class.is-invalid]="bad('beds_total')" />
+          @if (bad('beds_total')) { <div class="invalid-feedback d-block">{{ messages.beds_total }}</div> }
+        </div>
+      }
       <div class="d-flex gap-2 justify-content-end">
-        <button type="button" class="btn btn-quiet" (click)="open.set(false)">Cancel</button>
-        <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Registering…' : 'Register hospital' }}</button>
+        <button type="button" class="btn btn-quiet" (click)="close()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Saving…' : editing() ? 'Save changes' : 'Register hospital' }}</button>
       </div>
     </form>
   </aside>
