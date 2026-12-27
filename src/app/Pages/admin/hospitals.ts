@@ -7,6 +7,7 @@ import { HospitalService, bedsAge } from '../../core/services/hospital.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LocationService, normalizeLocationCity } from '../../core/services/location.service';
 import { Paged, PagerComponent } from '../../shared/pager';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
 import { lgasFor } from '../../core/lga';
 
 type Field = 'name' | 'address' | 'city' | 'lga' | 'latitude' | 'longitude' | 'emergency_phone' | 'beds_total' | 'beds_available' | 'icu_available';
@@ -14,7 +15,7 @@ type Field = 'name' | 'address' | 'city' | 'lga' | 'latitude' | 'longitude' | 'e
 /** Pattern 1 — List / Index, with registration and editing in a slide-over. */
 @Component({
   selector: 'app-admin-hospitals',
-  imports: [DatePipe, ReactiveFormsModule, PagerComponent],
+  imports: [DatePipe, ReactiveFormsModule, PagerComponent, ConfirmDialogComponent],
   templateUrl: './hospitals.html',
   styleUrl: '../hospital/queue.css',
 })
@@ -30,6 +31,8 @@ export class AdminHospitalsPage {
   protected readonly busy = signal(false);
   /** The hospital being edited, or null when registering a new one. */
   protected readonly editing = signal<Hospital | null>(null);
+  /** The hospital whose delete dialog is open. */
+  protected readonly deleting = signal<Hospital | null>(null);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(3)]],
@@ -106,6 +109,31 @@ export class AdminHospitalsPage {
   protected close(): void {
     this.open.set(false);
     this.editing.set(null);
+  }
+
+  /** Why this hospital can't be deleted, or null. The server checks again, including records older than those loaded here. */
+  protected deleteBlock(h: Hospital): string | null {
+    const here = (x: { hospital_id?: string }) => x.hospital_id === h.id;
+    if (this.db.appointments().some(here) || this.db.queues().some(here) || this.db.emergencies().some(here)) {
+      return 'It has patient records (appointments, visits or emergencies), and deleting it would lose them.';
+    }
+    const staff = this.db.profiles().filter(here).length;
+    if (!staff) return null;
+    return `It still has ${staff} staff ${staff === 1 ? 'account' : 'accounts'}. Move them to another hospital in Users, then delete it.`;
+  }
+
+  protected async remove(h: Hospital): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.hs.deleteHospital(h.id);
+      this.toast.show(`Deleted ${h.name}.`, 'success');
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+    } finally {
+      this.busy.set(false);
+      this.deleting.set(null);
+    }
   }
 
   protected async toggleIntake(id: string, active: boolean): Promise<void> {

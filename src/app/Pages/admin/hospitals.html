@@ -29,7 +29,7 @@
             <th scope="col" class="d-none d-md-table-cell">Beds updated</th>
             <th scope="col" class="d-none d-xl-table-cell">Registered</th>
             <th scope="col">Emergency intake</th>
-            <th scope="col"><span class="visually-hidden">Edit</span></th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
         <tbody>
@@ -59,6 +59,9 @@
                 <button type="button" class="btn btn-icon btn-ghost" (click)="openEdit(r.h)" [title]="'Edit ' + r.h.name" [attr.aria-label]="'Edit ' + r.h.name">
                   <i class="bi bi-pencil" aria-hidden="true"></i>
                 </button>
+                <button type="button" class="btn btn-icon btn-ghost" (click)="deleting.set(r.h)" [title]="'Delete ' + r.h.name" [attr.aria-label]="'Delete ' + r.h.name">
+                  <i class="bi bi-trash" aria-hidden="true"></i>
+                </button>
               </td>
             </tr>
           } @empty {
@@ -67,9 +70,17 @@
         </tbody>
       </table>
     </div>
-    <app-pager [pager]="pg" noun="hospitals" />
+    <app-pager [pager]="pg" noun="hospitals" [sizes]="[5, 10, 25, 50]" [always]="true" />
   </div>
 </div>
+
+@if (deleting(); as h) {
+  @let blocked = deleteBlock(h);
+  <app-confirm-dialog [title]="(blocked ? 'Can’t delete ' : 'Delete ') + h.name + (blocked ? '' : '?')"
+    [body]="blocked ?? 'It and its departments are removed for good, and patients can no longer find it. This can’t be undone.'"
+    [confirmLabel]="busy() ? 'Deleting…' : 'Delete hospital'" [cancelLabel]="blocked ? 'Close' : 'Keep hospital'" [danger]="true"
+    [disabled]="!!blocked || busy()" (confirm)="remove(h)" (cancel)="deleting.set(null)" />
+}
 
 @if (open()) {
   <div class="sheet-scrim" (click)="close()"></div>

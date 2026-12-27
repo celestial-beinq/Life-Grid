@@ -63,7 +63,7 @@ export class Paged<T> {
     @if (p.total() > 0) {
       <div class="pager">
         <div class="left">
-          @if (p.total() > sizes()[0]) {
+          @if (always() || p.total() > sizes()[0]) {
             <div class="per" role="group" aria-label="Rows per page">
               <span class="per-label" aria-hidden="true">Rows</span>
               @for (n of sizes(); track n) {
@@ -76,7 +76,7 @@ export class Paged<T> {
             <span class="mono">{{ from() }}–{{ to() }}</span> of <span class="mono">{{ p.total() }}</span> {{ noun() }}
           </p>
         </div>
-        @if (p.pages() > 1) {
+        @if (always() || p.pages() > 1) {
           <nav class="nums" [attr.aria-label]="noun() + ' pages'">
             <button type="button" class="step" (click)="p.go(p.current() - 1)" [disabled]="p.current() === 0" aria-label="Previous page">
               <i class="bi bi-chevron-left" aria-hidden="true"></i>
@@ -129,6 +129,8 @@ export class PagerComponent {
   readonly noun = input('rows');
   /** Rows-per-page choices. Hidden when everything fits on the smallest one. */
   readonly sizes = input<number[]>([10, 25, 50]);
+  /** Keep the controls on screen even when everything fits on one page. */
+  readonly always = input(false);
 
   protected readonly from = computed(() => this.pager().current() * this.pager().size() + 1);
   protected readonly to = computed(() => Math.min(this.pager().total(), (this.pager().current() + 1) * this.pager().size()));
