@@ -14,7 +14,7 @@
       <div class="search">
         <i class="bi bi-search" aria-hidden="true"></i>
         <label class="visually-hidden" for="hq">Search hospitals</label>
-        <input id="hq" type="search" class="form-control" placeholder="Name, address or city" [value]="query()" (input)="query.set($any($event.target).value)" />
+        <input id="hq" type="search" class="form-control" placeholder="Name, address, LGA or city" [value]="query()" (input)="query.set($any($event.target).value)" />
       </div>
       <span class="text-meta">{{ rows().length }} hospitals</span>
     </div>
@@ -23,6 +23,7 @@
         <thead>
           <tr>
             <th scope="col">Hospital</th>
+            <th scope="col" class="d-none d-md-table-cell">Local government</th>
             <th scope="col" class="d-none d-md-table-cell">Departments</th>
             <th scope="col" class="d-none d-md-table-cell">Beds free</th>
             <th scope="col" class="d-none d-lg-table-cell">Registered</th>
@@ -33,6 +34,13 @@
           @for (r of pg.rows(); track r.h.id) {
             <tr>
               <td><span class="fw-medium">{{ r.h.name }}</span><br /><span class="text-meta">{{ r.h.address }}, {{ r.h.city }}</span></td>
+              <td class="d-none d-md-table-cell">
+                <label class="visually-hidden" [for]="'lga-' + r.h.id">Local government area of {{ r.h.name }}</label>
+                <select class="form-select form-select-sm" [id]="'lga-' + r.h.id" [value]="r.h.lga ?? ''" (change)="changeLga(r.h.id, $any($event.target).value)">
+                  @if (!r.h.lga) { <option value="" disabled>Not set</option> }
+                  @for (l of lgasFor(r.h.city); track l) { <option [value]="l" [selected]="l === r.h.lga">{{ l }}</option> }
+                </select>
+              </td>
               <td class="d-none d-md-table-cell tabular">{{ r.depts }} <span class="text-meta">({{ r.doctors }} doctors)</span></td>
               <td class="d-none d-md-table-cell tabular">{{ r.h.beds_available }} / {{ r.h.beds_total }}</td>
               <td class="d-none d-lg-table-cell">{{ r.h.created_at | date: 'd MMM y' }}</td>
@@ -45,7 +53,7 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="5"><div class="empty"><h3>No hospitals match “{{ query() }}”</h3><p>Check the spelling or search by area.</p></div></td></tr>
+            <tr><td colspan="6"><div class="empty"><h3>No hospitals match “{{ query() }}”</h3><p>Check the spelling or search by area.</p></div></td></tr>
           }
         </tbody>
       </table>
@@ -80,6 +88,14 @@
           }
         </select>
         @if (bad('city')) { <div class="invalid-feedback d-block">{{ messages.city }}</div> }
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="rh-lga">Local government area</label>
+        <select id="rh-lga" class="form-select" formControlName="lga" [class.is-invalid]="bad('lga')">
+          <option value="" disabled>Choose an LGA</option>
+          @for (l of lgasFor(form.controls.city.value); track l) { <option [value]="l">{{ l }}</option> }
+        </select>
+        @if (bad('lga')) { <div class="invalid-feedback d-block">{{ messages.lga }}</div> }
       </div>
       <div class="row g-3 mb-3">
         <div class="col-6">

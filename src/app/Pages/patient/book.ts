@@ -9,6 +9,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { DbService } from '../../core/services/db.service';
 import { LocationService } from '../../core/services/location.service';
 import { addDays, prettyTime, todayISO } from '../../core/utils';
+import { lgasFor } from '../../core/lga';
 
 type Step = 0 | 1 | 2 | 3 | 4;
 
@@ -45,7 +46,16 @@ export class BookPage {
   protected readonly busy = signal(false);
 
   protected readonly hospital = computed(() => this.hs.hospital(this.hospitalId() ?? undefined));
-  protected readonly cityHospitals = computed(() => this.hs.inCity(this.loc.city()));
+  /** Local government filter: '' shows every hospital in the city. */
+  protected readonly lga = signal('');
+  /** LGAs in this city that have at least one hospital, in list order. */
+  protected readonly lgaOptions = computed(() => {
+    const used = new Set(this.hs.inCity(this.loc.city()).map((h) => h.lga));
+    return lgasFor(this.loc.city()).filter((l) => used.has(l));
+  });
+  protected readonly cityHospitals = computed(() =>
+    this.hs.inCity(this.loc.city()).filter((h) => !this.lga() || h.lga === this.lga()),
+  );
   protected readonly department = computed(() => this.hs.department(this.departmentId() ?? undefined));
   protected readonly doctor = computed(() => this.hs.profile(this.doctorId() ?? undefined));
   protected readonly departments = computed(() => (this.hospitalId() ? this.hs.departmentsOf(this.hospitalId()!) : []));
@@ -71,6 +81,7 @@ export class BookPage {
 
   protected switchCity(city: string): void {
     this.loc.setCity(city);
+    this.lga.set('');
     if (this.hospital()?.city !== this.loc.city()) {
       this.hospitalId.set(null);
       this.departmentId.set(null);

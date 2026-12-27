@@ -8,6 +8,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { HospitalService } from '../../core/services/hospital.service';
 import { LocationService } from '../../core/services/location.service';
 import { Hospital } from '../../core/models';
+import { lgasFor } from '../../core/lga';
 
 @Component({
   selector: 'app-hospitals-directory',
@@ -18,15 +19,24 @@ import { Hospital } from '../../core/models';
     <main id="main">
       <section class="pub-head">
         <div class="pub-wrap">
-          <h1>Registered hospitals in {{ loc.city() }}</h1>
+          <h1>Registered hospitals in {{ lga() ? lga() + ', ' : '' }}{{ loc.city() }}</h1>
           <p class="sub">Book hospital visits and see emergency beds as each hospital’s triage team updates them.</p>
           <div class="pub-tools">
             <div class="search">
               <i class="bi bi-search" aria-hidden="true"></i>
               <label class="visually-hidden" for="hosp-search">Search hospitals or departments</label>
-              <input id="hosp-search" type="search" class="form-control" placeholder="Hospital, area or department"
+              <input id="hosp-search" type="search" class="form-control" placeholder="Hospital, area, LGA or department"
                      [ngModel]="query()" (ngModelChange)="query.set($event)" />
             </div>
+            @if (lgaOptions().length > 1) {
+              <div class="lga-pick">
+                <label class="visually-hidden" for="hosp-lga">Local government area</label>
+                <select id="hosp-lga" class="form-select" [value]="lga()" (change)="lga.set($any($event.target).value); selectedHospitalId.set(null)">
+                  <option value="">All local governments</option>
+                  @for (l of lgaOptions(); track l) { <option [value]="l" [selected]="l === lga()">{{ l }}</option> }
+                </select>
+              </div>
+            }
             <div class="seg" role="group" aria-label="Switch city">
               @for (opt of loc.options; track opt.city) {
                 <button type="button" [attr.aria-pressed]="loc.city() === opt.city" (click)="switchCity(opt.city)">{{ opt.city }}</button>
@@ -45,8 +55,8 @@ import { Hospital } from '../../core/models';
         <div class="list-col">
           <div class="list-head">
             <span><strong>{{ rows().length }}</strong> {{ rows().length === 1 ? 'hospital' : 'hospitals' }} in {{ loc.city() }}</span>
-            @if (query() || filter() !== 'All') {
-              <button type="button" class="btn btn-ghost btn-sm" (click)="query.set(''); filter.set('All')">Reset filters</button>
+            @if (query() || filter() !== 'All' || lga()) {
+              <button type="button" class="btn btn-ghost btn-sm" (click)="clearFilters()">Reset filters</button>
             }
           </div>
 
@@ -56,7 +66,7 @@ import { Hospital } from '../../core/models';
               <li class="h-item" [class.selected]="selectedHospitalId() === row.h.id">
                 <button type="button" class="h-main" [attr.aria-pressed]="selectedHospitalId() === row.h.id" (click)="selectedHospitalId.set(row.h.id)">
                   <span class="h-name">{{ row.h.name }}</span>
-                  <span class="h-addr">{{ row.h.address }}, {{ row.h.city }}</span>
+                  <span class="h-addr">{{ row.h.address }}, {{ row.h.lga ? row.h.lga + ', ' : '' }}{{ row.h.city }}</span>
                   <span class="h-depts">{{ row.depts.length }} {{ row.depts.length === 1 ? 'department' : 'departments' }}: {{ deptNames(row.depts) }}</span>
                 </button>
                 <dl class="h-beds" [class]="'h-beds tone-' + st.tone">
@@ -74,7 +84,7 @@ import { Hospital } from '../../core/models';
                 <i class="bi bi-hospital" aria-hidden="true"></i>
                 <h3>No hospitals match these filters</h3>
                 <p>Clear the search or pick another city.</p>
-                <button type="button" class="btn btn-primary" (click)="query.set(''); filter.set('All')">Show all hospitals</button>
+                <button type="button" class="btn btn-primary" (click)="clearFilters()">Show all hospitals</button>
               </li>
             }
           </ul>
@@ -105,6 +115,8 @@ import { Hospital } from '../../core/models';
     .h-main { grid-area: main; display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); min-width: 0; }
     .h-name { font-weight: 500; font-size: 1.05rem; line-height: 1.3; }
     .h-main:hover .h-name { color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+    .lga-pick { min-width: 190px; }
+    .lga-pick .form-select { height: 100%; }
     .h-addr { font-size: 0.88rem; color: var(--ink-2); }
     .h-depts { font-size: var(--text-meta); color: var(--ink-3); }
     .h-actions { grid-area: actions; display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
@@ -137,6 +149,13 @@ export class PublicHospitalsPage {
   protected readonly query = signal('');
   protected readonly filter = signal('All');
   protected readonly selectedHospitalId = signal<string | null>(null);
+  /** Local government filter: '' shows the whole city. */
+  protected readonly lga = signal('');
+  /** LGAs in this city that have at least one hospital, in list order. */
+  protected readonly lgaOptions = computed(() => {
+    const used = new Set(this.hs.inCity(this.loc.city()).map((h) => h.lga));
+    return lgasFor(this.loc.city()).filter((l) => used.has(l));
+  });
   protected readonly filters = ['All', 'Taking emergencies', 'Paediatrics', 'Cardiology', 'General Medicine'];
 
   protected readonly rows = computed(() => {
@@ -144,6 +163,7 @@ export class PublicHospitalsPage {
     const f = this.filter();
     return this.hs
       .inCity(this.loc.city())
+      .filter((h) => !this.lga() || h.lga === this.lga())
       .map((h) => ({ h, depts: this.hs.departmentsOf(h.id) }))
       .filter(({ h, depts }) => {
         if (f === 'Taking emergencies' && (!h.is_intake_active || h.beds_available === 0)) return false;
@@ -151,7 +171,7 @@ export class PublicHospitalsPage {
           return false;
         }
         if (!q) return true;
-        return [h.name, h.address, h.city, ...depts.map((d) => d.name)].join(' ').toLowerCase().includes(q);
+        return [h.name, h.address, h.lga ?? '', h.city, ...depts.map((d) => d.name)].join(' ').toLowerCase().includes(q);
       });
   });
 
@@ -163,7 +183,14 @@ export class PublicHospitalsPage {
 
   protected switchCity(city: string): void {
     this.loc.setCity(city);
+    this.lga.set('');
     this.selectedHospitalId.set(null);
+  }
+
+  protected clearFilters(): void {
+    this.query.set('');
+    this.filter.set('All');
+    this.lga.set('');
   }
 
   protected bedStatus(h: Hospital): { label: string; tone: 'ok' | 'low' | 'none' } {

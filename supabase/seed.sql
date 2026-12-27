@@ -28,10 +28,10 @@ truncate public.audit_log, public.notifications, public.consult_notes, public.qu
 
 -- Hospitals ------------------------------------------------------------------
 
-insert into public.hospitals (id, name, address, city, latitude, longitude, emergency_phone, is_intake_active, beds_total, beds_available, icu_available) values
-  ('6a1f0c3e-2b4d-4e8f-9a01-000000000001', 'Rivers Crest Teaching Hospital', 'East-West Road, Alakahia', 'Port Harcourt', 4.896, 6.923, '+234 803 410 2200', true, 48, 12, 3),
-  ('6a1f0c3e-2b4d-4e8f-9a01-000000000002', 'Lagos Island General Hospital', '1–3 Broad Street, Lagos Island', 'Lagos', 6.4531, 3.3958, '+234 803 510 4100', true, 54, 15, 4),
-  ('6a1f0c3e-2b4d-4e8f-9a01-000000000003', 'Wuse Central Teaching Hospital', '88 Aminu Kano Crescent, Wuse II', 'Abuja', 9.0778, 7.4792, '+234 803 612 9400', true, 50, 14, 3);
+insert into public.hospitals (id, name, address, city, lga, latitude, longitude, emergency_phone, is_intake_active, beds_total, beds_available, icu_available) values
+  ('6a1f0c3e-2b4d-4e8f-9a01-000000000001', 'Rivers Crest Teaching Hospital', 'East-West Road, Alakahia', 'Port Harcourt', 'Obio-Akpor', 4.896, 6.923, '+234 803 410 2200', true, 48, 12, 3),
+  ('6a1f0c3e-2b4d-4e8f-9a01-000000000002', 'Lagos Island General Hospital', '1–3 Broad Street, Lagos Island', 'Lagos', 'Lagos Island', 6.4531, 3.3958, '+234 803 510 4100', true, 54, 15, 4),
+  ('6a1f0c3e-2b4d-4e8f-9a01-000000000003', 'Wuse Central Teaching Hospital', '88 Aminu Kano Crescent, Wuse II', 'Abuja', 'Abuja Municipal', 9.0778, 7.4792, '+234 803 612 9400', true, 50, 14, 3);
 
 insert into public.departments (id, hospital_id, name, code) values
   ('6a1f0c3e-2b4d-4e8f-9a02-000000000101', '6a1f0c3e-2b4d-4e8f-9a01-000000000001', 'General Medicine', 'GEN'),

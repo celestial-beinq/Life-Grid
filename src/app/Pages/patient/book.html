@@ -29,7 +29,7 @@
           <div class="city-head">
             <div>
               <h2>Which hospital?</h2>
-              <p class="step-sub mb-0">Showing hospitals in {{ loc.city() }}</p>
+              <p class="step-sub mb-0">Showing hospitals in {{ lga() ? lga() + ', ' : '' }}{{ loc.city() }}</p>
             </div>
             <div class="seg" role="group" aria-label="Switch location">
               @for (opt of loc.options; track opt.city) {
@@ -39,13 +39,22 @@
               }
             </div>
           </div>
+          @if (lgaOptions().length > 1) {
+            <div class="lga-pick">
+              <label class="form-label" for="bk-lga">Local government area</label>
+              <select id="bk-lga" class="form-select" [value]="lga()" (change)="lga.set($any($event.target).value)">
+                <option value="">All of {{ loc.city() }}</option>
+                @for (l of lgaOptions(); track l) { <option [value]="l" [selected]="l === lga()">{{ l }}</option> }
+              </select>
+            </div>
+          }
           <div class="options">
             @for (h of cityHospitals(); track h.id) {
               <button type="button" class="choice" [attr.aria-pressed]="hospitalId() === h.id" (click)="pickHospital(h.id)">
                 <i class="bi bi-hospital opt-ico" aria-hidden="true"></i>
                 <span>
                   <span class="choice-title">{{ h.name }}</span>
-                  <span class="choice-sub">{{ h.address }}, {{ h.city }}</span>
+                  <span class="choice-sub">{{ h.address }}, {{ h.lga ? h.lga + ', ' : '' }}{{ h.city }}</span>
                   <span class="choice-sub">{{ hs.departmentsOf(h.id).length }} departments</span>
                 </span>
               </button>

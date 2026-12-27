@@ -14,6 +14,8 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
 | `migrations/…_queue_board.sql` | The public queue board as a view (`queue_board`) with no patient columns. `queue_entries` itself is readable only by the patient and their facility's staff, and a `queue_board_pulse` table keeps the board live over Realtime without broadcasting queue rows. |
 | `migrations/…_staff_accounts.sql` | Lets the admin create doctor and hospital staff accounts (`admin_create_profile`, called only by the `create-account` Edge Function) and makes those people choose their own password at first sign-in. |
 | `migrations/…_service_role_grants.sql` | Read access for the Edge Functions' `service_role`, which newer projects don't grant on tables made in the SQL Editor. Without it, `create-account`, `reset-password`, `phone-login` and `notify` can't read accounts. |
+| `migrations/…_admin_hardening.sql` | The admin can switch off a doctor's or staff member's access (they're signed out and can't read or change anything; switched-off doctors can't be booked). Admin-set temporary passwords must really be replaced at first sign-in, and a reset signs the person out everywhere. |
+| `migrations/…_hospital_lga.sql` | A local government area (LGA) for each hospital: required when the admin registers one, editable in the hospitals list, and a filter on the booking and Hospitals pages. The LGA list is in `lga_ok` and `src/app/core/lga.ts`. |
 | `seed.sql` | Starting data: 3 hospitals with departments, and the admin account, linked by email to a user you create in Supabase Auth. Optional patient, doctor and staff test accounts are linked too if you created them. No sample activity and no passwords. |
 | `reset.sql` | Removes every Life-Grid table, view, type and function so the setup can run again from scratch. Keeps the users in Authentication. Permanent; run it in the SQL Editor, then `setup-all.sql`, then `seed.sql`. |
 | `clear-sample-activity.sql` | Empties the dashboards after testing: deletes every appointment, queue token, emergency, note, notification and audit entry, and SOS guest records. Keeps hospitals, departments, schedules and accounts. Permanent; run it in the SQL Editor. |
@@ -25,7 +27,7 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
 ## Set up a project
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** and run these files in order, each as a new query (or run steps 1–8 at once from `supabase/setup-all.sql`, made by `npm run db:bundle`). If the editor says the query is too long to save, run it anyway: only the saved copy is skipped.
+2. Open **SQL Editor** and run these files in order, each as a new query (or run steps 1–10 at once from `supabase/setup-all.sql`, made by `npm run db:bundle`). If the editor says the query is too long to save, run it anyway: only the saved copy is skipped.
    1. `migrations/20261218000100_schema.sql`
    2. `migrations/20261218000200_security.sql`
    3. `migrations/20261218000300_functions.sql`
@@ -34,6 +36,8 @@ Postgres tables, Row Level Security, server functions, Realtime and Edge Functio
    6. `migrations/20261221000100_queue_board.sql`
    7. `migrations/20261222000100_staff_accounts.sql`
    8. `migrations/20261222000200_service_role_grants.sql`
+   9. `migrations/20261226000100_admin_hardening.sql`
+   10. `migrations/20261227000100_hospital_lga.sql`
 3. Open **Authentication → Users → Add user → Create new user** and create the **admin** user, `admin@lifegrid.ng`, with a password of your own. Tick **Auto Confirm User**. No password is stored anywhere in this repository. To use another email, change it in the `seed_accounts` list in `seed.sql` first.
 4. In **SQL Editor**, run `seed.sql`. It adds 3 hospitals and their departments and makes that user the admin. It stops with a message if the admin user is missing. It empties the Life-Grid tables first, so run it only when starting fresh.
 

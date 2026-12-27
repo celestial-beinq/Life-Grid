@@ -40,6 +40,8 @@ create table if not exists public.hospitals (
   name text not null check (char_length(btrim(name)) between 1 and 120),
   address text not null check (char_length(btrim(address)) between 1 and 200),
   city text not null check (char_length(btrim(city)) between 1 and 60),
+  -- Local government area (20261227000100_hospital_lga.sql).
+  lga text,
   latitude double precision not null check (latitude between -90 and 90),
   longitude double precision not null check (longitude between -180 and 180),
   emergency_phone text not null check (emergency_phone ~ '^\+?[0-9\s-]{7,16}$'),
@@ -88,7 +90,8 @@ create unique index if not exists profiles_email_key on public.profiles (lower(e
 create unique index if not exists profiles_phone_account_key on public.profiles (phone_key) where not is_guest;
 create unique index if not exists profiles_phone_guest_key on public.profiles (phone_key) where is_guest;
 create index if not exists profiles_hospital_idx on public.profiles (hospital_id);
--- Databases made before is_active existed.
+-- Databases made before these columns existed.
+alter table public.hospitals add column if not exists lga text;
 alter table public.profiles add column if not exists is_active boolean not null default true;
 
 create table if not exists public.doctor_schedules (

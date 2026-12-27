@@ -97,8 +97,14 @@ export class HospitalService {
       p_name: h.name, p_address: h.address, p_city: h.city, p_latitude: h.latitude, p_longitude: h.longitude,
       p_emergency_phone: h.emergency_phone, p_beds_total: cleanInt(h.beds_total, 0, 5000),
       p_beds_available: cleanInt(h.beds_available, 0, 5000), p_icu_available: cleanInt(h.icu_available, 0, 5000),
-      p_is_intake_active: h.is_intake_active,
+      p_is_intake_active: h.is_intake_active, p_lga: h.lga ?? null,
     });
+    return this.db.refresh();
+  }
+
+  /** Admin: set or correct a listed hospital's local government area. */
+  async setHospitalLga(hospitalId: string, lga: string): Promise<void> {
+    await this.supa.rpc('set_hospital_lga', { p_hospital: hospitalId, p_lga: lga });
     return this.db.refresh();
   }
 

@@ -8,9 +8,9 @@ import { todayISO } from '../app/core/utils';
 
 const created = '2026-01-01T08:00:00.000Z';
 
-function hospital(id: string, name: string, city: string, lat: number, lng: number, phone: string): Hospital {
+function hospital(id: string, name: string, city: string, lga: string, lat: number, lng: number, phone: string): Hospital {
   return {
-    id, name, city, address: `${name}, ${city}`, latitude: lat, longitude: lng, emergency_phone: phone,
+    id, name, city, lga, address: `${name}, ${city}`, latitude: lat, longitude: lng, emergency_phone: phone,
     is_intake_active: true, beds_total: 40, beds_available: 6, icu_available: 2, created_at: created,
   };
 }
@@ -46,9 +46,9 @@ function token(
 /** One hospital per supported city, a doctor each, and today's queue. */
 export function fixtures(): Partial<DbState> {
   const hospitals = [
-    hospital('h-lagos-island', 'Lagos Island General Hospital', 'Lagos', 6.4541, 3.3947, '+234 803 510 4100'),
-    hospital('h-wuse', 'Wuse Central Teaching Hospital', 'Abuja', 9.0765, 7.4651, '+234 803 612 9400'),
-    hospital('h-rivers-crest', 'Rivers Crest Teaching Hospital', 'Port Harcourt', 4.8156, 7.0498, '+234 803 410 2200'),
+    hospital('h-lagos-island', 'Lagos Island General Hospital', 'Lagos', 'Lagos Island', 6.4541, 3.3947, '+234 803 510 4100'),
+    hospital('h-wuse', 'Wuse Central Teaching Hospital', 'Abuja', 'Abuja Municipal', 9.0765, 7.4651, '+234 803 612 9400'),
+    hospital('h-rivers-crest', 'Rivers Crest Teaching Hospital', 'Port Harcourt', 'Obio-Akpor', 4.8156, 7.0498, '+234 803 410 2200'),
   ];
   const departments: Department[] = [
     { id: 'd-lagos-gen', hospital_id: 'h-lagos-island', name: 'General Medicine', code: 'GEN', created_at: created },

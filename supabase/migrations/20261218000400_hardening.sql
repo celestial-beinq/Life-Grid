@@ -286,7 +286,7 @@ create trigger audit_log_append_only before update or delete on public.audit_log
 revoke execute on all functions in schema public from public, anon, authenticated;
 
 grant execute on function
-  public.today_ng(), public.minutes_now_ng(), public.phone_key(text), public.hhmm_minutes(text),
+  public.today_ng(), public.minutes_now_ng(), public.phone_key(text), public.hhmm_minutes(text), public.lga_ok(text, text),
   public.my_role(), public.my_hospital(), public.is_sysadmin(), public.manages(uuid), public.staff_of(uuid),
   public.patient_visible_to_staff(uuid)
 to anon, authenticated;
@@ -299,7 +299,8 @@ to anon, authenticated;
 grant execute on function
   public.update_my_profile(text, text, text), public.mark_notifications_read(),
   public.set_intake(uuid, boolean), public.update_capacity(uuid, int, int, int, text),
-  public.add_hospital(text, text, text, double precision, double precision, text, int, int, int, boolean),
+  public.add_hospital(text, text, text, double precision, double precision, text, int, int, int, boolean, text),
+  public.set_hospital_lga(uuid, text),
   public.add_department(uuid, text, text), public.save_schedule(jsonb),
   public.book_appointment(uuid, uuid, uuid, date, text, text), public.cancel_appointment(uuid), public.check_in(uuid),
   public.submit_emergency(uuid, text, text, text, double precision, double precision, uuid),

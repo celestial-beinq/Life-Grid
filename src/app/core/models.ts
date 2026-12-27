@@ -35,6 +35,8 @@ export interface Hospital {
   name: string;
   address: string;
   city: string;
+  /** Local government area (see core/lga.ts). Missing on hospitals listed before LGAs existed. */
+  lga?: string;
   latitude: number;
   longitude: number;
   emergency_phone: string;

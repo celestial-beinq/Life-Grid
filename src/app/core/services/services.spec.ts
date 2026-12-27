@@ -8,6 +8,7 @@ import { EmergencyService } from './emergency.service';
 import { AuthService, passwordProblem, tempPassword } from './auth.service';
 import { fixtures } from '../../../testing/fixtures';
 import { addDays, todayISO } from '../utils';
+import { LGAS, lgasFor } from '../lga';
 
 /**
  * The rules that protect data (who may book, cancel, accept…) run in the
@@ -173,6 +174,21 @@ describe('services', () => {
       expect(passwordProblem('short')).toMatch(/at least 8/);
       expect(passwordProblem('x'.repeat(73))).toMatch(/at most 72/);
       expect(passwordProblem('Harbour-lamp-42', 'kemi@example.test')).toBeNull();
+    });
+  });
+
+  describe('local government areas', () => {
+    it('lists the LGAs for each city', () => {
+      expect(LGAS.Lagos.length).toBe(20);
+      expect(LGAS.Abuja.length).toBe(6);
+      expect(lgasFor('port harcourt')).toContain('Obio-Akpor');
+      expect(lgasFor('Kano')).toEqual([]);
+    });
+
+    it('sends the LGA when the admin sets it', async () => {
+      const { HospitalService } = await import('./hospital.service');
+      await TestBed.inject(HospitalService).setHospitalLga('h-wuse', 'Bwari');
+      expect(rpc).toHaveBeenCalledWith('set_hospital_lga', { p_hospital: 'h-wuse', p_lga: 'Bwari' });
     });
   });
 });

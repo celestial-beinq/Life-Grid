@@ -6,8 +6,9 @@ import { HospitalService } from '../../core/services/hospital.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LocationService } from '../../core/services/location.service';
 import { Paged, PagerComponent } from '../../shared/pager';
+import { lgasFor } from '../../core/lga';
 
-type Field = 'name' | 'address' | 'city' | 'latitude' | 'longitude' | 'emergency_phone' | 'beds_total';
+type Field = 'name' | 'address' | 'city' | 'lga' | 'latitude' | 'longitude' | 'emergency_phone' | 'beds_total';
 
 /** Pattern 1 — List / Index, with registration in a slide-over. */
 @Component({
@@ -31,6 +32,7 @@ export class AdminHospitalsPage {
     name: ['', [Validators.required, Validators.minLength(3)]],
     address: ['', Validators.required],
     city: [this.loc.city(), Validators.required],
+    lga: ['', Validators.required],
     latitude: [this.loc.meta().lat, [Validators.required, Validators.min(-90), Validators.max(90)]],
     longitude: [this.loc.meta().lng, [Validators.required, Validators.min(-180), Validators.max(180)]],
     emergency_phone: ['', [Validators.required, Validators.pattern(/^\+?[0-9\s-]{10,16}$/)]],
@@ -41,6 +43,7 @@ export class AdminHospitalsPage {
     name: 'Enter the hospital’s official name.',
     address: 'Enter the street address.',
     city: 'Choose a city.',
+    lga: 'Choose the local government area.',
     latitude: 'Enter a latitude between -90 and 90, e.g. 6.5244.',
     longitude: 'Enter a longitude between -180 and 180, e.g. 3.3792.',
     emergency_phone: 'Enter a phone number like +234 803 123 4567.',
@@ -55,7 +58,7 @@ export class AdminHospitalsPage {
     const q = this.query().trim().toLowerCase();
     return this.db
       .hospitals()
-      .filter((h) => !q || (h.name + ' ' + h.address + ' ' + h.city).toLowerCase().includes(q))
+      .filter((h) => !q || [h.name, h.address, h.city, h.lga ?? ''].join(' ').toLowerCase().includes(q))
       .map((h) => ({
         h,
         depts: this.db.departments().filter((d) => d.hospital_id === h.id).length,
@@ -76,7 +79,19 @@ export class AdminHospitalsPage {
     }
   }
 
+  protected readonly lgasFor = lgasFor;
+
+  protected async changeLga(id: string, lga: string): Promise<void> {
+    if (!lga) return;
+    try {
+      await this.hs.setHospitalLga(id, lga);
+    } catch (e) {
+      this.toast.show((e as Error).message, 'danger');
+    }
+  }
+
   protected onCityChange(city: string): void {
+    this.form.controls.lga.setValue('');
     const opt = this.loc.options.find((o) => o.city === city);
     if (!opt) return;
     if (!this.form.controls.latitude.dirty) this.form.controls.latitude.setValue(opt.lat);
@@ -98,7 +113,7 @@ export class AdminHospitalsPage {
     }
     this.toast.show(`Registered ${v.name}. It now appears in booking and referrals.`, 'success');
     const meta = this.loc.meta();
-    this.form.reset({ name: '', address: '', city: meta.city, latitude: meta.lat, longitude: meta.lng, emergency_phone: '', beds_total: 20 });
+    this.form.reset({ name: '', address: '', city: meta.city, lga: '', latitude: meta.lat, longitude: meta.lng, emergency_phone: '', beds_total: 20 });
     this.submitted.set(false);
     this.open.set(false);
   }
