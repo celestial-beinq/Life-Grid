@@ -375,6 +375,17 @@ textarea.form-control { min-height: 96px; }
   }
   .table-lg > thead th, .table-lg > tbody td { padding-left: 0.75rem; padding-right: 0.75rem; }
   .table-lg > thead th:first-child, .table-lg > tbody td:first-child { padding-left: 0.9rem; }
+  /* The pinned column must leave room for the rest of the row to scroll into view:
+     cap its width, let the name wrap, and put the detail on its own clipped line. */
+  .table-lg > tbody td:first-child {
+    max-width: min(58vw, 15rem); min-width: 8.5rem;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  .table-lg > tbody td:first-child .text-meta {
+    display: block; margin-left: 0 !important;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .table-lg > tbody td:first-child .d-flex > * { min-width: 0; }
 }
 .table-lg > tbody tr:last-child td { border-bottom: 0; }
 .table-lg tr.row-link { cursor: pointer; }
