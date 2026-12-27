@@ -5,10 +5,12 @@ import { AdminAnalyticsPage } from './analytics';
 import { AdminAppointmentsPage } from './appointments';
 import { AdminDepartmentsPage } from './departments';
 import { AdminEmergenciesPage } from './emergencies';
+import { AdminHospitalsPage } from './hospitals';
 import { AdminQueuesPage } from './queues';
 import { AdminSettingsPage } from './settings';
 import { AuthService } from '../../core/services/auth.service';
 import { DbService } from '../../core/services/db.service';
+import { HospitalService } from '../../core/services/hospital.service';
 import { Appointment, EmergencyRequest, Profile } from '../../core/models';
 import { addDays, todayISO } from '../../core/utils';
 import { fixtures, minutesAgo } from '../../../testing/fixtures';
@@ -98,6 +100,60 @@ describe('admin sections', () => {
     fixture.detectChanges();
     expect(text()).toContain('Choose the hospital this department is in.');
     expect(text()).toContain('Use 2 to 5 letters or numbers.');
+  });
+
+  it('pages the hospital table and keeps its controls visible on one page', () => {
+    const db = TestBed.inject(DbService);
+    const base = fixtures().hospitals![0];
+    const list = (n: number) => Array.from({ length: n }, (_, i) => ({ ...base, id: `h-${i}`, name: `Hospital ${i}` }));
+    db.useSnapshot({ hospitals: list(12) });
+    const { fixture, el } = render(AdminHospitalsPage);
+    const rows = () => el.querySelectorAll('tbody tr').length;
+    const click = (sel: string) => {
+      el.querySelector<HTMLButtonElement>(sel)!.click();
+      fixture.detectChanges();
+    };
+    expect(rows()).toBe(10);
+    click('[aria-label="Next page"]');
+    expect(rows()).toBe(2);
+    db.useSnapshot({ hospitals: list(9) });
+    fixture.detectChanges();
+    expect(rows()).toBe(9);
+    expect(el.querySelectorAll('.num').length).toBe(1);
+    click('[aria-label="Show 5 rows per page"]');
+    expect(rows()).toBe(5);
+    click('[aria-label="Page 2"]');
+    expect(rows()).toBe(4);
+  });
+
+  it('deletes an empty hospital after confirming, but not one with records or staff', async () => {
+    const remove = vi.spyOn(TestBed.inject(HospitalService), 'deleteHospital').mockResolvedValue(undefined);
+    const db = TestBed.inject(DbService);
+    const base = fixtures().hospitals![0];
+    const at = (id: string) => ({ ...base, id, name: `Hospital ${id}` });
+    db.useSnapshot({
+      hospitals: [at('empty'), at('staffed'), at('records')],
+      profiles: [{ ...admin, id: 'u-staff', role: 'hospital_admin', hospital_id: 'staffed' }],
+      appointments: [booking('old', todayISO(), 'records')],
+    });
+    const { fixture, el, text } = render(AdminHospitalsPage);
+    const ask = (id: string) => {
+      el.querySelector<HTMLButtonElement>(`[aria-label="Delete Hospital ${id}"]`)!.click();
+      fixture.detectChanges();
+      return el.querySelector<HTMLButtonElement>('.lg-dialog-foot .btn-emergency')!;
+    };
+    expect(ask('records').disabled).toBe(true);
+    expect(text()).toContain('It has patient records');
+    expect(ask('staffed').disabled).toBe(true);
+    expect(text()).toContain('It still has 1 staff account.');
+    const go = ask('empty');
+    expect(go.disabled).toBe(false);
+    expect(remove).not.toHaveBeenCalled();
+    go.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(remove).toHaveBeenCalledExactlyOnceWith('empty');
+    expect(el.querySelector('.lg-dialog')).toBeNull();
   });
 
   it('adds hospitals together and compares them', () => {
