@@ -131,6 +131,12 @@ export class HospitalService {
     return this.db.refresh();
   }
 
+  /** Admin: delete a hospital that has no staff accounts or patient records. */
+  async deleteHospital(id: string): Promise<void> {
+    await this.supa.rpc('admin_delete_hospital', { p_hospital: id });
+    return this.db.refresh();
+  }
+
   /** Admin: set or correct a listed hospital's local government area. */
   async setHospitalLga(hospitalId: string, lga: string): Promise<void> {
     await this.supa.rpc('set_hospital_lga', { p_hospital: hospitalId, p_lga: lga });
