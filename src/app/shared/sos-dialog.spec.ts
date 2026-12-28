@@ -90,6 +90,47 @@ describe('SosDialog', () => {
     expect(el.querySelector('.prog')).toBeNull();
   });
 
+  it('sends to the caller’s local government first and tells the team which one', async () => {
+    const { f, el, click, type, go } = await open();
+    const base = fixtures().hospitals![0];
+    // Same map pin for all, as when an admin leaves the default location.
+    const at = (id: string, city: string, lga: string, beds = 5) => ({ ...base, id, name: `Hospital ${id}`, city, lga, beds_available: beds });
+    TestBed.inject(DbService).useSnapshot({
+      hospitals: [at('lagos', 'Lagos', 'Ikeja'), at('abk', 'Ogun', 'Abeokuta South'), at('ijebu', 'Ogun', 'Ijebu Ode'), at('full', 'Ogun', 'Sagamu', 0)],
+    });
+    await click('.card-opt[role="radio"]');
+    await click('.sev-critical');
+    await type('#sos-desc', 'Collapsed and breathing fast');
+    go().click();
+    await tick();
+    const pick = async (v: string) => {
+      const s = el.querySelector('#sos-lga') as HTMLSelectElement;
+      s.value = v;
+      s.dispatchEvent(new Event('change'));
+      await f.whenStable();
+    };
+    const target = () => el.querySelector('[aria-label="Hospital"] .card-opt[aria-checked="true"]')!.textContent!;
+    await pick('Ijebu Ode');
+    expect(target()).toContain('Hospital ijebu');
+    expect(target()).toContain('Ijebu Ode, 5 beds free');
+    expect(target()).not.toContain('km');
+
+    await pick('Sagamu'); // its only hospital is full: stay in Ogun and say so
+    expect(target()).toContain('Hospital abk');
+    expect(el.querySelector('#sos-lga-note')!.textContent).toContain('No hospital in Sagamu');
+
+    await pick('Ijebu Ode');
+    await type('#sos-landmark', 'By the market');
+    go().click();
+    await tick();
+    await type('#sos-phone', '0803 123 4567');
+    go().click();
+    await tick();
+    expect(TestBed.inject(SupabaseService).rpc).toHaveBeenCalledWith(
+      'submit_sos', expect.objectContaining({ p_hospital: 'ijebu', p_landmark: 'Ijebu Ode LGA, By the market' }),
+    );
+  });
+
   it('goes back with Back and keeps what was entered', async () => {
     const { el, click, type, heading, go } = await open();
     await click('.card-opt[role="radio"]');

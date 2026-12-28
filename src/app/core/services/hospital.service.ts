@@ -87,6 +87,17 @@ export class HospitalService {
       .sort((a, b) => a.km - b.km);
   }
 
+  /**
+   * Hospitals for an emergency, by local government: the person's own LGA
+   * first, then the rest of their city or state, then everywhere else.
+   * Nearest first within each group.
+   */
+  byLga(lat: number, lng: number, opts: { lga?: string; city?: string | null; activeOnly?: boolean } = {}): NearbyHospital[] {
+    const city = opts.city?.toLowerCase();
+    const rank = (h: Hospital) => (opts.lga && h.lga === opts.lga ? 0 : city && h.city.trim().toLowerCase() === city ? 1 : 2);
+    return this.nearby(lat, lng, { activeOnly: opts.activeOnly }).sort((a, b) => rank(a.hospital) - rank(b.hospital) || a.km - b.km);
+  }
+
   async setIntake(hospitalId: string, active: boolean): Promise<void> {
     await this.supa.rpc('set_intake', { p_hospital: hospitalId, p_active: active });
     return this.db.refresh();

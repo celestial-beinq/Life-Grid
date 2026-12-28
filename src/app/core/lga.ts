@@ -28,3 +28,13 @@ export function lgasFor(city: string | null | undefined): readonly string[] {
   const key = (Object.keys(LGAS) as LocationCity[]).find((c) => c.toLowerCase() === (city ?? '').trim().toLowerCase());
   return key ? LGAS[key] : [];
 }
+
+/** The city a local government area belongs to (their names never repeat between cities). */
+export function cityOfLga(lga: string): LocationCity | null {
+  return (Object.keys(LGAS) as LocationCity[]).find((c) => LGAS[c].includes(lga)) ?? null;
+}
+
+/** Options for an LGA picker: one city's areas, or every city's when we only have a GPS position. */
+export function lgaGroups(city: LocationCity | null): { city: LocationCity; lgas: readonly string[] }[] {
+  return (city ? [city] : (Object.keys(LGAS) as LocationCity[])).map((c) => ({ city: c, lgas: LGAS[c] }));
+}

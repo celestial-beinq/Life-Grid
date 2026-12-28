@@ -6,6 +6,7 @@ import { HospitalService } from '../core/services/hospital.service';
 import { DbService } from '../core/services/db.service';
 import { LocationService } from '../core/services/location.service';
 import { EmergencyRequest, Severity, TRIAGE_CATEGORIES } from '../core/models';
+import { cityOfLga, lgaGroups } from '../core/lga';
 import { SosService } from './sos';
 
 type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
@@ -14,7 +15,7 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
  * Public Emergency SOS form (no account). Follows the SOS flow:
  * 1 raise the alert, 2 basic details (name optional, phone, location, type,
  * a short description), 3 submit → a reference number, 4 the nearest
- * emergency team with free beds is alerted on its triage desk, 5 they call
+ * emergency team with free beds (the caller's own local government first) is alerted on its triage desk, 5 they call
  * the caller back. Mounted once in the app root; opened by SosService.
  */
 @Component({
@@ -28,7 +29,7 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
             <span class="sos-ico" aria-hidden="true"><i class="bi bi-broadcast"></i></span>
             <div class="sos-titles">
               <h2 id="sos-h">Emergency SOS</h2>
-              <p id="sos-sub">No account needed. Your alert goes straight to the nearest emergency team with free beds.</p>
+              <p id="sos-sub">No account needed. Your alert goes straight to an emergency team near you with free beds.</p>
             </div>
             <button type="button" class="sos-x" aria-label="Close" (click)="sos.close()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
           </header>
@@ -161,8 +162,24 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
                   </fieldset>
 
                   <div class="field">
+                    <label for="sos-lga" class="lbl">Your local government <span class="opt">optional</span></label>
+                    <select id="sos-lga" class="form-select" (change)="pickLga(val($event))" aria-describedby="sos-lga-note">
+                      <option value="" [selected]="!lga()">Not sure</option>
+                      @for (g of lgaOptions(); track g.city) {
+                        <optgroup [label]="g.city">
+                          @for (l of g.lgas; track l) { <option [value]="l" [selected]="lga() === l">{{ l }}</option> }
+                        </optgroup>
+                      }
+                    </select>
+                    <p class="note" id="sos-lga-note" aria-live="polite">
+                      @if (lga() && !lgaHasHospital()) { No hospital in {{ lga() }} can take an emergency right now, so your alert goes to another one nearby. }
+                      @else { Hospitals in your local government are listed first. }
+                    </p>
+                  </div>
+
+                  <div class="field">
                     <label for="sos-landmark" class="lbl">Nearest landmark or street <span class="opt">optional</span></label>
-                    <input id="sos-landmark" class="form-control" maxlength="160" placeholder="e.g. opposite Shoprite, Lekki Phase 1"
+                    <input id="sos-landmark" class="form-control" maxlength="130" placeholder="e.g. opposite Shoprite, Lekki Phase 1"
                            [value]="landmark()" (input)="landmark.set(val($event))" />
                   </div>
 
@@ -176,7 +193,7 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
                             <span class="co-ico" aria-hidden="true"><i class="bi bi-hospital"></i></span>
                             <span class="co-txt">
                               <b>{{ o.hospital.name }}</b>
-                              <span><span class="mono">{{ o.km.toFixed(1) }} km</span> away, <span class="beds">{{ o.hospital.beds_available }} beds free</span></span>
+                              <span>{{ o.hospital.lga ?? o.hospital.city }}, <span class="beds">{{ o.hospital.beds_available }} beds free</span></span>
                             </span>
                             <span class="co-tick" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                           </button>
@@ -287,7 +304,7 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
     .t112-call:hover { background: var(--alert); color: #fff; }
 
     .sos-body { flex: 1; overflow-y: auto; padding: 1.1rem 1.25rem 0.5rem; }
-    .sos .form-control { border-radius: 7px; }
+    .sos .form-control, .sos .form-select { border-radius: 7px; }
     .sos .btn { border-radius: 7px; }
     .sos .seg { border-radius: 8px; }
     .sos .seg button { border-radius: 6px; }
@@ -298,6 +315,7 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
     .opt { color: var(--ink-3); font-weight: 400; font-size: var(--text-meta); }
     .sos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
     .sos-seg { display: flex; width: max-content; }
+    .note { color: var(--ink-3); font-size: var(--text-meta); margin: 0.3rem 0 0; }
     .err { color: var(--alert); font-size: var(--text-meta); margin: 0.3rem 0 0; }
 
 
@@ -469,6 +487,8 @@ export class SosDialogComponent {
   protected readonly name = signal('');
   protected readonly phone = signal('');
   protected readonly landmark = signal('');
+  /** The caller's local government area, or '' if they haven't said. */
+  protected readonly lga = signal('');
   protected readonly category = signal<string | null>(null);
   protected readonly severity = signal<Severity | null>(null);
   protected readonly symptoms = signal('');
@@ -504,11 +524,16 @@ export class SosDialogComponent {
   });
   protected readonly descOk = computed(() => this.symptoms().trim().length >= 10);
 
-  /** Hospitals that can take an emergency now, nearest first. */
+  /** The city the caller is in, or null when GPS gave a position but no city. */
+  private readonly city = computed(() => cityOfLga(this.lga()) ?? (this.geo() === 'approx' ? this.loc.city() : null));
+  protected readonly lgaOptions = computed(() => lgaGroups(this.geo() === 'approx' ? this.loc.city() : null));
+  protected readonly lgaHasHospital = computed(() => this.choices().some((o) => o.hospital.lga === this.lga()));
+
+  /** Hospitals that can take an emergency now, the caller's local government first. */
   protected readonly choices = computed(() => {
     this.db.hospitals();
     const { lat, lng } = this.coords();
-    return this.hs.nearby(lat, lng, { activeOnly: true }).filter((n) => n.hospital.beds_available > 0).slice(0, 5);
+    return this.hs.byLga(lat, lng, { lga: this.lga(), city: this.city(), activeOnly: true }).filter((n) => n.hospital.beds_available > 0).slice(0, 5);
   });
   protected readonly target = computed(() => {
     const list = this.choices();
@@ -616,7 +641,7 @@ export class SosDialogComponent {
         this.hospitalId.set(null);
         this.geo.set('found');
       },
-      () => this.useCity(this.loc.city()),
+      () => this.useCity(cityOfLga(this.lga()) ?? this.loc.city()),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   }
@@ -628,7 +653,13 @@ export class SosDialogComponent {
     this.coords.set({ lat, lng });
     this.accuracy.set(null);
     this.hospitalId.set(null);
+    if (cityOfLga(this.lga()) !== this.loc.city()) this.lga.set('');
     this.geo.set('approx');
+  }
+
+  protected pickLga(lga: string): void {
+    this.lga.set(lga);
+    this.hospitalId.set(null);
   }
 
   protected async send(): Promise<void> {
@@ -651,7 +682,7 @@ export class SosDialogComponent {
     try {
       const { lat, lng } = this.coords();
       const r = await this.emergencies.submitSos({
-        name: this.name(), phone: this.phone(), on_behalf: this.onBehalf(), landmark: this.landmark(),
+        name: this.name(), phone: this.phone(), on_behalf: this.onBehalf(), landmark: [this.lga() && `${this.lga()} LGA`, this.landmark().trim()].filter(Boolean).join(', '),
         hospital_id: t.hospital.id, triage_category: this.category()!, severity: this.severity()!,
         symptoms: this.symptoms(), patient_lat: lat, patient_lng: lng,
       });
@@ -697,6 +728,7 @@ export class SosDialogComponent {
     this.category.set(null);
     this.severity.set(null);
     this.symptoms.set('');
+    this.lga.set('');
     this.hospitalId.set(null);
     this.picking.set(false);
     this.tried.set(false);

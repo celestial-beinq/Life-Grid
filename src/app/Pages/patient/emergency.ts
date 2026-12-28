@@ -11,6 +11,7 @@ import { LocationService } from '../../core/services/location.service';
 import { Severity, TRIAGE_CATEGORIES } from '../../core/models';
 import { StatusComponent } from '../../shared/status';
 import { categoryLabel } from '../../shared/labels';
+import { cityOfLga, lgaGroups } from '../../core/lga';
 import { relativeTime } from '../../core/utils';
 
 type GeoState = 'locating' | 'found' | 'failed' | 'approx';
@@ -44,6 +45,10 @@ export class EmergencyPage {
   protected readonly coords = signal({ lat: this.loc.meta().lat, lng: this.loc.meta().lng });
   protected readonly accuracy = signal<number | null>(null);
 
+  /** The patient's local government area, or '' if they haven't said. */
+  protected readonly lga = signal('');
+  protected readonly lgaOptions = computed(() => lgaGroups(this.geo() === 'approx' ? this.loc.city() : null));
+
   protected readonly category = signal<string | null>(null);
   protected readonly severity = signal<Severity | null>(null);
   protected readonly symptoms = signal('');
@@ -54,10 +59,15 @@ export class EmergencyPage {
   protected readonly options = computed(() => {
     this.db.hospitals();
     const { lat, lng } = this.coords();
-    return this.hs.nearby(lat, lng).slice(0, 5);
+    const city = cityOfLga(this.lga()) ?? (this.geo() === 'found' ? null : this.loc.city());
+    return this.hs.byLga(lat, lng, { lga: this.lga(), city }).slice(0, 5);
   });
 
-  /** Default to the nearest facility that is taking patients and has a bed. */
+  protected readonly lgaHasHospital = computed(() =>
+    this.options().some((o) => o.hospital.lga === this.lga() && o.hospital.is_intake_active && o.hospital.beds_available > 0),
+  );
+
+  /** Default to the first facility that is taking patients and has a bed. */
   protected readonly selected = computed(
     () => this.hospitalId() ?? this.options().find((o) => o.hospital.is_intake_active && o.hospital.beds_available > 0)?.hospital.id ?? null,
   );
@@ -103,7 +113,13 @@ export class EmergencyPage {
     this.coords.set({ lat, lng });
     this.accuracy.set(null);
     this.hospitalId.set(null);
+    if (cityOfLga(this.lga()) !== this.loc.city()) this.lga.set('');
     this.geo.set('approx');
+  }
+
+  protected pickLga(lga: string): void {
+    this.lga.set(lga);
+    this.hospitalId.set(null);
   }
 
   protected async send(): Promise<void> {
