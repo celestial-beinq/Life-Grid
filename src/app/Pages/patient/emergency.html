@@ -100,7 +100,7 @@
     <!-- Hospital -->
     <section class="block" aria-labelledby="hosp-h">
       <h2 id="hosp-h">Send to</h2>
-      <p class="block-sub">Hospitals in your local government come first. Those not taking emergencies right now can’t be chosen.</p>
+      <p class="block-sub">Choose your local government to see only the hospitals there. Those not taking emergencies right now can’t be chosen.</p>
       <div class="mb-3">
         <label class="form-label" for="emg-lga">Your local government <span class="text-meta">optional</span></label>
         <select id="emg-lga" class="form-select" (change)="pickLga($any($event.target).value)" aria-describedby="emg-lga-note">
@@ -113,6 +113,7 @@
         </select>
         <p class="form-text mb-0" id="emg-lga-note" aria-live="polite">
           @if (lga() && !lgaHasHospital()) { No hospital in {{ lga() }} can take an emergency right now. Choose another one below. }
+          @else if (lga()) { Showing hospitals in {{ lga() }} only. }
         </p>
       </div>
       <div class="hosps" role="radiogroup" aria-labelledby="hosp-h">
