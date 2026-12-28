@@ -30,6 +30,21 @@ export function bedsAge(h: Pick<Hospital, 'beds_updated_at'>, now: number): { te
   return { text: relativeTime(h.beds_updated_at, now), stale: minutesSince(h.beds_updated_at, now) > BEDS_STALE_MIN };
 }
 
+/** Whether a hospital can take an emergency right now. */
+export function takesEmergencies(h: Hospital): boolean {
+  return h.is_intake_active && h.beds_available > 0;
+}
+
+/**
+ * Only the hospitals in the chosen local government. If none of them can take
+ * an emergency (or no area is chosen), the whole list, so nobody is left
+ * without a hospital to send to.
+ */
+export function onlyLga(list: NearbyHospital[], lga: string): NearbyHospital[] {
+  const own = list.filter((n) => n.hospital.lga === lga);
+  return lga && own.some((n) => takesEmergencies(n.hospital)) ? own : list;
+}
+
 /** Facility, department and staff directory (Hospital & Department Manager, 1.6.1). */
 @Injectable({ providedIn: 'root' })
 export class HospitalService {
