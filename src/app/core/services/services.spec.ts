@@ -4,7 +4,7 @@ import { DbService } from './db.service';
 import { SupabaseService } from './supabase.service';
 import { QueueService } from './queue.service';
 import { AppointmentService } from './appointment.service';
-import { HospitalService, bedsAge } from './hospital.service';
+import { HospitalService, bedsAge, onlyLga } from './hospital.service';
 import { EmergencyService } from './emergency.service';
 import { AuthService, passwordProblem, tempPassword } from './auth.service';
 import { fixtures } from '../../../testing/fixtures';
@@ -49,6 +49,24 @@ describe('services', () => {
       expect(rpc).toHaveBeenCalledWith('complete_consult', { p_entry: 'q-r4', p_notes: 'rest and fluids' });
       await queue.callNext();
       expect(rpc).toHaveBeenCalledWith('call_next');
+    });
+  });
+
+  describe('hospitals by local government', () => {
+    const near = (id: string, lga: string, beds = 5, intake = true) => ({
+      hospital: { ...fixtures().hospitals![0], id, lga, beds_available: beds, is_intake_active: intake }, km: 1, minutes: 3,
+    });
+    const ids = (list: ReturnType<typeof near>[], lga: string) => onlyLga(list, lga).map((n) => n.hospital.id);
+
+    it('keeps only the chosen area, full hospitals there included', () => {
+      expect(ids([near('a', 'Ijebu Ode'), near('b', 'Ijebu Ode', 0), near('c', 'Sagamu')], 'Ijebu Ode')).toEqual(['a', 'b']);
+    });
+
+    it('shows every hospital when no area is chosen or none there can take emergencies', () => {
+      const list = [near('a', 'Ijebu Ode', 0), near('b', 'Ijebu Ode', 5, false), near('c', 'Sagamu')];
+      expect(ids(list, 'Ijebu Ode')).toEqual(['a', 'b', 'c']);
+      expect(ids(list, 'Ifo')).toEqual(['a', 'b', 'c']);
+      expect(ids(list, '')).toEqual(['a', 'b', 'c']);
     });
   });
 
