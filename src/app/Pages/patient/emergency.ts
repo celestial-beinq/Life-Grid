@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { EmergencyService } from '../../core/services/emergency.service';
-import { HospitalService } from '../../core/services/hospital.service';
+import { HospitalService, onlyLga, takesEmergencies } from '../../core/services/hospital.service';
 import { DbService } from '../../core/services/db.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LocationService } from '../../core/services/location.service';
@@ -60,16 +60,16 @@ export class EmergencyPage {
     this.db.hospitals();
     const { lat, lng } = this.coords();
     const city = cityOfLga(this.lga()) ?? (this.geo() === 'found' ? null : this.loc.city());
-    return this.hs.byLga(lat, lng, { lga: this.lga(), city }).slice(0, 5);
+    return onlyLga(this.hs.byLga(lat, lng, { lga: this.lga(), city }), this.lga()).slice(0, 5);
   });
 
   protected readonly lgaHasHospital = computed(() =>
-    this.options().some((o) => o.hospital.lga === this.lga() && o.hospital.is_intake_active && o.hospital.beds_available > 0),
+    this.options().some((o) => o.hospital.lga === this.lga() && takesEmergencies(o.hospital)),
   );
 
   /** Default to the first facility that is taking patients and has a bed. */
   protected readonly selected = computed(
-    () => this.hospitalId() ?? this.options().find((o) => o.hospital.is_intake_active && o.hospital.beds_available > 0)?.hospital.id ?? null,
+    () => this.hospitalId() ?? this.options().find((o) => takesEmergencies(o.hospital))?.hospital.id ?? null,
   );
 
   protected readonly recent = computed(() => {

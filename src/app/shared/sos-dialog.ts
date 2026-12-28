@@ -2,7 +2,7 @@ import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal, u
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { DuplicateSosError, EmergencyService } from '../core/services/emergency.service';
-import { HospitalService } from '../core/services/hospital.service';
+import { HospitalService, onlyLga, takesEmergencies } from '../core/services/hospital.service';
 import { DbService } from '../core/services/db.service';
 import { LocationService } from '../core/services/location.service';
 import { EmergencyRequest, Severity, TRIAGE_CATEGORIES } from '../core/models';
@@ -173,7 +173,8 @@ type Geo = 'idle' | 'locating' | 'found' | 'failed' | 'approx';
                     </select>
                     <p class="note" id="sos-lga-note" aria-live="polite">
                       @if (lga() && !lgaHasHospital()) { No hospital in {{ lga() }} can take an emergency right now, so your alert goes to another one nearby. }
-                      @else { Hospitals in your local government are listed first. }
+                      @else if (lga()) { Showing hospitals in {{ lga() }} only. }
+                      @else { Choose it to see only the hospitals there. }
                     </p>
                   </div>
 
@@ -529,11 +530,12 @@ export class SosDialogComponent {
   protected readonly lgaOptions = computed(() => lgaGroups(this.geo() === 'approx' ? this.loc.city() : null));
   protected readonly lgaHasHospital = computed(() => this.choices().some((o) => o.hospital.lga === this.lga()));
 
-  /** Hospitals that can take an emergency now, the caller's local government first. */
+  /** Hospitals that can take an emergency now: only the caller's local government, unless it has none. */
   protected readonly choices = computed(() => {
     this.db.hospitals();
     const { lat, lng } = this.coords();
-    return this.hs.byLga(lat, lng, { lga: this.lga(), city: this.city(), activeOnly: true }).filter((n) => n.hospital.beds_available > 0).slice(0, 5);
+    const open = this.hs.byLga(lat, lng, { lga: this.lga(), city: this.city() }).filter((n) => takesEmergencies(n.hospital));
+    return onlyLga(open, this.lga()).slice(0, 5);
   });
   protected readonly target = computed(() => {
     const list = this.choices();

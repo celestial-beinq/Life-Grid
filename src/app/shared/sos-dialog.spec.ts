@@ -90,7 +90,7 @@ describe('SosDialog', () => {
     expect(el.querySelector('.prog')).toBeNull();
   });
 
-  it('sends to the caller’s local government first and tells the team which one', async () => {
+  it('shows only the caller’s local government and tells the team which one', async () => {
     const { f, el, click, type, go } = await open();
     const base = fixtures().hospitals![0];
     // Same map pin for all, as when an admin leaves the default location.
@@ -114,6 +114,8 @@ describe('SosDialog', () => {
     expect(target()).toContain('Hospital ijebu');
     expect(target()).toContain('Ijebu Ode, 5 beds free');
     expect(target()).not.toContain('km');
+    expect(el.querySelectorAll('[aria-label="Hospital"] .card-opt').length).toBe(1);
+    expect(el.querySelector('.more')).toBeNull(); // nothing from other areas to choose
 
     await pick('Sagamu'); // its only hospital is full: stay in Ogun and say so
     expect(target()).toContain('Hospital abk');
